@@ -2,15 +2,15 @@ import Foundation
 
 // MARK: - NASInviteLink
 
-/// A `smarttube://nas?url=<server url>&token=<personal token>` invite, made on the admin page
-/// (see the NAS multi-user plan). Parsing is pure; nothing is saved until `accept` runs, which the
+/// A `ourtube://nas?url=<server url>&token=<personal token>` invite, made on the admin page
+/// (see the NAS multi-user plan). The legacy `smarttube://nas?...` form is accepted too. Parsing is pure; nothing is saved until `accept` runs, which the
 /// app calls only after the user confirms.
 public struct NASInviteLink: Equatable, Sendable {
     public let serverURL: URL
     public let token: String
 
     public init?(url: URL) {
-        guard url.scheme?.lowercased() == "smarttube", url.host?.lowercased() == "nas" else { return nil }
+        guard OurTubeURLScheme.isAppScheme(url), url.host?.lowercased() == "nas" else { return nil }
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         func value(_ name: String) -> String? {
             items.first { $0.name == name }?.value?.trimmingCharacters(in: .whitespacesAndNewlines)

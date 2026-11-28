@@ -1,6 +1,6 @@
 import AVFoundation
 import AVKit
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import SwiftUI
 import os
 
@@ -878,12 +878,12 @@ extension PlayerView {
         .toast(item: $downloadAlertItem)
         #endif
         .toastHost()
-        // Intercept smarttube://seek/<seconds> links emitted by timestamp spans in
+        // Intercept ourtube://seek/<seconds> links emitted by timestamp spans in
         // descriptions and comments, and forward them to the player seek function.
         .environment(
             \.openURL,
             OpenURLAction { url in
-                if url.scheme == "smarttube", url.host == "seek",
+                if OurTubeURLScheme.isAppScheme(url), url.host == "seek",
                     let seconds = TimeInterval(url.lastPathComponent)
                 {
                     vm.seek(to: seconds)

@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>SmartTube</string>
+	<string>OurTube</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -27,6 +27,7 @@
 			<string>com.void.smarttube.oauth</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<string>ourtube</string>
 				<string>smarttube</string>
 			</array>
 		</dict>
@@ -38,7 +39,7 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.entertainment</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>SmartTube uses your local network to find AirPlay-compatible devices for casting videos to your TV.</string>
+	<string>OurTube uses your local network to find AirPlay-compatible devices for casting videos to your TV.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSSupportsLiveActivitiesFrequentUpdates</key>

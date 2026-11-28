@@ -1,18 +1,30 @@
 import Foundation
 
-// MARK: - SmartTubeURLScheme (#84)
+// MARK: - OurTubeURLScheme (#84)
 //
-// Parses the app's own `smarttube://` URL scheme, used by the Share Extension
-// (`smarttube://video/VIDEO_ID`) and by hand-built links from Shortcuts/browser address
-// bars using YouTube's own watch-URL query param shape (`smarttube://watch?v=VIDEO_ID`).
+// Parses the app's own `ourtube://` URL scheme (the legacy `smarttube://` scheme is still
+// accepted so links made before the rename keep working), used by the Share Extension
+// (`ourtube://video/VIDEO_ID`) and by hand-built links from Shortcuts/browser address
+// bars using YouTube's own watch-URL query param shape (`ourtube://watch?v=VIDEO_ID`).
 // Pulled out of AppEntry.swift's handleOpenURL (a different module, not covered by
 // `swift test`) so this parsing has real unit coverage.
 
-public enum SmartTubeURLScheme {
+public enum OurTubeURLScheme {
+    /// The scheme the app generates for every new link.
+    public static let scheme = "ourtube"
+    /// The scheme the app was registered with before the OurTube rename. Still handled; never generated.
+    public static let legacyScheme = "smarttube"
+
+    /// True when `url` uses either of the app's schemes (`ourtube://` or the legacy `smarttube://`).
+    public static func isAppScheme(_ url: URL) -> Bool {
+        guard let value = url.scheme?.lowercased() else { return false }
+        return value == scheme || value == legacyScheme
+    }
+
     /// Returns the video ID encoded in `url`, or `nil` if `url` isn't a recognized
-    /// `smarttube://` video link.
+    /// `ourtube://` video link.
     public static func videoID(from url: URL) -> String? {
-        guard url.scheme?.lowercased() == "smarttube" else { return nil }
+        guard isAppScheme(url) else { return nil }
         let videoID: String?
         switch url.host?.lowercased() {
         case "video":
@@ -31,16 +43,16 @@ public enum SmartTubeURLScheme {
 
 // MARK: - Routes (App Intents, Spotlight)
 //
-// Everything Siri / Shortcuts / Spotlight can ask the app to do, as `smarttube://` URLs so
+// Everything Siri / Shortcuts / Spotlight can ask the app to do, as `ourtube://` URLs so
 // the app has a single entry point (AppEntry.handleOpenURL) for all of them:
-//   smarttube://video/ID, smarttube://watch?v=ID   play a video
-//   smarttube://search?q=TEXT                      search
-//   smarttube://section/TYPE                       open a Home section (BrowseSection.SectionType)
-//   smarttube://play/watchlater                    play the first Watch Later video
-//   smarttube://play/continue                      resume the last watched video
-//   smarttube://channel/ID                         open a channel
+//   ourtube://video/ID, ourtube://watch?v=ID   play a video
+//   ourtube://search?q=TEXT                      search
+//   ourtube://section/TYPE                       open a Home section (BrowseSection.SectionType)
+//   ourtube://play/watchlater                    play the first Watch Later video
+//   ourtube://play/continue                      resume the last watched video
+//   ourtube://channel/ID                         open a channel
 
-public enum SmartTubeRoute: Equatable, Sendable {
+public enum OurTubeRoute: Equatable, Sendable {
     case video(id: String)
     case search(query: String)
     case section(BrowseSection.SectionType)
@@ -49,11 +61,11 @@ public enum SmartTubeRoute: Equatable, Sendable {
     case channel(id: String)
 
     public init?(url: URL) {
-        if let id = SmartTubeURLScheme.videoID(from: url) {
+        if let id = OurTubeURLScheme.videoID(from: url) {
             self = .video(id: id)
             return
         }
-        guard url.scheme?.lowercased() == "smarttube" else { return nil }
+        guard OurTubeURLScheme.isAppScheme(url) else { return nil }
         let first = url.pathComponents.first { $0 != "/" }
         switch url.host?.lowercased() {
         case "search":
@@ -81,7 +93,7 @@ public enum SmartTubeRoute: Equatable, Sendable {
 
     public var url: URL {
         var components = URLComponents()
-        components.scheme = "smarttube"
+        components.scheme = OurTubeURLScheme.scheme
         switch self {
         case .video(let id):
             components.host = "video"

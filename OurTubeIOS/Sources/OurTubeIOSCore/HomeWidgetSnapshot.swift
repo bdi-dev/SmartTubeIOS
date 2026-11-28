@@ -29,10 +29,10 @@ public struct HomeWidgetSnapshot: Codable, Equatable, Sendable {
             self.isLive = isLive
         }
 
-        /// What tapping the item opens: handled by the app's `onOpenURL` (SmartTubeURLScheme).
+        /// What tapping the item opens: handled by the app's `onOpenURL` (OurTubeURLScheme).
         public var watchURL: URL {
             var components = URLComponents()
-            components.scheme = "smarttube"
+            components.scheme = OurTubeURLScheme.scheme
             components.host = "watch"
             components.queryItems = [URLQueryItem(name: "v", value: id)]
             return components.url!
