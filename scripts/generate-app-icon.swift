@@ -101,7 +101,8 @@ func drawMark(
     }
     if heart {
         ctx.setFillColor(theme.heart.cg)
-        ctx.addPath(heartPath(center: CGPoint(x: center.x - unit * 0.035, y: center.y - unit * 0.005), size: unit * 0.27))
+        let heartCenter = CGPoint(x: center.x - unit * 0.035, y: center.y - unit * 0.005)
+        ctx.addPath(heartPath(center: heartCenter, size: unit * 0.27))
         ctx.fillPath()
     }
 }
