@@ -8,7 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		03863DDC82B3DC452E915BF7 /* DownloadLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46FAE8C7AB41057B392DF731 /* DownloadLiveActivity.swift */; };
-		06412259452CCFBF300F2D4B /* SmartTubeIOS in Frameworks */ = {isa = PBXBuildFile; productRef = B8401470D9A590E7F3685830 /* SmartTubeIOS */; };
+		06412259452CCFBF300F2D4B /* OurTubeIOS in Frameworks */ = {isa = PBXBuildFile; productRef = B8401470D9A590E7F3685830 /* OurTubeIOS */; };
 		1A2B3C4D5E6F1A2B3C4D5E63 /* TVFocusChainUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F1A2B3C4D5E62 /* TVFocusChainUITests.swift */; };
 		494A17316084B602873D7C05 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AE55B486AFD7F51FEF1874FF /* Assets.xcassets */; };
 		53352CFF63CF0A5B34A1998B /* SpinnerDismissalUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CD3DC338DC0106A0F179BC1 /* SpinnerDismissalUITests.swift */; };
@@ -18,12 +18,12 @@
 		67B1B1732FA5384E0059D847 /* VideoPlaybackRegressionUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67B1B1722FA5384E0059D847 /* VideoPlaybackRegressionUITests.swift */; };
 		67E2B0742FAD1BBE005F70E6 /* MiniPlayerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67E2B0732FAD1BBE005F70E6 /* MiniPlayerUITests.swift */; };
 		67E2B0B22FADFE59005F70E6 /* PlayerDoubleTapUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67E2B0B12FADFE59005F70E6 /* PlayerDoubleTapUITests.swift */; };
-		67E6B6872F9535CD00CD372F /* SmartTubeIOS in Frameworks */ = {isa = PBXBuildFile; productRef = 67E6B6862F9535CD00CD372F /* SmartTubeIOS */; };
+		67E6B6872F9535CD00CD372F /* OurTubeIOS in Frameworks */ = {isa = PBXBuildFile; productRef = 67E6B6862F9535CD00CD372F /* OurTubeIOS */; };
 		7AECD855592A4E3EA60955D6 /* FallbackVideoPlaybackUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29446E9C8CE04B2FBCDD8A2E /* FallbackVideoPlaybackUITests.swift */; };
 		A1B2C3D4E5F6A7B8C9D0E1F2 /* HomeFeedWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6A7B8C9D0E1F3 /* HomeFeedWidget.swift */; };
 		AA01000000000000000000A4 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA01000000000000000000A1 /* ShareViewController.swift */; };
-		AA01000000000000000000A5 /* SmartTubeIOSCore in Frameworks */ = {isa = PBXBuildFile; productRef = AA01000000000000000000B1 /* SmartTubeIOSCore */; };
-		AA01000000000000000000A6 /* SmartTubeShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA01000000000000000000A3 /* SmartTubeShareExtension.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AA01000000000000000000A5 /* OurTubeIOSCore in Frameworks */ = {isa = PBXBuildFile; productRef = AA01000000000000000000B1 /* OurTubeIOSCore */; };
+		AA01000000000000000000A6 /* OurTubeShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA01000000000000000000A3 /* OurTubeShareExtension.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA01000000000000000000D2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA01000000000000000000D1 /* PrivacyInfo.xcprivacy */; };
 		AA02000000000000000000B2 /* SiriShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA02000000000000000000B1 /* SiriShortcuts.swift */; };
 		AA02000000000000000001B2 /* SiriShortcutsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA02000000000000000001B1 /* SiriShortcutsUITests.swift */; };
@@ -85,13 +85,13 @@
 		D222FD43501FE20610A249CC /* PlaylistsNavigationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43AC502830145DD05002B5A2 /* PlaylistsNavigationUITests.swift */; };
 		D4F5A6B7C8D9E0F1A2B3C4D5 /* SubscriptionsPlaybackUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3E4F5A6B7C8D9E0F1A2B3C4 /* SubscriptionsPlaybackUITests.swift */; };
 		D6E0F5A6B7C8D9E0F1A2B3C4 /* HomeFeedAndSettingsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5D9E4F5A6B7C8D9E0F1A2B3 /* HomeFeedAndSettingsUITests.swift */; };
-		D9B2E782B8D7E9E750193022 /* SmartTubeDownloadWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 79E77E6DD18B12CA7A5341D0 /* SmartTubeDownloadWidget.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D9B2E782B8D7E9E750193022 /* OurTubeDownloadWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 79E77E6DD18B12CA7A5341D0 /* OurTubeDownloadWidget.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		DD2551477B9F9B6D89AE6FCB /* AppEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29356C9641042E3DA5F16175 /* AppEntry.swift */; };
 		E3F4A5B6C7D8E9F0A1B2C3D4 /* CategoryChipHTTP400UITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A5B6C7D8E9F0A1B2C3D4E5 /* CategoryChipHTTP400UITests.swift */; };
 		E5F6A7B8C9D0E1F2A3B4C5D6 /* SubscriptionsScrollRestorationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E6F7A8B9C0D1E2F3A4B5C6 /* SubscriptionsScrollRestorationUITests.swift */; };
 		E7F8A9B0C1D2E3F4A5B6C7D8 /* LibraryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8A9B0C1D2E3F4A5B6C7D8E9 /* LibraryUITests.swift */; };
 		F1A2B3C4D5E6F7A8B9C0D1E2 /* HomeShortsRowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2F3A4B5C6D7E8F9A0B1C2D3 /* HomeShortsRowUITests.swift */; };
-		F1CDC40190BFE18C52E5AD1B /* SmartTubeIOSCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4D96747315A9E066D09F1F4E /* SmartTubeIOSCore */; };
+		F1CDC40190BFE18C52E5AD1B /* OurTubeIOSCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4D96747315A9E066D09F1F4E /* OurTubeIOSCore */; };
 		FB01000000000000000000A1 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = FA01000000000000000000A1 /* GoogleService-Info.plist */; };
 		MAC000000000000000001A2 /* MacVideoPlaybackBenchmarkUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = MAC000000000000000001A1 /* MacVideoPlaybackBenchmarkUITests.swift */; };
 		MAC000000000000000002A2 /* MacWKHLSReplayRegressionUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = MAC000000000000000002A1 /* MacWKHLSReplayRegressionUITests.swift */; };
@@ -115,21 +115,21 @@
 			containerPortal = CF958B49C3E80CFAE3F092E3 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 67E6B67A2F9535CD00CD372F;
-			remoteInfo = "Smart Tube";
+			remoteInfo = "OurTubeTV";
 		};
 		49607BD3D63D4720113FA32C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = CF958B49C3E80CFAE3F092E3 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 92FF8ABD9CCECACCB7D9D2F1;
-			remoteInfo = SmartTubeDownloadWidget;
+			remoteInfo = OurTubeDownloadWidget;
 		};
 		5B9FD798A2B61FB0B894387A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = CF958B49C3E80CFAE3F092E3 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 5A4C56D3A7C36BE68C3C3CE0;
-			remoteInfo = SmartTube;
+			remoteInfo = OurTube;
 		};
 		67A5E8092FB3932400C53D61 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -143,7 +143,7 @@
 			containerPortal = CF958B49C3E80CFAE3F092E3 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = AA01000000000000000000A7;
-			remoteInfo = SmartTubeShareExtension;
+			remoteInfo = OurTubeShareExtension;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -154,8 +154,8 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				D9B2E782B8D7E9E750193022 /* SmartTubeDownloadWidget.appex in Embed Foundation Extensions */,
-				AA01000000000000000000A6 /* SmartTubeShareExtension.appex in Embed Foundation Extensions */,
+				D9B2E782B8D7E9E750193022 /* OurTubeDownloadWidget.appex in Embed Foundation Extensions */,
+				AA01000000000000000000A6 /* OurTubeShareExtension.appex in Embed Foundation Extensions */,
 				67A5E80B2FB3932400C53D61 /* SafariExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
@@ -165,7 +165,7 @@
 
 /* Begin PBXFileReference section */
 		161D597B9340722805A04592 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
-		1A2B3C4D5E6F1A2B3C4D5E61 /* SmartTubeTVUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SmartTubeTVUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1A2B3C4D5E6F1A2B3C4D5E61 /* OurTubeTVUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OurTubeTVUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		1A2B3C4D5E6F1A2B3C4D5E62 /* TVFocusChainUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVFocusChainUITests.swift; sourceTree = "<group>"; };
 		29356C9641042E3DA5F16175 /* AppEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppEntry.swift; sourceTree = "<group>"; };
 		29446E9C8CE04B2FBCDD8A2E /* FallbackVideoPlaybackUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FallbackVideoPlaybackUITests.swift; sourceTree = "<group>"; };
@@ -179,21 +179,21 @@
 		67B1B1722FA5384E0059D847 /* VideoPlaybackRegressionUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoPlaybackRegressionUITests.swift; sourceTree = "<group>"; };
 		67E2B0732FAD1BBE005F70E6 /* MiniPlayerUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniPlayerUITests.swift; sourceTree = "<group>"; };
 		67E2B0B12FADFE59005F70E6 /* PlayerDoubleTapUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerDoubleTapUITests.swift; sourceTree = "<group>"; };
-		67E6B67B2F9535CD00CD372F /* Smart Tube.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Smart Tube.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		6ACA5CEA633CF065619F786C /* SmartTube.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SmartTube.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		79E77E6DD18B12CA7A5341D0 /* SmartTubeDownloadWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SmartTubeDownloadWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		67E6B67B2F9535CD00CD372F /* OurTubeTV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "OurTubeTV.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		6ACA5CEA633CF065619F786C /* OurTube.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OurTube.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		79E77E6DD18B12CA7A5341D0 /* OurTubeDownloadWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = OurTubeDownloadWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		8937147FE98F4B8490EB7D0A /* TVShortsDownNavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVShortsDownNavigationUITests.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6A7B8C9D0E1F3 /* HomeFeedWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeFeedWidget.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F6A7B8C9D0E1F4 /* SmartTubeDownloadWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SmartTubeDownloadWidget.entitlements; sourceTree = "<group>"; };
+		A1B2C3D4E5F6A7B8C9D0E1F4 /* OurTubeDownloadWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = OurTubeDownloadWidget.entitlements; sourceTree = "<group>"; };
 		A3B7C2D4E5F6A7B8C9D0E1F2 /* PlayerAndMiniPlayerUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerAndMiniPlayerUITests.swift; sourceTree = "<group>"; };
 		A4D9C6E73B2F4180960E52FA /* TVMoreMenuNavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVMoreMenuNavigationUITests.swift; sourceTree = "<group>"; };
 		A7B8C9D0E1F2A3B4C5D6E7F8 /* HomeShortsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeShortsUITests.swift; sourceTree = "<group>"; };
 		A9B0C1D2E3F4A5B6C7D8E9F0 /* ShortsNavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortsNavigationUITests.swift; sourceTree = "<group>"; };
 		AA01000000000000000000A1 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		AA01000000000000000000A2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		AA01000000000000000000A3 /* SmartTubeShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SmartTubeShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		AA01000000000000000000C1 /* SmartTubeApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SmartTubeApp.entitlements; sourceTree = "<group>"; };
-		AA01000000000000000000C2 /* SmartTubeShareExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SmartTubeShareExtension.entitlements; sourceTree = "<group>"; };
+		AA01000000000000000000A3 /* OurTubeShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = OurTubeShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA01000000000000000000C1 /* OurTubeApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = OurTubeApp.entitlements; sourceTree = "<group>"; };
+		AA01000000000000000000C2 /* OurTubeShareExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = OurTubeShareExtension.entitlements; sourceTree = "<group>"; };
 		AA01000000000000000000D1 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		AA02000000000000000000B1 /* SiriShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriShortcuts.swift; sourceTree = "<group>"; };
 		AA02000000000000000001B1 /* SiriShortcutsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriShortcutsUITests.swift; sourceTree = "<group>"; };
@@ -244,14 +244,14 @@
 		AE55B486AFD7F51FEF1874FF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AP000000000000000000001A /* AirPlayUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirPlayUITests.swift; sourceTree = "<group>"; };
 		B2C3D4E5F6A7B8C9D0E1F2A3 /* PlayerNavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerNavigationUITests.swift; sourceTree = "<group>"; };
-		B7482B081D440A26079AA9BC /* SmartTubeIOS */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SmartTubeIOS; path = ../SmartTubeIOS; sourceTree = SOURCE_ROOT; };
+		B7482B081D440A26079AA9BC /* OurTubeIOS */ = {isa = PBXFileReference; lastKnownFileType = folder; name = OurTubeIOS; path = ../OurTubeIOS; sourceTree = SOURCE_ROOT; };
 		C3E4F5A6B7C8D9E0F1A2B3C4 /* SubscriptionsPlaybackUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionsPlaybackUITests.swift; sourceTree = "<group>"; };
 		C5D9E4F5A6B7C8D9E0F1A2B3 /* HomeFeedAndSettingsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeFeedAndSettingsUITests.swift; sourceTree = "<group>"; };
 		CA34C2AD8A70726C11C5F851 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		CA34C2AD8A70726C11C5F852 /* Info-macOS.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "Info-macOS.plist"; sourceTree = "<group>"; };
 		CC4400000000000000004401 /* VideoCacheUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoCacheUITests.swift; sourceTree = "<group>"; };
 		D5E6F7A8B9C0D1E2F3A4B5C6 /* SubscriptionsScrollRestorationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionsScrollRestorationUITests.swift; sourceTree = "<group>"; };
-		DA3810E40296738F4C5E0B95 /* SmartTubeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SmartTubeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		DA3810E40296738F4C5E0B95 /* OurTubeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OurTubeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E2F3A4B5C6D7E8F9A0B1C2D3 /* HomeShortsRowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeShortsRowUITests.swift; sourceTree = "<group>"; };
 		F4A5B6C7D8E9F0A1B2C3D4E5 /* CategoryChipHTTP400UITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryChipHTTP400UITests.swift; sourceTree = "<group>"; };
 		F8A9B0C1D2E3F4A5B6C7D8E9 /* LibraryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryUITests.swift; sourceTree = "<group>"; };
@@ -291,9 +291,9 @@
 			path = SafariExtension;
 			sourceTree = "<group>";
 		};
-		67E6B67C2F9535CD00CD372F /* Smart Tube */ = {
+		67E6B67C2F9535CD00CD372F /* OurTubeTV */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = "Smart Tube";
+			path = "OurTubeTV";
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -303,7 +303,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				06412259452CCFBF300F2D4B /* SmartTubeIOS in Frameworks */,
+				06412259452CCFBF300F2D4B /* OurTubeIOS in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -318,7 +318,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				67E6B6872F9535CD00CD372F /* SmartTubeIOS in Frameworks */,
+				67E6B6872F9535CD00CD372F /* OurTubeIOS in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -326,7 +326,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				AA01000000000000000000A5 /* SmartTubeIOSCore in Frameworks */,
+				AA01000000000000000000A5 /* OurTubeIOSCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -335,7 +335,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CD550C82FB83F1B06A867F3F /* Foundation.framework in Frameworks */,
-				F1CDC40190BFE18C52E5AD1B /* SmartTubeIOSCore in Frameworks */,
+				F1CDC40190BFE18C52E5AD1B /* OurTubeIOSCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -346,10 +346,10 @@
 			isa = PBXGroup;
 			children = (
 				D1E07E1C2FBB3A95D6BDC0EF /* Packages */,
-				32582044D5D706C4EC49DA00 /* SmartTubeApp */,
+				32582044D5D706C4EC49DA00 /* OurTubeApp */,
 				9084B7F6DD70E282DD4342A7 /* Sources */,
 				30B4BA37D4FD93516937E9D9 /* UITests */,
-				67E6B67C2F9535CD00CD372F /* Smart Tube */,
+				67E6B67C2F9535CD00CD372F /* OurTubeTV */,
 				67A5E7F42FB3932400C53D61 /* SafariExtension */,
 				5EF0B6AF2643BF476B25C7C0 /* Products */,
 				A6606018E9CE8927C08D84DF /* Frameworks */,
@@ -446,17 +446,17 @@
 			path = UITests;
 			sourceTree = "<group>";
 		};
-		32582044D5D706C4EC49DA00 /* SmartTubeApp */ = {
+		32582044D5D706C4EC49DA00 /* OurTubeApp */ = {
 			isa = PBXGroup;
 			children = (
 				AE55B486AFD7F51FEF1874FF /* Assets.xcassets */,
 				673C1D002F7F20340021583B /* Launch Screen.storyboard */,
-				AA01000000000000000000C1 /* SmartTubeApp.entitlements */,
+				AA01000000000000000000C1 /* OurTubeApp.entitlements */,
 				FA01000000000000000000A1 /* GoogleService-Info.plist */,
 				AA01000000000000000000D1 /* PrivacyInfo.xcprivacy */,
 				CA34C2AD8A70726C11C5F852 /* Info-macOS.plist */,
 			);
-			path = SmartTubeApp;
+			path = OurTubeApp;
 			sourceTree = "<group>";
 		};
 		3A6CBA986681DD6D6BBFD4EA /* DownloadWidget */ = {
@@ -464,7 +464,7 @@
 			children = (
 				46FAE8C7AB41057B392DF731 /* DownloadLiveActivity.swift */,
 				A1B2C3D4E5F6A7B8C9D0E1F3 /* HomeFeedWidget.swift */,
-				A1B2C3D4E5F6A7B8C9D0E1F4 /* SmartTubeDownloadWidget.entitlements */,
+				A1B2C3D4E5F6A7B8C9D0E1F4 /* OurTubeDownloadWidget.entitlements */,
 				CA34C2AD8A70726C11C5F851 /* Info.plist */,
 			);
 			path = DownloadWidget;
@@ -473,12 +473,12 @@
 		5EF0B6AF2643BF476B25C7C0 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				6ACA5CEA633CF065619F786C /* SmartTube.app */,
-				DA3810E40296738F4C5E0B95 /* SmartTubeUITests.xctest */,
-				79E77E6DD18B12CA7A5341D0 /* SmartTubeDownloadWidget.appex */,
-				AA01000000000000000000A3 /* SmartTubeShareExtension.appex */,
-				67E6B67B2F9535CD00CD372F /* Smart Tube.app */,
-				1A2B3C4D5E6F1A2B3C4D5E61 /* SmartTubeTVUITests.xctest */,
+				6ACA5CEA633CF065619F786C /* OurTube.app */,
+				DA3810E40296738F4C5E0B95 /* OurTubeUITests.xctest */,
+				79E77E6DD18B12CA7A5341D0 /* OurTubeDownloadWidget.appex */,
+				AA01000000000000000000A3 /* OurTubeShareExtension.appex */,
+				67E6B67B2F9535CD00CD372F /* OurTubeTV.app */,
+				1A2B3C4D5E6F1A2B3C4D5E61 /* OurTubeTVUITests.xctest */,
 				67A5E7F32FB3932400C53D61 /* SafariExtension.appex */,
 			);
 			name = Products;
@@ -515,7 +515,7 @@
 			children = (
 				AA01000000000000000000A1 /* ShareViewController.swift */,
 				AA01000000000000000000A2 /* Info.plist */,
-				AA01000000000000000000C2 /* SmartTubeShareExtension.entitlements */,
+				AA01000000000000000000C2 /* OurTubeShareExtension.entitlements */,
 			);
 			path = ShareExtension;
 			sourceTree = "<group>";
@@ -523,7 +523,7 @@
 		D1E07E1C2FBB3A95D6BDC0EF /* Packages */ = {
 			isa = PBXGroup;
 			children = (
-				B7482B081D440A26079AA9BC /* SmartTubeIOS */,
+				B7482B081D440A26079AA9BC /* OurTubeIOS */,
 			);
 			name = Packages;
 			sourceTree = "<group>";
@@ -531,9 +531,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		1A2B3C4D5E6F1A2B3C4D5E64 /* SmartTubeTVUITests */ = {
+		1A2B3C4D5E6F1A2B3C4D5E64 /* OurTubeTVUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 1A2B3C4D5E6F1A2B3C4D5E68 /* Build configuration list for PBXNativeTarget "SmartTubeTVUITests" */;
+			buildConfigurationList = 1A2B3C4D5E6F1A2B3C4D5E68 /* Build configuration list for PBXNativeTarget "OurTubeTVUITests" */;
 			buildPhases = (
 				1A2B3C4D5E6F1A2B3C4D5E65 /* Sources */,
 			);
@@ -542,14 +542,14 @@
 			dependencies = (
 				1A2B3C4D5E6F1A2B3C4D5E6A /* PBXTargetDependency */,
 			);
-			name = SmartTubeTVUITests;
-			productName = SmartTubeTVUITests;
-			productReference = 1A2B3C4D5E6F1A2B3C4D5E61 /* SmartTubeTVUITests.xctest */;
+			name = OurTubeTVUITests;
+			productName = OurTubeTVUITests;
+			productReference = 1A2B3C4D5E6F1A2B3C4D5E61 /* OurTubeTVUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
-		38EEA5DF9BAA36788D776AB0 /* SmartTubeUITests */ = {
+		38EEA5DF9BAA36788D776AB0 /* OurTubeUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = AEAB87BD362E4200A8AED20B /* Build configuration list for PBXNativeTarget "SmartTubeUITests" */;
+			buildConfigurationList = AEAB87BD362E4200A8AED20B /* Build configuration list for PBXNativeTarget "OurTubeUITests" */;
 			buildPhases = (
 				B3C0A889127D7404950A6815 /* Sources */,
 			);
@@ -558,14 +558,14 @@
 			dependencies = (
 				E375F1AE8C8F1602CC3963FA /* PBXTargetDependency */,
 			);
-			name = SmartTubeUITests;
-			productName = SmartTubeUITests;
-			productReference = DA3810E40296738F4C5E0B95 /* SmartTubeUITests.xctest */;
+			name = OurTubeUITests;
+			productName = OurTubeUITests;
+			productReference = DA3810E40296738F4C5E0B95 /* OurTubeUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
-		5A4C56D3A7C36BE68C3C3CE0 /* SmartTube */ = {
+		5A4C56D3A7C36BE68C3C3CE0 /* OurTube */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A25E75A9105B7E731FA11D5F /* Build configuration list for PBXNativeTarget "SmartTube" */;
+			buildConfigurationList = A25E75A9105B7E731FA11D5F /* Build configuration list for PBXNativeTarget "OurTube" */;
 			buildPhases = (
 				BB7C0F594F9F78E351469840 /* Sources */,
 				1BB79844535C5D78AAD554A6 /* Resources */,
@@ -581,12 +581,12 @@
 				AA01000000000000000000B0 /* PBXTargetDependency */,
 				67A5E80A2FB3932400C53D61 /* PBXTargetDependency */,
 			);
-			name = SmartTube;
+			name = OurTube;
 			packageProductDependencies = (
-				B8401470D9A590E7F3685830 /* SmartTubeIOS */,
+				B8401470D9A590E7F3685830 /* OurTubeIOS */,
 			);
-			productName = SmartTube;
-			productReference = 6ACA5CEA633CF065619F786C /* SmartTube.app */;
+			productName = OurTube;
+			productReference = 6ACA5CEA633CF065619F786C /* OurTube.app */;
 			productType = "com.apple.product-type.application";
 		};
 		67A5E7F22FB3932400C53D61 /* SafariExtension */ = {
@@ -609,9 +609,9 @@
 			productReference = 67A5E7F32FB3932400C53D61 /* SafariExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
-		67E6B67A2F9535CD00CD372F /* Smart Tube */ = {
+		67E6B67A2F9535CD00CD372F /* OurTubeTV */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 67E6B6852F9535CD00CD372F /* Build configuration list for PBXNativeTarget "Smart Tube" */;
+			buildConfigurationList = 67E6B6852F9535CD00CD372F /* Build configuration list for PBXNativeTarget "OurTubeTV" */;
 			buildPhases = (
 				67E6B6772F9535CD00CD372F /* Sources */,
 				67E6B6782F9535CD00CD372F /* Frameworks */,
@@ -623,19 +623,19 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				67E6B67C2F9535CD00CD372F /* Smart Tube */,
+				67E6B67C2F9535CD00CD372F /* OurTubeTV */,
 			);
-			name = "Smart Tube";
+			name = "OurTubeTV";
 			packageProductDependencies = (
-				67E6B6862F9535CD00CD372F /* SmartTubeIOS */,
+				67E6B6862F9535CD00CD372F /* OurTubeIOS */,
 			);
-			productName = "Smart Tube";
-			productReference = 67E6B67B2F9535CD00CD372F /* Smart Tube.app */;
+			productName = "OurTubeTV";
+			productReference = 67E6B67B2F9535CD00CD372F /* OurTubeTV.app */;
 			productType = "com.apple.product-type.application";
 		};
-		92FF8ABD9CCECACCB7D9D2F1 /* SmartTubeDownloadWidget */ = {
+		92FF8ABD9CCECACCB7D9D2F1 /* OurTubeDownloadWidget */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 7D9289AB39EE378EB64C7F41 /* Build configuration list for PBXNativeTarget "SmartTubeDownloadWidget" */;
+			buildConfigurationList = 7D9289AB39EE378EB64C7F41 /* Build configuration list for PBXNativeTarget "OurTubeDownloadWidget" */;
 			buildPhases = (
 				F7FB9220CD15997A4898F205 /* Sources */,
 				B6C0B99892FC28B6BAE2EEE7 /* Frameworks */,
@@ -645,17 +645,17 @@
 			);
 			dependencies = (
 			);
-			name = SmartTubeDownloadWidget;
+			name = OurTubeDownloadWidget;
 			packageProductDependencies = (
-				4D96747315A9E066D09F1F4E /* SmartTubeIOSCore */,
+				4D96747315A9E066D09F1F4E /* OurTubeIOSCore */,
 			);
-			productName = SmartTubeDownloadWidget;
-			productReference = 79E77E6DD18B12CA7A5341D0 /* SmartTubeDownloadWidget.appex */;
+			productName = OurTubeDownloadWidget;
+			productReference = 79E77E6DD18B12CA7A5341D0 /* OurTubeDownloadWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
-		AA01000000000000000000A7 /* SmartTubeShareExtension */ = {
+		AA01000000000000000000A7 /* OurTubeShareExtension */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = AA01000000000000000000AD /* Build configuration list for PBXNativeTarget "SmartTubeShareExtension" */;
+			buildConfigurationList = AA01000000000000000000AD /* Build configuration list for PBXNativeTarget "OurTubeShareExtension" */;
 			buildPhases = (
 				AA01000000000000000000A8 /* Sources */,
 				AA01000000000000000000A9 /* Frameworks */,
@@ -665,12 +665,12 @@
 			);
 			dependencies = (
 			);
-			name = SmartTubeShareExtension;
+			name = OurTubeShareExtension;
 			packageProductDependencies = (
-				AA01000000000000000000B1 /* SmartTubeIOSCore */,
+				AA01000000000000000000B1 /* OurTubeIOSCore */,
 			);
-			productName = SmartTubeShareExtension;
-			productReference = AA01000000000000000000A3 /* SmartTubeShareExtension.appex */;
+			productName = OurTubeShareExtension;
+			productReference = AA01000000000000000000A3 /* OurTubeShareExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -700,7 +700,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 0B664A7C4FCE77DC38FBE17B /* Build configuration list for PBXProject "SmartTubeApp" */;
+			buildConfigurationList = 0B664A7C4FCE77DC38FBE17B /* Build configuration list for PBXProject "OurTubeApp" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -725,19 +725,19 @@
 			mainGroup = 10B1F40F599FC1A0781AF6D9;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				644EA6428F48EF6B886E4B58 /* XCLocalSwiftPackageReference "../SmartTubeIOS" */,
+				644EA6428F48EF6B886E4B58 /* XCLocalSwiftPackageReference "../OurTubeIOS" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5EF0B6AF2643BF476B25C7C0 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				5A4C56D3A7C36BE68C3C3CE0 /* SmartTube */,
-				38EEA5DF9BAA36788D776AB0 /* SmartTubeUITests */,
-				92FF8ABD9CCECACCB7D9D2F1 /* SmartTubeDownloadWidget */,
-				AA01000000000000000000A7 /* SmartTubeShareExtension */,
-				67E6B67A2F9535CD00CD372F /* Smart Tube */,
-				1A2B3C4D5E6F1A2B3C4D5E64 /* SmartTubeTVUITests */,
+				5A4C56D3A7C36BE68C3C3CE0 /* OurTube */,
+				38EEA5DF9BAA36788D776AB0 /* OurTubeUITests */,
+				92FF8ABD9CCECACCB7D9D2F1 /* OurTubeDownloadWidget */,
+				AA01000000000000000000A7 /* OurTubeShareExtension */,
+				67E6B67A2F9535CD00CD372F /* OurTubeTV */,
+				1A2B3C4D5E6F1A2B3C4D5E64 /* OurTubeTVUITests */,
 				67A5E7F22FB3932400C53D61 /* SafariExtension */,
 			);
 		};
@@ -803,7 +803,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${BUILD_DIR%Build/*}SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\" -gsp \"${SRCROOT}/SmartTubeApp/GoogleService-Info.plist\"\n";
+			shellScript = "\"${BUILD_DIR%Build/*}SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\" -gsp \"${SRCROOT}/OurTubeApp/GoogleService-Info.plist\"\n";
 		};
 		67F34A972FA0A6A200EA6054 /* ShellScript */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -822,7 +822,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${BUILD_DIR%Build/*}SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\" -gsp \"${SRCROOT}/SmartTubeApp/GoogleService-Info.plist\"\n";
+			shellScript = "\"${BUILD_DIR%Build/*}SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\" -gsp \"${SRCROOT}/OurTubeApp/GoogleService-Info.plist\"\n";
 		};
 		FFDDBB9900112233445566AA /* Copy Firebase Binary dSYMs */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -988,13 +988,13 @@
 /* Begin PBXTargetDependency section */
 		0FBA651F0825F996F27B7476 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			name = SmartTubeDownloadWidget;
-			target = 92FF8ABD9CCECACCB7D9D2F1 /* SmartTubeDownloadWidget */;
+			name = OurTubeDownloadWidget;
+			target = 92FF8ABD9CCECACCB7D9D2F1 /* OurTubeDownloadWidget */;
 			targetProxy = 49607BD3D63D4720113FA32C /* PBXContainerItemProxy */;
 		};
 		1A2B3C4D5E6F1A2B3C4D5E6A /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 67E6B67A2F9535CD00CD372F /* Smart Tube */;
+			target = 67E6B67A2F9535CD00CD372F /* OurTubeTV */;
 			targetProxy = 1A2B3C4D5E6F1A2B3C4D5E69 /* PBXContainerItemProxy */;
 		};
 		67A5E80A2FB3932400C53D61 /* PBXTargetDependency */ = {
@@ -1004,13 +1004,13 @@
 		};
 		AA01000000000000000000B0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			name = SmartTubeShareExtension;
-			target = AA01000000000000000000A7 /* SmartTubeShareExtension */;
+			name = OurTubeShareExtension;
+			target = AA01000000000000000000A7 /* OurTubeShareExtension */;
 			targetProxy = AA01000000000000000000AF /* PBXContainerItemProxy */;
 		};
 		E375F1AE8C8F1602CC3963FA /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 5A4C56D3A7C36BE68C3C3CE0 /* SmartTube */;
+			target = 5A4C56D3A7C36BE68C3C3CE0 /* OurTube */;
 			targetProxy = 5B9FD798A2B61FB0B894387A /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -1021,8 +1021,8 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
-				CODE_SIGN_ENTITLEMENTS = SmartTubeApp/SmartTubeApp.entitlements;
-				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "SmartTubeApp/SmartTubeApp-macOS.entitlements";
+				CODE_SIGN_ENTITLEMENTS = OurTubeApp/OurTubeApp.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "OurTubeApp/OurTubeApp-macOS.entitlements";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -1031,9 +1031,9 @@
 				DEVELOPMENT_TEAM = BWG5B5Q74K;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
-				INFOPLIST_FILE = SmartTubeApp/Info.plist;
-				"INFOPLIST_FILE[sdk=macosx*]" = "SmartTubeApp/Info-macOS.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Smart Tube";
+				INFOPLIST_FILE = OurTubeApp/Info.plist;
+				"INFOPLIST_FILE[sdk=macosx*]" = "OurTubeApp/Info-macOS.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = OurTube;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
 				INFOPLIST_KEY_NSHumanReadableCopyright = DeadPixels;
 				INFOPLIST_KEY_UILaunchStoryboardName = "Launch Screen";
@@ -1047,7 +1047,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.void.smarttube.app;
-				PRODUCT_NAME = SmartTube;
+				PRODUCT_NAME = OurTube;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
@@ -1075,7 +1075,7 @@
 				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
 				SWIFT_VERSION = 5.9;
 				TARGETED_DEVICE_FAMILY = 3;
-				TEST_TARGET_NAME = "Smart Tube";
+				TEST_TARGET_NAME = "OurTubeTV";
 				TVOS_DEPLOYMENT_TARGET = 17.0;
 			};
 			name = Debug;
@@ -1097,7 +1097,7 @@
 				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
 				SWIFT_VERSION = 5.9;
 				TARGETED_DEVICE_FAMILY = 3;
-				TEST_TARGET_NAME = "Smart Tube";
+				TEST_TARGET_NAME = "OurTubeTV";
 				TVOS_DEPLOYMENT_TARGET = 17.0;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -1195,7 +1195,7 @@
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_VERSION = 5.9;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = SmartTube;
+				TEST_TARGET_NAME = OurTube;
 			};
 			name = Debug;
 		};
@@ -1204,7 +1204,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
-				CODE_SIGN_ENTITLEMENTS = SafariExtension/SmartTubeSafariExtension.entitlements;
+				CODE_SIGN_ENTITLEMENTS = SafariExtension/OurTubeSafariExtension.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				DEBUG_INFORMATION_FORMAT = dwarf;
@@ -1250,7 +1250,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
-				CODE_SIGN_ENTITLEMENTS = SafariExtension/SmartTubeSafariExtension.entitlements;
+				CODE_SIGN_ENTITLEMENTS = SafariExtension/OurTubeSafariExtension.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 5A4JA438MW;
@@ -1306,7 +1306,7 @@
 					"$(inherited)",
 				);
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Smart Tube";
+				INFOPLIST_KEY_CFBundleDisplayName = OurTube;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -1347,7 +1347,7 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Smart Tube";
+				INFOPLIST_KEY_CFBundleDisplayName = OurTube;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -1377,7 +1377,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = DownloadWidget/SmartTubeDownloadWidget.entitlements;
+				CODE_SIGN_ENTITLEMENTS = DownloadWidget/OurTubeDownloadWidget.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 5A4JA438MW;
@@ -1389,7 +1389,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.void.smarttube.app.downloadwidget;
-				PRODUCT_NAME = SmartTubeDownloadWidget;
+				PRODUCT_NAME = OurTubeDownloadWidget;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -1403,7 +1403,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = DownloadWidget/SmartTubeDownloadWidget.entitlements;
+				CODE_SIGN_ENTITLEMENTS = DownloadWidget/OurTubeDownloadWidget.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 5A4JA438MW;
@@ -1415,7 +1415,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.void.smarttube.app.downloadwidget;
-				PRODUCT_NAME = SmartTubeDownloadWidget;
+				PRODUCT_NAME = OurTubeDownloadWidget;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -1450,7 +1450,7 @@
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_VERSION = 5.9;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = SmartTube;
+				TEST_TARGET_NAME = OurTube;
 			};
 			name = Release;
 		};
@@ -1458,7 +1458,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = ShareExtension/SmartTubeShareExtension.entitlements;
+				CODE_SIGN_ENTITLEMENTS = ShareExtension/OurTubeShareExtension.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 5A4JA438MW;
@@ -1470,7 +1470,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.void.smarttube.app.shareextension;
-				PRODUCT_NAME = SmartTubeShareExtension;
+				PRODUCT_NAME = OurTubeShareExtension;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -1483,7 +1483,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = ShareExtension/SmartTubeShareExtension.entitlements;
+				CODE_SIGN_ENTITLEMENTS = ShareExtension/OurTubeShareExtension.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 5A4JA438MW;
@@ -1495,7 +1495,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.void.smarttube.app.shareextension;
-				PRODUCT_NAME = SmartTubeShareExtension;
+				PRODUCT_NAME = OurTubeShareExtension;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -1510,8 +1510,8 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
-				CODE_SIGN_ENTITLEMENTS = SmartTubeApp/SmartTubeApp.entitlements;
-				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "SmartTubeApp/SmartTubeApp-macOS.entitlements";
+				CODE_SIGN_ENTITLEMENTS = OurTubeApp/OurTubeApp.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "OurTubeApp/OurTubeApp-macOS.entitlements";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -1520,9 +1520,9 @@
 				DEVELOPMENT_TEAM = BWG5B5Q74K;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
-				INFOPLIST_FILE = SmartTubeApp/Info.plist;
-				"INFOPLIST_FILE[sdk=macosx*]" = "SmartTubeApp/Info-macOS.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Smart Tube";
+				INFOPLIST_FILE = OurTubeApp/Info.plist;
+				"INFOPLIST_FILE[sdk=macosx*]" = "OurTubeApp/Info-macOS.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = OurTube;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
 				INFOPLIST_KEY_NSHumanReadableCopyright = DeadPixels;
 				INFOPLIST_KEY_UILaunchStoryboardName = "Launch Screen";
@@ -1536,7 +1536,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.void.smarttube.app;
-				PRODUCT_NAME = SmartTube;
+				PRODUCT_NAME = OurTube;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
@@ -1610,7 +1610,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		0B664A7C4FCE77DC38FBE17B /* Build configuration list for PBXProject "SmartTubeApp" */ = {
+		0B664A7C4FCE77DC38FBE17B /* Build configuration list for PBXProject "OurTubeApp" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				4AF41A3BD9270B2E62E2D1FD /* Debug */,
@@ -1619,7 +1619,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		1A2B3C4D5E6F1A2B3C4D5E68 /* Build configuration list for PBXNativeTarget "SmartTubeTVUITests" */ = {
+		1A2B3C4D5E6F1A2B3C4D5E68 /* Build configuration list for PBXNativeTarget "OurTubeTVUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				1A2B3C4D5E6F1A2B3C4D5E66 /* Debug */,
@@ -1637,7 +1637,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		67E6B6852F9535CD00CD372F /* Build configuration list for PBXNativeTarget "Smart Tube" */ = {
+		67E6B6852F9535CD00CD372F /* Build configuration list for PBXNativeTarget "OurTubeTV" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				67E6B6832F9535CD00CD372F /* Debug */,
@@ -1646,7 +1646,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		7D9289AB39EE378EB64C7F41 /* Build configuration list for PBXNativeTarget "SmartTubeDownloadWidget" */ = {
+		7D9289AB39EE378EB64C7F41 /* Build configuration list for PBXNativeTarget "OurTubeDownloadWidget" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				9356239C117922436ED4FA14 /* Release */,
@@ -1655,7 +1655,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A25E75A9105B7E731FA11D5F /* Build configuration list for PBXNativeTarget "SmartTube" */ = {
+		A25E75A9105B7E731FA11D5F /* Build configuration list for PBXNativeTarget "OurTube" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				0451DED328B2EF41079875ED /* Debug */,
@@ -1664,7 +1664,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		AA01000000000000000000AD /* Build configuration list for PBXNativeTarget "SmartTubeShareExtension" */ = {
+		AA01000000000000000000AD /* Build configuration list for PBXNativeTarget "OurTubeShareExtension" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				AA01000000000000000000AB /* Debug */,
@@ -1673,7 +1673,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		AEAB87BD362E4200A8AED20B /* Build configuration list for PBXNativeTarget "SmartTubeUITests" */ = {
+		AEAB87BD362E4200A8AED20B /* Build configuration list for PBXNativeTarget "OurTubeUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				517A04DB1FAD3B9453134C2F /* Debug */,
@@ -1685,31 +1685,31 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		644EA6428F48EF6B886E4B58 /* XCLocalSwiftPackageReference "../SmartTubeIOS" */ = {
+		644EA6428F48EF6B886E4B58 /* XCLocalSwiftPackageReference "../OurTubeIOS" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = ../SmartTubeIOS;
+			relativePath = ../OurTubeIOS;
 		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		4D96747315A9E066D09F1F4E /* SmartTubeIOSCore */ = {
+		4D96747315A9E066D09F1F4E /* OurTubeIOSCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 644EA6428F48EF6B886E4B58 /* XCLocalSwiftPackageReference "../SmartTubeIOS" */;
-			productName = SmartTubeIOSCore;
+			package = 644EA6428F48EF6B886E4B58 /* XCLocalSwiftPackageReference "../OurTubeIOS" */;
+			productName = OurTubeIOSCore;
 		};
-		67E6B6862F9535CD00CD372F /* SmartTubeIOS */ = {
+		67E6B6862F9535CD00CD372F /* OurTubeIOS */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 644EA6428F48EF6B886E4B58 /* XCLocalSwiftPackageReference "../SmartTubeIOS" */;
-			productName = SmartTubeIOS;
+			package = 644EA6428F48EF6B886E4B58 /* XCLocalSwiftPackageReference "../OurTubeIOS" */;
+			productName = OurTubeIOS;
 		};
-		AA01000000000000000000B1 /* SmartTubeIOSCore */ = {
+		AA01000000000000000000B1 /* OurTubeIOSCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 644EA6428F48EF6B886E4B58 /* XCLocalSwiftPackageReference "../SmartTubeIOS" */;
-			productName = SmartTubeIOSCore;
+			package = 644EA6428F48EF6B886E4B58 /* XCLocalSwiftPackageReference "../OurTubeIOS" */;
+			productName = OurTubeIOSCore;
 		};
-		B8401470D9A590E7F3685830 /* SmartTubeIOS */ = {
+		B8401470D9A590E7F3685830 /* OurTubeIOS */ = {
 			isa = XCSwiftPackageProductDependency;
-			productName = SmartTubeIOS;
+			productName = OurTubeIOS;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

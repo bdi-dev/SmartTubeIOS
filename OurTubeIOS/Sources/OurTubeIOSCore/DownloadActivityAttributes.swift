@@ -6,7 +6,7 @@ import ActivityKit
 // MARK: - DownloadActivityAttributes
 //
 // Defines the Live Activity / Dynamic Island data model for video downloads.
-// Both VideoDownloadService (SmartTubeIOS) and the DownloadWidget extension
+// Both VideoDownloadService (OurTubeIOS) and the DownloadWidget extension
 // reference this type so the content must match exactly.
 //
 // Static attributes (set once when the activity is requested):

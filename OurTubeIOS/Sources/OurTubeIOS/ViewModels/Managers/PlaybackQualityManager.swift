@@ -1,5 +1,5 @@
 import AVFoundation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import os
 
 private let playerLog = CrashlyticsLogger(category: "Player")
@@ -110,7 +110,7 @@ final class PlaybackQualityManager {
 
     // MARK: - Cross-load HLS manifest cache
     //
-    // Delegated to HLSManifestCache.shared (SmartTubeIOSCore). Survives reset() so
+    // Delegated to HLSManifestCache.shared (OurTubeIOSCore). Survives reset() so
     // revisited videos skip the manifest fetch. See HLSManifestCache for TTL / capacity.
 
     static func cachedHLSVariants(for videoId: String) -> [Int: URL]? {

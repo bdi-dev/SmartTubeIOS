@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import os
 
 #if os(iOS)

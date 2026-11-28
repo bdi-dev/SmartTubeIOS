@@ -1,4 +1,4 @@
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import SwiftUI
 
 // MARK: - PlaylistPickerSheet (#8 — move/copy videos between playlists)

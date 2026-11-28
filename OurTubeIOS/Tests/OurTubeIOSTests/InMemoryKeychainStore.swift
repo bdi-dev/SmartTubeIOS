@@ -1,5 +1,5 @@
 import Foundation
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOSCore
 
 // Test double for the Keychain seam. The unsigned simulator test host has no keychain
 // entitlement (SecItem* returns errSecMissingEntitlement), so token persistence tests

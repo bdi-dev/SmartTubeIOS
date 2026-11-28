@@ -62,7 +62,7 @@ public enum YouTubeLinkHandler {
         return nil
     }
 
-    /// Returns `true` if `url` is a YouTube URL that SmartTube can handle.
+    /// Returns `true` if `url` is a YouTube URL that OurTube can handle.
     public static func isYouTubeURL(_ url: URL) -> Bool {
         videoID(from: url) != nil
     }

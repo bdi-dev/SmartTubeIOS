@@ -2,8 +2,8 @@ import Foundation
 import Testing
 
 @testable import InnerTubeKit
-@testable import SmartTubeIOS
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOS
+@testable import OurTubeIOSCore
 
 // MARK: - Brand Account channel switching
 //

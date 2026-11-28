@@ -42,7 +42,7 @@ it without more RAM.
 - `just test-unit` — Swift Testing package tests, no simulator.
 - `just test-ui-legacy` — UI tests, 3 parallel workers. Temporary until WS3-T3.4 adds the
   `Smoke`/`Live` test plans, at which point `just test-smoke`/`just test-ui` take over.
-- `just test-ui-one <SmartTubeUITests/Suite/testMethod>` — a single UI test.
+- `just test-ui-one <OurTubeUITests/Suite/testMethod>` — a single UI test.
 - Device/app log capture during a test run: `docs/how-to/device-logs.md`.
 
 ## Known failure

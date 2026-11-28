@@ -1,7 +1,7 @@
 # Roadmap — personal build
 
 - **Date:** 2026-11-21
-- **Context:** SmartTube is a personal, sideloaded app (never on the App Store). Downloads are
+- **Context:** OurTube is a personal, sideloaded app (never on the App Store). Downloads are
   always on ([ADR-0012](../adr/0012-personal-downloads.md)).
 
 ## Constraints

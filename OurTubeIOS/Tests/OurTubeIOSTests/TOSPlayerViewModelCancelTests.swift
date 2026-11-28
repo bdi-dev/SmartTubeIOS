@@ -1,7 +1,7 @@
 #if !os(tvOS)
 import XCTest
-import SmartTubeIOSCore
-@testable import SmartTubeIOS
+import OurTubeIOSCore
+@testable import OurTubeIOS
 
 @MainActor
 final class TOSPlayerViewModelCancelTests: XCTestCase {

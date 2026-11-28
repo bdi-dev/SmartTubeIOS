@@ -2,7 +2,7 @@ import AVFoundation
 import Testing
 
 @testable import InnerTubeKit
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOSCore
 
 // MARK: - SponsorBlockSkipManager unit tests
 //

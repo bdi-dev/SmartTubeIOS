@@ -1,7 +1,7 @@
 #if !os(tvOS)
 import Foundation
 import os
-import SmartTubeIOSCore
+import OurTubeIOSCore
 
 private let tosLog = Logger(subsystem: "com.void.smarttube.app", category: "TOSPlayer")
 

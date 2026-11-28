@@ -5,7 +5,7 @@ import Testing
 import UniformTypeIdentifiers
 
 @testable import InnerTubeKit
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOSCore
 
 // MARK: - HomeWidgetSnapshotTests (task #353)
 
@@ -118,11 +118,11 @@ struct HomeWidgetSnapshotTests {
         #expect(store.load()?.items.map(\.id) == ["a"])
     }
 
-    @Test("the tap URL opens the same video through SmartTubeURLScheme")
+    @Test("the tap URL opens the same video through OurTubeURLScheme")
     func watchURLRoundTrips() {
         let item = HomeWidgetSnapshot.Item(
             id: "dQw4w9WgXcQ", title: "t", channelTitle: "c", duration: nil, isLive: false)
-        #expect(item.watchURL.absoluteString == "smarttube://watch?v=dQw4w9WgXcQ")
-        #expect(SmartTubeURLScheme.videoID(from: item.watchURL) == "dQw4w9WgXcQ")
+        #expect(item.watchURL.absoluteString == "ourtube://watch?v=dQw4w9WgXcQ")
+        #expect(OurTubeURLScheme.videoID(from: item.watchURL) == "dQw4w9WgXcQ")
     }
 }

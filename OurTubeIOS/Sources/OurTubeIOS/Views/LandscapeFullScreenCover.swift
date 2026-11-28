@@ -1,7 +1,7 @@
 #if os(iOS)
 import SwiftUI
 import UIKit
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import OSLog
 
 private let landscapeLog = Logger(subsystem: "com.void.smarttube.app", category: "Orientation")

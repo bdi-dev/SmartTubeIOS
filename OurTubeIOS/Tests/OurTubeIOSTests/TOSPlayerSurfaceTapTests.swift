@@ -2,7 +2,7 @@
 import JavaScriptCore
 import Testing
 
-@testable import SmartTubeIOS
+@testable import OurTubeIOS
 
 /// Execute the production injected script against a small DOM/event fixture.
 /// The downstream listener represents YouTube's surface-to-playback handler.

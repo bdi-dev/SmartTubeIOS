@@ -1,7 +1,7 @@
 #if !os(tvOS)
 import Foundation
 import Testing
-@testable import SmartTubeIOS
+@testable import OurTubeIOS
 
 @Suite("ShortsEmbedJS")
 struct ShortsEmbedJSTests {

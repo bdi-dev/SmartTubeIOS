@@ -1,4 +1,4 @@
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import SwiftUI
 
 // MARK: - Chapters overlay (#10, closes #68/#105)

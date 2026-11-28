@@ -1,14 +1,14 @@
 import FirebaseCore
 import FirebaseCrashlytics
-import SmartTubeIOS
-import SmartTubeIOSCore
+import OurTubeIOS
+import OurTubeIOSCore
 import SwiftUI
 
-/// tvOS entry point for SmartTube.
+/// tvOS entry point for OurTube.
 /// The device-code + QR sign-in flow is natively designed for Apple TV —
 /// the user reads a code on screen and activates on their phone at yt.be/activate.
 @main
-struct SmartTubeTVApp: App {
+struct OurTubeTVApp: App {
     // Declared without default values so that init() can call FirebaseApp.configure()
     // before any of these objects are instantiated.
     @State private var api: InnerTubeAPI
@@ -66,7 +66,7 @@ struct SmartTubeTVApp: App {
         guard !channelID.isEmpty else { return }
         try? await Task.sleep(for: .seconds(2))
         NotificationCenter.default.post(
-            name: Notification.Name("com.smarttube.openChannel"), object: nil,
+            name: Notification.Name("com.ourtube.openChannel"), object: nil,
             userInfo: ["channelId": channelID, "channelTitle": ""])
     }
 

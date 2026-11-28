@@ -1,5 +1,5 @@
 import AVFoundation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import SwiftUI
 
 // MARK: - Self-contained auxiliary views used by PlayerView
@@ -151,7 +151,7 @@ struct CommentRowView: View {
         var attributed = AttributedString(text)
         for (range, seconds) in findTimestamps(in: text) {
             guard let attrRange = Range(range, in: attributed) else { continue }
-            attributed[attrRange].link = URL(string: "smarttube://seek/\(Int(seconds))")
+            attributed[attrRange].link = URL(string: "ourtube://seek/\(Int(seconds))")
         }
         return attributed
     }

@@ -1,9 +1,9 @@
 import Foundation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 
 // MARK: - NASInviteController
 
-/// Holds a `smarttube://nas` invite until the user confirms it. Nothing is saved on receipt: the
+/// Holds a `ourtube://nas` invite until the user confirms it. Nothing is saved on receipt: the
 /// settings and Keychain change only in `accept`, which the confirmation alert calls.
 @MainActor
 @Observable

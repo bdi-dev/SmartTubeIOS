@@ -3,7 +3,7 @@ import Foundation
 import CoreFoundation
 import AVFoundation
 import WebKit
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import os
 #if os(iOS)
 import UIKit

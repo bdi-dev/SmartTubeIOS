@@ -1,7 +1,7 @@
 #if !os(tvOS)
 import Foundation
 import Network
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import os
 
 private let autoDownloadLog = Logger(subsystem: appSubsystem, category: "AutoDownload")

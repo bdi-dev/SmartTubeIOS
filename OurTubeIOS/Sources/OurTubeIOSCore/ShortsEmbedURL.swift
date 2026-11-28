@@ -4,8 +4,8 @@ import Foundation
 /// embed player (`ShortsEmbedPlayerViewModel`, Task 4).
 ///
 /// Mirrors `ShortsEmbedJS.embedURL`/`htmlWrapper` — the Task 1 spike's
-/// `SmartTubeIOS`-local, spike-only copies. From Task 4 onward
-/// `ShortsEmbedPlayerViewModel` uses these `SmartTubeIOSCore` versions instead,
+/// `OurTubeIOS`-local, spike-only copies. From Task 4 onward
+/// `ShortsEmbedPlayerViewModel` uses these `OurTubeIOSCore` versions instead,
 /// so the URL/HTML construction is unit-testable without a `WKWebView` (same
 /// pattern as `parseHLSMasterManifest` in `HLSManifestParser.swift`).
 public enum ShortsEmbedURL {

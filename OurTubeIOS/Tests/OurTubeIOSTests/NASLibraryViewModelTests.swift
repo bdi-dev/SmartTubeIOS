@@ -1,8 +1,8 @@
 import Foundation
 import Testing
 
-@testable import SmartTubeIOS
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOS
+@testable import OurTubeIOSCore
 
 /// Scripted stand-in for the yt-dlp server. Pages are served in order; failures are set per test.
 private final class NASFakeClient: YtDlpServerClient, @unchecked Sendable {

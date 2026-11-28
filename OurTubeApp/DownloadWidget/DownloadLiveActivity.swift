@@ -1,7 +1,7 @@
 import ActivityKit
 import SwiftUI
 import WidgetKit
-import SmartTubeIOSCore
+import OurTubeIOSCore
 
 // MARK: - DownloadLiveActivity
 //
@@ -130,7 +130,7 @@ private extension DownloadActivityAttributes.DownloadContentState.Phase {
 
 @available(iOS 16.1, *)
 @main
-struct SmartTubeDownloadWidgetBundle: WidgetBundle {
+struct OurTubeDownloadWidgetBundle: WidgetBundle {
     var body: some Widget {
         // A widget extension needs at least one StaticConfiguration widget, or SpringBoard
         // fails with "Failed to get descriptors for extensionBundleID". The Home widget is it.

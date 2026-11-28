@@ -44,7 +44,7 @@ unique violations in 35 files, HEAD 1374 in 28 files (the branch net-reduced it)
 | `for_where` | 1 | `BackgroundDownloadSession` |
 | `verbatim_text_without_reason` | 1 | `TVSidebarRootView.swift:280` |
 
-### swift-format: introduced by the branch = 9, all in `SmartTubeApp/Sources/AppEntry.swift`
+### swift-format: introduced by the branch = 9, all in `OurTubeApp/Sources/AppEntry.swift`
 7 `Indentation` (lines 309-315, the new `Task { ... }` block inside an already mis-indented
 region) and 2 `LineLength`. `AppEntry.swift` has 61 swift-format violations in total (89 on master);
 formatting the file fixes all of them. No other branch-changed file gained any. The branch also
@@ -85,7 +85,7 @@ construction, something the branch introduced.
 ## Rules (from AGENTS.md — follow exactly)
 - Swift 6 strict concurrency. `@MainActor @Observable` view models. No Combine / `@Published` /
   `DispatchQueue` / completion handlers in new code.
-- `SmartTubeIOSCore` is Foundation-only. Never add SwiftUI/UIKit there.
+- `OurTubeIOSCore` is Foundation-only. Never add SwiftUI/UIKit there.
 - **Real fixes over suppressions.** A `// swiftlint:disable:next <rule>` is allowed only where a
   task says so, and it must carry a reason on a separate comment line directly above the plain
   disable line: `// Reason: protocol witness must stay async` then
@@ -137,11 +137,11 @@ swift-format on given files (no output and exit code 0 means clean):
 xcrun swift-format lint --strict --configuration .swift-format <file> [<file> ...]
 ```
 Unit tests (the only test command that works on this machine; `swift test` hits a known macOS
-compile break, the `SmartTube` scheme has no unit test plan):
+compile break, the `OurTube` scheme has no unit test plan):
 ```bash
-cd SmartTubeIOS && DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
-  xcodebuild test -scheme SmartTubeIOS-Package -destination "platform=iOS Simulator,name=iPhone 17" \
-  CODE_SIGNING_ALLOWED=NO -only-testing:SmartTubeIOSTests/<StructName>
+cd OurTubeIOS && DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  xcodebuild test -scheme OurTubeIOS-Package -destination "platform=iOS Simulator,name=iPhone 17" \
+  CODE_SIGNING_ALLOWED=NO -only-testing:OurTubeIOSTests/<StructName>
 ```
 Pass `-only-testing` once per struct (repeat the flag for several). Suite struct names are given in
 each task. Do not pass the `@Suite` display string.
@@ -177,7 +177,7 @@ Keep the "before" capture in a scratch file, not in the repo.
 ## Phase A — tests (lowest risk, 82 violations)
 
 ### Task 1 — `VideoDownloadServiceTests.swift` (39)
-File: `SmartTubeIOS/Tests/SmartTubeIOSTests/VideoDownloadServiceTests.swift`
+File: `OurTubeIOS/Tests/OurTubeIOSTests/VideoDownloadServiceTests.swift`
 Rules: `identifier_name` 28 (mostly `h`, also `i`, `c`, `s`), `async_without_await` 6,
 `force_unwrapping` 5.
 1. Capture the before-counts for this file (template step 3).
@@ -197,13 +197,13 @@ Rules: `identifier_name` 28 (mostly `h`, also `i`, `c`, `s`), `async_without_awa
    `VideoDownloadServiceTests`, `VideoDownloadServiceBackgroundTests`,
    `VideoDownloadServiceRecoveryTests`, `VideoDownloadServiceAudioOnlyTests`,
    `VideoDownloadServicePauseTests`.
-6. Commit: `git add SmartTubeIOS/Tests/SmartTubeIOSTests/VideoDownloadServiceTests.swift` then
+6. Commit: `git add OurTubeIOS/Tests/OurTubeIOSTests/VideoDownloadServiceTests.swift` then
    `style(lint): clear identifier, async and force-unwrap violations in VideoDownloadServiceTests`.
 
 ### Task 2 — yt-dlp server client tests (19)
-Files: `SmartTubeIOS/Tests/SmartTubeIOSTests/YtDlpServerFetcherTests.swift` (15: `async_without_await`
+Files: `OurTubeIOS/Tests/OurTubeIOSTests/YtDlpServerFetcherTests.swift` (15: `async_without_await`
 9, `force_unwrapping` 3, `identifier_name` 3) and
-`SmartTubeIOS/Tests/SmartTubeIOSTests/YtDlpServerClientURLTests.swift` (4: `force_unwrapping` 2,
+`OurTubeIOS/Tests/OurTubeIOSTests/YtDlpServerClientURLTests.swift` (4: `force_unwrapping` 2,
 `static_over_final_class` 2).
 1. Capture before-counts.
 2. Same fix styles as Task 1 for `async_without_await`, `force_unwrapping`, `identifier_name`.
@@ -219,7 +219,7 @@ Files: `SmartTubeIOS/Tests/SmartTubeIOSTests/YtDlpServerFetcherTests.swift` (15:
 5. Commit: `style(lint): clear violations in the yt-dlp server client tests`.
 
 ### Task 3 — upload, auto-download and store tests (24)
-Files (all in `SmartTubeIOS/Tests/SmartTubeIOSTests/`): `NewUploadNotifierTests.swift` (10:
+Files (all in `OurTubeIOS/Tests/OurTubeIOSTests/`): `NewUploadNotifierTests.swift` (10:
 `async_without_await` 5, `identifier_name` 4, `large_tuple` 1), `WatchLaterAutoDownloadTests.swift`
 (9: `identifier_name` 8, `async_without_await` 1), `NewUploadDetectorTests.swift` (4:
 `identifier_name` 3, `force_unwrapping` 1), `DownloadStoreTests.swift` (1: `force_unwrapping`).
@@ -239,12 +239,12 @@ Files (all in `SmartTubeIOS/Tests/SmartTubeIOSTests/`): `NewUploadNotifierTests.
 ## Phase B — non-view sources (32 violations)
 
 ### Task 4 — Core and InnerTubeKit sources (17)
-Files: `SmartTubeIOS/Sources/SmartTubeIOSCore/DownloadStore.swift` (9: `identifier_name` 8,
+Files: `OurTubeIOS/Sources/OurTubeIOSCore/DownloadStore.swift` (9: `identifier_name` 8,
 `modifier_order` 1 at line 158), `SeenUploadsStore.swift` (2 `identifier_name`),
 `NewUploadDetector.swift` (2 `identifier_name`), `DownloadJob.swift` (1 `identifier_name`),
 `DownloadStorage.swift` (1 `modifier_order` at line 22), `AppSettings.swift` (1
 `function_body_length`, initializer at line 449, 81 lines vs 80), and
-`SmartTubeIOS/Sources/InnerTubeKit/Video.swift` (1 `implicit_optional_initialization`).
+`OurTubeIOS/Sources/InnerTubeKit/Video.swift` (1 `implicit_optional_initialization`).
 1. Capture before-counts (these files also have pre-existing violations on master; only the
    introduced ones are expected to go).
 2. `identifier_name`: rename one-letter names to meaningful ones; they are local, so no API change.
@@ -257,7 +257,7 @@ Files: `SmartTubeIOS/Sources/SmartTubeIOSCore/DownloadStore.swift` (9: `identifi
    `// swiftlint:disable:next function_body_length` and say so in the commit body.
 5. `implicit_optional_initialization` (`Video.swift`): of the two flagged `var x: T? = nil`
    lines (48 and 69), only the one on an added line is ours; check with
-   `git blame -L48,48 -L69,69 SmartTubeIOS/Sources/InnerTubeKit/Video.swift` (a commit not
+   `git blame -L48,48 -L69,69 OurTubeIOS/Sources/InnerTubeKit/Video.swift` (a commit not
    reachable from `master` = ours, test with `git merge-base --is-ancestor <sha> master`). Remove
    the ` = nil` from that line only. Do not touch the other (it exists on master).
 6. Verify: template, expect the stated drops (`DownloadStore` -9, `SeenUploadsStore` -2,
@@ -265,18 +265,18 @@ Files: `SmartTubeIOS/Sources/SmartTubeIOSCore/DownloadStore.swift` (9: `identifi
    Tests: `DownloadStoreDestinationURLTests`, `DownloadStoreLifecycleTests`, `DownloadJobTests`,
    `DownloadStorageTests`, `NewUploadDetectorTests`, `SeenUploadsStoreTests`,
    `SeenUploadsStoreSourceTests`, `NewUploadNotifierTests`, plus the settings tests if they exist:
-   `grep -l AppSettings SmartTubeIOS/Tests/SmartTubeIOSTests/*.swift` and run the struct names in
+   `grep -l AppSettings OurTubeIOS/Tests/OurTubeIOSTests/*.swift` and run the struct names in
    those files.
 7. Commit: `style(lint): clear violations in Core download and upload sources`.
 
 ### Task 5 — Services sources and the app delegate (15)
-Files: `SmartTubeIOS/Sources/SmartTubeIOS/Services/YtDlpServerFetcher.swift` (6:
+Files: `OurTubeIOS/Sources/OurTubeIOS/Services/YtDlpServerFetcher.swift` (6:
 `async_without_await` 2 at lines 402 and 405, `force_unwrapping` 4 at lines 436-437),
 `InnerTubeDownloadFetcher.swift` (5: `force_unwrapping` 2 at lines 333-334, `function_body_length`
 1 at line 311, `large_tuple` 2 at lines 115 and 162), `BackgroundDownloadSession.swift` (1
 `for_where` at line 110), `VideoDownloadService.swift` (1 `identifier_name`),
-`SmartTubeIOS/Sources/SmartTubeIOS/Views/Home/TVSidebarRootView.swift` (1
-`verbatim_text_without_reason` at line 280), and `SmartTubeApp/Sources/AppDelegate.swift` (1
+`OurTubeIOS/Sources/OurTubeIOS/Views/Home/TVSidebarRootView.swift` (1
+`verbatim_text_without_reason` at line 280), and `OurTubeApp/Sources/AppDelegate.swift` (1
 `async_without_await` at line 42).
 1. Capture before-counts.
 2. `async_without_await`, `YtDlpServerFetcher.swift` 402 and 405 (`UnsupportedAssembler`'s
@@ -309,7 +309,7 @@ Files: `SmartTubeIOS/Sources/SmartTubeIOS/Services/YtDlpServerFetcher.swift` (6:
 10. Verify: template; expect each file's stated drop. Tests: `YtDlpServerFetcherTests`,
     `ConfigurableDownloadFetcherTests`, `YtDlpServerStreamTests`, `VideoDownloadServiceTests`,
     `VideoDownloadServiceBackgroundTests`, `VideoDownloadServiceRecoveryTests`; plus any struct in
-    `grep -l "InnerTubeDownloadFetcher\|BackgroundDownloadSession" SmartTubeIOS/Tests/SmartTubeIOSTests/*.swift`.
+    `grep -l "InnerTubeDownloadFetcher\|BackgroundDownloadSession" OurTubeIOS/Tests/OurTubeIOSTests/*.swift`.
 11. Commit: `style(lint): clear violations in download services and the app delegate`.
 
 ---
@@ -328,10 +328,10 @@ Find which lines are ours with `git blame` as in Task 4, or: a flagged line whos
 appear in `git show master:<file>` is ours.
 
 ### Task 6 — Introduce `AccessibilityID` and convert `DownloadsView` (13)
-Files: new `SmartTubeIOS/Sources/SmartTubeIOS/Views/Common/AccessibilityID.swift`;
-`SmartTubeIOS/Sources/SmartTubeIOS/Views/Common/DownloadsView.swift` (13 `raw_accessibility_identifier`).
+Files: new `OurTubeIOS/Sources/OurTubeIOS/Views/Common/AccessibilityID.swift`;
+`OurTubeIOS/Sources/OurTubeIOS/Views/Common/DownloadsView.swift` (13 `raw_accessibility_identifier`).
 1. Capture before-count for `DownloadsView.swift`.
-2. Create `enum AccessibilityID` (internal, in the `SmartTubeIOS` target, SwiftUI-free, a plain
+2. Create `enum AccessibilityID` (internal, in the `OurTubeIOS` target, SwiftUI-free, a plain
    enum with `static let` strings and `static func` for ids with a video id). Namespace it:
    `enum Downloads { static let enableToggle = "downloads.enableToggle"; static func videoRow(_ id:
    String) -> String { "downloads.videoRow.\(id)" } ... }` and so on for every id used by the 13
@@ -341,13 +341,13 @@ Files: new `SmartTubeIOS/Sources/SmartTubeIOS/Views/Common/AccessibilityID.swift
    `accessibilityIdentifier(AccessibilityID.Downloads.<name>)`. Leave the legacy literals alone.
 4. Verify: template; `DownloadsView.swift` drops by 13; `AccessibilityID.swift` has 0 SwiftLint
    and 0 swift-format output. Add a unit test file is NOT required; instead run
-   `grep -rn 'downloads\.' SmartTubeApp/UITests | head` and confirm every UI-test id string still
+   `grep -rn 'downloads\.' OurTubeApp/UITests | head` and confirm every UI-test id string still
    has an exact match in `AccessibilityID.swift` or in `DownloadsView.swift`. Build proof: the
    test command below compiles the target. Tests: `DownloadStoreLifecycleTests`.
 5. Commit: `refactor(a11y): add AccessibilityID and use it in DownloadsView`.
 
 ### Task 7 — `SettingsView` identifiers and file length (11)
-File: `SmartTubeIOS/Sources/SmartTubeIOS/Views/Settings/SettingsView.swift` (10
+File: `OurTubeIOS/Sources/OurTubeIOS/Views/Settings/SettingsView.swift` (10
 `raw_accessibility_identifier`, 1 `file_length`: 717 non-comment lines, limit 600; master was under).
 1. Capture before-counts.
 2. Convert the 10 ids with a `Settings` namespace in `AccessibilityID.swift` (same rules as Task 6).
@@ -358,18 +358,18 @@ File: `SmartTubeIOS/Sources/SmartTubeIOS/Views/Settings/SettingsView.swift` (10
    members. Pure move, no logic edits. Goal: both files 600 lines or fewer.
 4. Verify: template on each of `SettingsView.swift`, `SettingsView+Downloads.swift`, `AccessibilityID.swift`
    (one SwiftLint call per file; expect -11 total, no new violations in the new file). Tests: settings-related structs:
-   `grep -l "SettingsView\|AppSettings" SmartTubeIOS/Tests/SmartTubeIOSTests/*.swift`; if none
+   `grep -l "SettingsView\|AppSettings" OurTubeIOS/Tests/OurTubeIOSTests/*.swift`; if none
    reference views, run `YtDlpConfigTests` and `DownloadStoreLifecycleTests` as a compile check.
 5. Commit: `refactor(settings): AccessibilityID for new ids; split downloads settings out of SettingsView`.
 
 ### Task 8 — Browse and shared view identifiers (8)
 Files: `Views/Browse/VideoCardView.swift` (6), `Views/RootView.swift` (1),
-`Views/Common/ToastModifier.swift` (1) (all under `SmartTubeIOS/Sources/SmartTubeIOS/`).
+`Views/Common/ToastModifier.swift` (1) (all under `OurTubeIOS/Sources/OurTubeIOS/`).
 1. Capture before-counts.
 2. Convert with new namespaces (`VideoCard`, `Root`, `Toast`) in `AccessibilityID.swift`.
 3. Verify: template; expect -6, -1, -1. Do not touch the pre-existing `file_length` on
    `VideoCardView.swift` (it exists on master). Tests: compile check via
-   `DownloadStoreLifecycleTests` plus `grep -l "VideoCard\|Toast" SmartTubeIOS/Tests/SmartTubeIOSTests/*.swift`
+   `DownloadStoreLifecycleTests` plus `grep -l "VideoCard\|Toast" OurTubeIOS/Tests/OurTubeIOSTests/*.swift`
    struct names.
 4. Commit: `refactor(a11y): AccessibilityID for VideoCard, root and toast ids`.
 
@@ -378,18 +378,18 @@ Files: `Views/Browse/VideoCardView.swift` (6), `Views/RootView.swift` (1),
 ## Phase D — formatting (9, one file)
 
 ### Task 9 — `AppEntry.swift` swift-format
-File: `SmartTubeApp/Sources/AppEntry.swift` (9 introduced, 61 total on HEAD, 89 on master).
+File: `OurTubeApp/Sources/AppEntry.swift` (9 introduced, 61 total on HEAD, 89 on master).
 1. Capture before: `xcrun swift-format lint --strict --configuration .swift-format
-   SmartTubeApp/Sources/AppEntry.swift 2>&1 | sort -u | wc -l` (about 61).
+   OurTubeApp/Sources/AppEntry.swift 2>&1 | sort -u | wc -l` (about 61).
 2. Run `xcrun swift-format format --in-place --configuration .swift-format
-   SmartTubeApp/Sources/AppEntry.swift`.
-3. Review `git diff SmartTubeApp/Sources/AppEntry.swift`: it must be whitespace and line-wrapping
+   OurTubeApp/Sources/AppEntry.swift`.
+3. Review `git diff OurTubeApp/Sources/AppEntry.swift`: it must be whitespace and line-wrapping
    only. Confirm with `git diff -w --stat` that non-whitespace changes are only line wraps. If
    the formatter moved or removed any `#if` / `#endif`, revert and stop.
 4. Verify: swift-format on the file prints nothing. SwiftLint on the file: count unchanged versus
    before (the two baselined violations `type_body_length` and `force_unwrapping` stay). This file
    is not compiled by the package, so compile it: from the repo root run
-   `xcodebuild build -workspace SmartTube.xcworkspace -scheme SmartTube -destination "platform=iOS
+   `xcodebuild build -workspace OurTube.xcworkspace -scheme OurTube -destination "platform=iOS
    Simulator,name=iPhone 17" CODE_SIGNING_ALLOWED=NO -quiet` (disk guard first; one build at a
    time; `SMARTTUBE_DERIVED_DATA` default is under `~/DevTemp`). It must end without `error:`.
 5. Commit: `style(app): swift-format AppEntry`.
@@ -399,7 +399,7 @@ File: `SmartTubeApp/Sources/AppEntry.swift` (9 introduced, 61 total on HEAD, 89 
 ## Phase E — player views (last: tvOS / mpv / playback risk)
 
 ### Task 10 — Player view identifiers (8)
-Files (under `SmartTubeIOS/Sources/SmartTubeIOS/Views/Player/`): `TOSPlayerView.swift` (4
+Files (under `OurTubeIOS/Sources/OurTubeIOS/Views/Player/`): `TOSPlayerView.swift` (4
 `raw_accessibility_identifier`), `PlayerView+Overlays.swift` (3), `PlayerView+ControlElements.swift` (1).
 Why last: these compile into the player used on tvOS and iOS. The change is a string-constant
 swap, but a wrong string silently breaks UI tests and tvOS focus tests, so be exact.
@@ -408,13 +408,13 @@ swap, but a wrong string silently breaks UI tests and tvOS focus tests, so be ex
 3. Do NOT touch `TOSPlayerView`'s `function_body_length` (111 lines) or any file-length warnings
    in these files: they are identical on master and out of scope. Do not touch
    `Views/Player/MPV/*`.
-4. Verify: template; expect -4, -3, -1. Tests: `grep -l "TOSPlayer\|PlayerView" SmartTubeIOS/Tests/SmartTubeIOSTests/*.swift`
+4. Verify: template; expect -4, -3, -1. Tests: `grep -l "TOSPlayer\|PlayerView" OurTubeIOS/Tests/OurTubeIOSTests/*.swift`
    and run each struct (remember `TOSPlaybackEndAutoplayTests` fails on master; ignore only that
    one). Then compile tvOS if these files are not wholly inside `#if os(iOS)`:
-   `xcodebuild build -workspace SmartTube.xcworkspace -scheme "Smart Tube" -destination "platform=tvOS Simulator,name=Apple TV" CODE_SIGNING_ALLOWED=NO -quiet`
+   `xcodebuild build -workspace OurTube.xcworkspace -scheme "OurTubeTV" -destination "platform=tvOS Simulator,name=Apple TV" CODE_SIGNING_ALLOWED=NO -quiet`
    (the `just build-tvos` recipe; this was not run while writing the plan, so if the simulator
    name is wrong run `xcrun simctl list devices available | grep -i "apple tv"` and use that
-   name). Also grep the UI tests: `grep -rn "<each id string>" SmartTubeApp/UITests` must still
+   name). Also grep the UI tests: `grep -rn "<each id string>" OurTubeApp/UITests` must still
    find the same strings.
 5. Commit: `refactor(a11y): AccessibilityID for player ids`.
 
@@ -465,7 +465,7 @@ Goal: `.swiftlint.baseline` freezes only what exists on `master`.
    compile break in `TOSPlayerView.swift` / `TOSPlayerViewModel+WebBridge.swift`
    (see AGENTS.md Gotchas and `docs/modernization/workstreams/WS1-entry-point-and-gates.md`;
    WS4/WS5 scope). Substitute the `xcodebuild test` command above run over the whole
-   `SmartTubeIOSTests` target (`-only-testing:SmartTubeIOSTests`). Expected: everything passes
+   `OurTubeIOSTests` target (`-only-testing:OurTubeIOSTests`). Expected: everything passes
    except the five known master failures listed above.
 6. Report a table: secrets-check / doc-links / format-check / lint / test-unit with pass or fail
    and the reason. Do not mark the gate green unless all five are.
@@ -491,7 +491,7 @@ afterwards. Do this as one commit per directory so a bad hunk can be reverted: c
 - `static_over_final_class` on `URLProtocol` overrides: `override static func` is valid but verify
   it compiles; otherwise reasoned `disable:next`.
 - `raw_accessibility_identifier`: safe only if every string stays byte-identical. UI tests
-  (`SmartTubeApp/UITests`) are not compiled by the package test command, so grep them.
+  (`OurTubeApp/UITests`) are not compiled by the package test command, so grep them.
 - `verbatim_text_without_reason`: needs a human decision if the string turns out to be a key.
 
 ## Done when
@@ -527,18 +527,18 @@ only when its refactor lands.
 
 | File | Rule (current / limit) | Why it needs a refactor | One-line suggested split |
 |---|---|---|---|
-| `SmartTubeApp/Sources/AppEntry.swift` | `type_body_length` (544 / 400) | One app type owns scene setup, routing and wiring | Move scene and route wiring into extensions in separate files |
-| `SmartTubeApp/UITests/LibraryUITests.swift` | `type_body_length` (514 / 400) | One class holds every library UI test | Split by library section into separate test classes (add in Xcode) |
-| `SmartTubeIOS/Sources/SmartTubeIOS/Services/VideoDownloadService.swift` | `type_body_length` (500 / 400) | State machine, persistence and notifications in one class | Extract persistence and recovery into a helper type |
-| `SmartTubeIOS/Sources/SmartTubeIOS/ViewModels/PlaybackViewModel+Loading.swift` | `file_length` (1129 / 600), `function_body_length` (618 / 150), `cyclomatic_complexity` (76 / 15) | One loading function holds the whole fallback ladder; WS4 decomposition, no new branches | Replace the ladder with one step per stream source behind a `StreamSource` |
-| `SmartTubeIOS/Sources/SmartTubeIOS/Views/Browse/VideoCardView.swift` | `type_body_length` (615 / 600), `file_length` (641 / 600) | Menu and overlay subviews live in the card file | Move the menu and overlay subviews into their own files |
-| `SmartTubeIOS/Sources/SmartTubeIOS/Views/Player/MPV/MPVPlayerView.swift` | `file_length` (953 / 600), `type_body_length` (897 / 600), `function_body_length` (151 / 150), `cyclomatic_complexity` (35 / 15) | tvOS-only view with transport, focus and menus in one type; needs a tvOS build to verify | Move transport focus handling and menus into extension files |
-| `SmartTubeIOS/Sources/SmartTubeIOS/Views/Player/MPV/MPVPlayerViewModel.swift` | `file_length` (949 / 600), `type_body_length` (900 / 600) | tvOS-only view model with track selection and transport in one type | Move track selection into an extension file |
-| `SmartTubeIOS/Sources/SmartTubeIOS/Views/Player/PlayerView+ControlElements.swift` | `file_length` (816 / 600) | Many control groups in one extension file | Move one control group into its own extension file |
-| `SmartTubeIOS/Sources/SmartTubeIOS/Views/Player/PlayerView+Lifecycle.swift` | `file_length` (816 / 600) | Lifecycle observers share a file with other player logic | Move observers into a separate extension file |
-| `SmartTubeIOS/Sources/SmartTubeIOS/Views/Player/PlayerView+Overlays.swift` | `file_length` (728 / 600) | More-menu overlay lives with other overlays | Move the more-menu overlay into its own file |
-| `SmartTubeIOS/Sources/SmartTubeIOS/Views/Player/TOSPlayerView.swift` | `file_length` (709 / 600), `type_body_length` (615 / 600), `function_body_length` (111 / 80) | Large body function and view type | Move the more-menu section into an extension and split the body function |
-| `SmartTubeIOS/Sources/SmartTubeIOS/Views/Settings/SettingsView.swift` | `type_body_length` (454 / 400) | Downloads and yt-dlp sections sit in the main view | Move the downloads section into `SettingsView+Downloads.swift` (plan Task 7, step 3) |
+| `OurTubeApp/Sources/AppEntry.swift` | `type_body_length` (544 / 400) | One app type owns scene setup, routing and wiring | Move scene and route wiring into extensions in separate files |
+| `OurTubeApp/UITests/LibraryUITests.swift` | `type_body_length` (514 / 400) | One class holds every library UI test | Split by library section into separate test classes (add in Xcode) |
+| `OurTubeIOS/Sources/OurTubeIOS/Services/VideoDownloadService.swift` | `type_body_length` (500 / 400) | State machine, persistence and notifications in one class | Extract persistence and recovery into a helper type |
+| `OurTubeIOS/Sources/OurTubeIOS/ViewModels/PlaybackViewModel+Loading.swift` | `file_length` (1129 / 600), `function_body_length` (618 / 150), `cyclomatic_complexity` (76 / 15) | One loading function holds the whole fallback ladder; WS4 decomposition, no new branches | Replace the ladder with one step per stream source behind a `StreamSource` |
+| `OurTubeIOS/Sources/OurTubeIOS/Views/Browse/VideoCardView.swift` | `type_body_length` (615 / 600), `file_length` (641 / 600) | Menu and overlay subviews live in the card file | Move the menu and overlay subviews into their own files |
+| `OurTubeIOS/Sources/OurTubeIOS/Views/Player/MPV/MPVPlayerView.swift` | `file_length` (953 / 600), `type_body_length` (897 / 600), `function_body_length` (151 / 150), `cyclomatic_complexity` (35 / 15) | tvOS-only view with transport, focus and menus in one type; needs a tvOS build to verify | Move transport focus handling and menus into extension files |
+| `OurTubeIOS/Sources/OurTubeIOS/Views/Player/MPV/MPVPlayerViewModel.swift` | `file_length` (949 / 600), `type_body_length` (900 / 600) | tvOS-only view model with track selection and transport in one type | Move track selection into an extension file |
+| `OurTubeIOS/Sources/OurTubeIOS/Views/Player/PlayerView+ControlElements.swift` | `file_length` (816 / 600) | Many control groups in one extension file | Move one control group into its own extension file |
+| `OurTubeIOS/Sources/OurTubeIOS/Views/Player/PlayerView+Lifecycle.swift` | `file_length` (816 / 600) | Lifecycle observers share a file with other player logic | Move observers into a separate extension file |
+| `OurTubeIOS/Sources/OurTubeIOS/Views/Player/PlayerView+Overlays.swift` | `file_length` (728 / 600) | More-menu overlay lives with other overlays | Move the more-menu overlay into its own file |
+| `OurTubeIOS/Sources/OurTubeIOS/Views/Player/TOSPlayerView.swift` | `file_length` (709 / 600), `type_body_length` (615 / 600), `function_body_length` (111 / 80) | Large body function and view type | Move the more-menu section into an extension and split the body function |
+| `OurTubeIOS/Sources/OurTubeIOS/Views/Settings/SettingsView.swift` | `type_body_length` (454 / 400) | Downloads and yt-dlp sections sit in the main view | Move the downloads section into `SettingsView+Downloads.swift` (plan Task 7, step 3) |
 
 Count: 21 (file_length 8, type_body_length 8, function_body_length 3, cyclomatic_complexity 2).
 The MPV rows are tvOS-only and need a tvOS build to verify any change.

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOSCore
 
 @Suite("DeviceTokenResponse")
 struct DeviceTokenResponseTests {

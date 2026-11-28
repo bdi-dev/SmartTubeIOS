@@ -6,7 +6,7 @@ The tvOS mpv player opens a comment's replies and pages further comments. The iO
 ## Current code
 - Shared, already built and tested: `InnerTubeKit/InnerTubeAPI+Social.swift` `fetchCommentPage`, `fetchCommentReplies`; `Comment.replyCountText` / `replyContinuationToken` in `InnerTubeModels.swift`; tests `CommentsPagingTests`, `CommentRepliesTests`.
 - tvOS reference: `Views/Player/MPV/MPVCommentsPanel.swift` and the comments section of `MPVPlayerViewModel.swift` (state machine for load, paging, expanded thread).
-- iOS: `SmartTubeIOS/Sources/SmartTubeIOS/PlayerFeatures/CommentsController.swift`, `PlayerFeatures/CommentsOverlayView.swift`, `Views/Player/PlayerView+AuxViews.swift`, `TOSPlayerViewModel+Comments.swift`.
+- iOS: `OurTubeIOS/Sources/OurTubeIOS/PlayerFeatures/CommentsController.swift`, `PlayerFeatures/CommentsOverlayView.swift`, `Views/Player/PlayerView+AuxViews.swift`, `TOSPlayerViewModel+Comments.swift`.
 
 ## Plan
 1. Read the tvOS implementation and the iOS controller; list what iOS lacks (replies, paging, loading and error states).
@@ -19,9 +19,9 @@ The tvOS mpv player opens a comment's replies and pages further comments. The iO
 Tests pass, iOS scheme builds, and you state exactly what you saw running vs read.
 
 ## Ground rules (all plans)
-- Repo: `/Users/ian/Development/SmartTubeIOS`, branch `feat/tvos-mpv-extractor-split`. Read `AGENTS.md` and `.claude/rules/swift.md` first: Swift 6 strict concurrency, `@MainActor @Observable` view models, `SmartTubeIOSCore` Foundation-only, identifiers from `AccessibilityID`, symbols from `AppSymbol`, no `Task.sleep` or live network in unit tests, fakes at protocol seams.
+- Repo: `/Users/ian/Development/SmartTubeIOS`, branch `feat/tvos-mpv-extractor-split`. Read `AGENTS.md` and `.claude/rules/swift.md` first: Swift 6 strict concurrency, `@MainActor @Observable` view models, `OurTubeIOSCore` Foundation-only, identifiers from `AccessibilityID`, symbols from `AppSymbol`, no `Task.sleep` or live network in unit tests, fakes at protocol seams.
 - Never push, never open a PR, never touch `project.pbxproj`. Commit only your own files (`git add <paths>`), message ending with `Co-Authored-By: Claude Haiku 4.5 <noreply@anthropic.com>`.
 - Leave the temporary `[WATCHDIAG]` / `[CHANDIAG]` logging in place.
-- Use your own derived data (`~/DevTemp/smarttube/derived-data/<your-name>`) and a cloned simulator (`xcrun simctl clone`), deleted afterwards. Unit tests: scheme `SmartTubeIOS-Package`, a simulator destination by id (the package does not build for macOS: known, unrelated). Other agents edit other files at the same time: touch only the files your plan names.
+- Use your own derived data (`~/DevTemp/ourtube/derived-data/<your-name>`) and a cloned simulator (`xcrun simctl clone`), deleted afterwards. Unit tests: scheme `OurTubeIOS-Package`, a simulator destination by id (the package does not build for macOS: known, unrelated). Other agents edit other files at the same time: touch only the files your plan names.
 - Do not claim something works unless a test or simulator run showed it. Report what you could not verify.
 

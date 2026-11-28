@@ -2,7 +2,7 @@ import Foundation
 import Testing
 
 @testable import InnerTubeKit
-@testable import SmartTubeIOS
+@testable import OurTubeIOS
 
 // CommentsController paging and reply threads, against a fake API. No network, no sleeps:
 // tests await `waitUntilIdle()` for the requests in flight.

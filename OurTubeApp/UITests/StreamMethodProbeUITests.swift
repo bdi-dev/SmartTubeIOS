@@ -59,14 +59,14 @@ import XCTest
 // -------
 //   # Full matrix (parallel, iOS simulator):
 //   xcodebuild test \
-//     -workspace SmartTube.xcworkspace -scheme "Smart Tube" \
+//     -workspace OurTube.xcworkspace -scheme "OurTubeTV" \
 //     -destination 'platform=iOS Simulator,name=iPhone 16' \
-//     -only-testing:SmartTubeUITests/StreamMethodProbeUITests \
+//     -only-testing:OurTubeUITests/StreamMethodProbeUITests \
 //     -parallel-testing-enabled YES -maximum-parallel-testing-workers 4 \
 //     -resultBundlePath /tmp/stream-method-probe.xcresult
 //
 //   # Single probe:
-//   -only-testing:SmartTubeUITests/StreamMethodProbeUITests/testProbe_tvembedded__Wu8xNx4njoM
+//   -only-testing:OurTubeUITests/StreamMethodProbeUITests/testProbe_tvembedded__Wu8xNx4njoM
 
 // AGENT-POST-RUN-CHECK: ui-tests-with-logs
 //

@@ -2,11 +2,11 @@ import Foundation
 import Testing
 
 @testable import InnerTubeKit
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOSCore
 
 // MARK: - AudioSessionInitTests
 //
-// Regression test for GitHub issue #54: cold-launching SmartTube stopped
+// Regression test for GitHub issue #54: cold-launching OurTube stopped
 // background audio (e.g. Music.app) because PlaybackViewModel.init() called
 // AVAudioSession.setActive(true) before any video was played.
 //
@@ -20,7 +20,7 @@ import Testing
 //      PlaybackViewModel) does not activate the audio session.
 //
 // True verification that setActive(true) is absent from PlaybackViewModel.init()
-// requires the full SmartTubeIOS module and is confirmed by code review + the
+// requires the full OurTubeIOS module and is confirmed by code review + the
 // build above (the only AVAudioSession call remaining in init() is setCategory,
 // which per Apple docs does NOT interrupt other apps).
 
@@ -29,7 +29,7 @@ struct AudioSessionInitTests {
 
     @Test("InnerTubeAPI initialisation does not involve AVAudioSession (Core layer is audio-agnostic)")
     func coreLayerIsAudioAgnostic() async {
-        // InnerTubeAPI is in SmartTubeIOSCore which has no UIKit/AVFoundation import
+        // InnerTubeAPI is in OurTubeIOSCore which has no UIKit/AVFoundation import
         // for AVAudioSession. Creating one must not produce any side effects.
         let api = InnerTubeAPI()
         #expect(

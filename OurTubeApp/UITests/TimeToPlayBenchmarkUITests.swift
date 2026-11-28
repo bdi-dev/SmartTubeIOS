@@ -36,10 +36,10 @@ import XCTest
 // Run command (serial, result bundle):
 //   RESULT=/tmp/ttp-bench-$(date +%s).xcresult
 //   xcodebuild test \
-//     -workspace /Users/milikadelic/SmartTube/SmartTube.xcworkspace \
-//     -scheme SmartTube \
+//     -workspace /Users/milikadelic/SmartTube/OurTube.xcworkspace \
+//     -scheme OurTube \
 //     -destination "id=6CEE2FAC-7D50-4BD0-95E2-1361EDD7FAF6" \
-//     -only-testing:SmartTubeUITests/TimeToPlayBenchmarkUITests \
+//     -only-testing:OurTubeUITests/TimeToPlayBenchmarkUITests \
 //     -parallel-testing-enabled YES \
 //     -maximum-parallel-testing-workers 3 \
 //     -resultBundlePath "$RESULT" \

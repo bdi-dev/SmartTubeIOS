@@ -24,12 +24,12 @@ stopgap until the paid developer account is approved (1-year profiles, TestFligh
 ## Building the app for SideStore
 
 ```bash
-scripts/build-sidestore-ipa.sh      # -> build/sidestore/SmartTube.ipa (unsigned)
+scripts/build-sidestore-ipa.sh      # -> build/sidestore/OurTube.ipa (unsigned)
 ```
 
 The script switches the paid-only iCloud entitlement off and the bundle IDs to the personal prefix
 for the build, then restores the committed files (it refuses to start if you have uncommitted changes
-under `SmartTubeApp/` or `SmartTubeIOS/Sources/`). `DEVELOPER_DIR` must point at Xcode if
+under `OurTubeApp/` or `OurTubeIOS/Sources/`). `DEVELOPER_DIR` must point at Xcode if
 `xcode-select` points at the Command Line Tools.
 
 AirDrop or copy the `.ipa` to the phone, then in SideStore: **My Apps → +** and choose the file.

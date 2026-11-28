@@ -1,5 +1,5 @@
 import AVFoundation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import os
 
 #if canImport(UIKit)
@@ -72,7 +72,7 @@ extension PlaybackViewModel {
                     if self.firstRapidStallTime == nil { self.firstRapidStallTime = Date() }
                     let t = Int(self.currentTime)
                     let stallError = NSError(
-                        domain: "SmartTube.PlaybackStall",
+                        domain: "OurTube.PlaybackStall",
                         code: 1,
                         userInfo: [
                             NSLocalizedDescriptionKey:
@@ -111,7 +111,7 @@ extension PlaybackViewModel {
                                 "[rateObserver] rapid stall loop — \(recoveryCount) stalls in \(Int(elapsed))s — escalating to exhaustiveRetry"
                             )
                             let loopError = NSError(
-                                domain: "SmartTube.PlaybackStall",
+                                domain: "OurTube.PlaybackStall",
                                 code: 2,
                                 userInfo: [
                                     NSLocalizedDescriptionKey:

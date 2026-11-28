@@ -1,7 +1,7 @@
 #if os(iOS)
 import SwiftUI
 import WebKit
-import SmartTubeIOSCore
+import OurTubeIOSCore
 
 // MARK: - TOSMiniPlayerView
 //

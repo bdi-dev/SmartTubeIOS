@@ -2,9 +2,9 @@
 <Workspace
    version = "1.0">
    <FileRef
-      location = "group:SmartTubeApp/SmartTubeApp.xcodeproj">
+      location = "group:OurTubeApp/OurTubeApp.xcodeproj">
    </FileRef>
    <FileRef
-      location = "group:SmartTubeIOS">
+      location = "group:OurTubeIOS">
    </FileRef>
 </Workspace>

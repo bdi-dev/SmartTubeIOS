@@ -1,5 +1,5 @@
 import OSLog
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import SwiftUI
 
 private let rootLog = Logger(subsystem: "com.void.smarttube.app", category: "RootView")
@@ -268,14 +268,14 @@ struct MainTabView: View {
         }
         #if os(iOS)
         // App Intents / Spotlight (see AppEntry.handleOpenURL).
-        .onReceive(NotificationCenter.default.publisher(for: .smartTubeOpenSearch)) { note in
+        .onReceive(NotificationCenter.default.publisher(for: .ourTubeOpenSearch)) { note in
             guard let query = note.userInfo?["query"] as? String else { return }
             selectedTab = .search
             searchVM.query = query
             searchVM.search()
         }
         // HomeView picks the section itself (it owns the chip selection).
-        .onReceive(NotificationCenter.default.publisher(for: .smartTubeOpenSection)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .ourTubeOpenSection)) { _ in
             selectedTab = .home
         }
         // Reserve vertical space so scrollable tab content is not hidden under the
@@ -441,7 +441,7 @@ struct MainTVTabView: View {
             selectedTab = .home
         }
         // Deep link: a video named from outside the browse UI (today only the
-        // `--uitesting-deeplink-video=` launch argument, see SmartTubeTVApp) opens
+        // `--uitesting-deeplink-video=` launch argument, see OurTubeTVApp) opens
         // straight in the player.
         .fullScreenCover(item: $browseVM.deepLinkedVideo) { video in
             PlayerScreen(video: video, api: api)
@@ -473,7 +473,7 @@ struct MainSidebarView: View {
                     Label(section.rawValue, systemImage: section.icon)
                         .tag(section)
                 }
-                .navigationTitle("SmartTube")
+                .navigationTitle("OurTube")
                 if auth.isSignedIn {
                     Divider()
                     HStack {

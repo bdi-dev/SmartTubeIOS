@@ -1,9 +1,9 @@
 #if !os(tvOS)
 import Foundation
 import Testing
-@testable import SmartTubeIOS
+@testable import OurTubeIOS
 @testable import InnerTubeKit
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOSCore
 
 // MARK: - TOSPlaybackEndAutoplayTests
 //

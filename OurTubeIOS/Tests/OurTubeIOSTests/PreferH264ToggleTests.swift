@@ -2,17 +2,17 @@ import Foundation
 import Testing
 
 @testable import InnerTubeKit
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOSCore
 
 // MARK: - PreferH264ToggleTests
 //
 // Unit tests for the `preferH264` AppSettings property added in task #206.
 //
 // `PlaybackQualityManager.selectBestVideoFormat` behaviour (H.264 codec sorting) is
-// exercised via Xcode UI/integration tests — PlaybackQualityManager imports SmartTubeIOS
+// exercised via Xcode UI/integration tests — PlaybackQualityManager imports OurTubeIOS
 // which depends on FirebaseCrashlytics and cannot be built in the headless SPM test target.
 //
-// What is tested here (SmartTubeIOSCore only):
+// What is tested here (OurTubeIOSCore only):
 //   1. AppSettings.preferH264 defaults to false.
 //   2. AppSettings.preferH264 = true round-trips through Codable.
 //   3. AppSettings with preferH264 = true decodes correctly from explicit JSON.

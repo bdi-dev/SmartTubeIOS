@@ -1,5 +1,5 @@
 import Foundation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import os
 
 private let ytDlpLog = Logger(subsystem: appSubsystem, category: "YtDlpServer")
@@ -372,7 +372,7 @@ public final class YtDlpServerFetcher: DownloadFetching {
         let url = baseURL.appendingPathComponent("v1/files/\(videoId).mp4")
         ytDlpLog.notice("server file ready for \(videoId, privacy: .public)")
         return DownloadPlan(parts: [
-            .init(part: .muxed, url: url, userAgent: "SmartTube", headers: ["Authorization": "Bearer \(token)"])
+            .init(part: .muxed, url: url, userAgent: "OurTube", headers: ["Authorization": "Bearer \(token)"])
         ])
     }
 

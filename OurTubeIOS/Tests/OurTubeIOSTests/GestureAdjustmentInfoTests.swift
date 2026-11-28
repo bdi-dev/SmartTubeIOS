@@ -1,6 +1,6 @@
 import Testing
 
-@testable import SmartTubeIOS
+@testable import OurTubeIOS
 
 // MARK: - GestureAdjustmentInfoTests (#19)
 //

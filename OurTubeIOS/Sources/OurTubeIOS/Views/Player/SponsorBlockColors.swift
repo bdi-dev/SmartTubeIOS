@@ -1,4 +1,4 @@
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import SwiftUI
 
 // MARK: - SponsorSegment.Category + SwiftUI color

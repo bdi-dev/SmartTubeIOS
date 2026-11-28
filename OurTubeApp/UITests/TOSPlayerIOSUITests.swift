@@ -297,7 +297,7 @@ final class TOSPlayerIOSUITests: XCTestCase {
                 errAttachment.lifetime = .keepAlways
                 add(errAttachment)
                 try? errShot.pngRepresentation.write(
-                    to: URL(fileURLWithPath: "/tmp/smarttube-logs/tosPlayerIOSSmoke_error153.png"))
+                    to: URL(fileURLWithPath: "/tmp/ourtube-logs/tosPlayerIOSSmoke_error153.png"))
                 throw XCTSkip(
                     "YouTube IFrame fired error 153 (player-config-error) after the IFrame "
                         + "had already authenticated the user and loaded the video metadata "
@@ -319,7 +319,7 @@ final class TOSPlayerIOSUITests: XCTestCase {
                         + "Sign out), then sign back in via the YouTube TV device-code "
                         + "flow. After a fresh sign-in, the new cookies in binarycookies "
                         + "will be honored by the IFrame and the test will pass. "
-                        + "See /tmp/smarttube-logs/tosPlayerIOSSmoke_error153.png for the " + "YouTube error overlay."
+                        + "See /tmp/ourtube-logs/tosPlayerIOSSmoke_error153.png for the " + "YouTube error overlay."
                 )
             }
             // Neither timeadvanced nor error.153 fired in 30s — something
@@ -330,12 +330,12 @@ final class TOSPlayerIOSUITests: XCTestCase {
             dbgAttachment.lifetime = .keepAlways
             add(dbgAttachment)
             try? dbg.pngRepresentation.write(
-                to: URL(fileURLWithPath: "/tmp/smarttube-logs/tosPlayerIOSSmoke_stuckAtT0.png"))
+                to: URL(fileURLWithPath: "/tmp/ourtube-logs/tosPlayerIOSSmoke_stuckAtT0.png"))
             XCTAssertEqual(
                 timeAdvResult, .completed,
                 "tosplayer.timeadvanced never fired within 30 s and no error.153 was observed. "
                     + "The video playhead is stuck at t=0 with no diagnostic. See "
-                    + "/tmp/smarttube-logs/tosPlayerIOSSmoke_stuckAtT0.png and inspect the device log "
+                    + "/tmp/ourtube-logs/tosPlayerIOSSmoke_stuckAtT0.png and inspect the device log "
                     + "for '[ytCallback]' events to diagnose. Likely causes: autoplay blocked, JS bridge "
                     + "broken, or an unexpected IFrame error code (not 153).")
         }
@@ -345,7 +345,7 @@ final class TOSPlayerIOSUITests: XCTestCase {
         //        the playhead moved. `webView.takeSnapshot` (via the
         //        takesnapshot Darwin notification) captures the actual
         //        rendered web content, regardless of view visibility. Saved
-        //        to /tmp/smarttube-logs/ AND attached to the test result
+        //        to /tmp/ourtube-logs/ AND attached to the test result
         //        for human inspection.
         //
         //        NOTE: byte-difference between two snapshots 3 s apart is
@@ -362,7 +362,7 @@ final class TOSPlayerIOSUITests: XCTestCase {
         //        result still has the rendered content to compare against
         //        the production app's behavior).
         Thread.sleep(forTimeInterval: 1.0)
-        let t1Path = "/tmp/smarttube-logs/tosPlayerIOSSmoke_t1.png"
+        let t1Path = "/tmp/ourtube-logs/tosPlayerIOSSmoke_t1.png"
         let snapshotTaken1 = XCTDarwinNotificationExpectation(
             notificationName: "com.void.smarttube.tosplayer.snapshot.taken")
         CFNotificationCenterPostNotification(
@@ -380,7 +380,7 @@ final class TOSPlayerIOSUITests: XCTestCase {
 
         // ── 6. Wait 3 seconds, then snapshot #2 (also informational) ─────
         Thread.sleep(forTimeInterval: 3.0)
-        let t2Path = "/tmp/smarttube-logs/tosPlayerIOSSmoke_t2.png"
+        let t2Path = "/tmp/ourtube-logs/tosPlayerIOSSmoke_t2.png"
         let snapshotTaken2 = XCTDarwinNotificationExpectation(
             notificationName: "com.void.smarttube.tosplayer.snapshot.taken")
         CFNotificationCenterPostNotification(

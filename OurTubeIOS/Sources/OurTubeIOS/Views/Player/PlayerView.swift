@@ -1,6 +1,6 @@
 import AVFoundation
 import AVKit
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import SwiftUI
 import os
 

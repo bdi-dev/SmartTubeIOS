@@ -1,5 +1,5 @@
 import AVFoundation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import os
 
 #if canImport(UIKit)

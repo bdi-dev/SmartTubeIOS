@@ -3,8 +3,8 @@ import Foundation
 import Testing
 
 @testable import InnerTubeKit
-@testable import SmartTubeIOSCore
-@testable import SmartTubeIOS
+@testable import OurTubeIOSCore
+@testable import OurTubeIOS
 
 // MARK: - TOSPlayerIncognitoTests (#94)
 //

@@ -1,6 +1,6 @@
 import AVFoundation
 import Foundation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import os
 
 private let fetchLog = CrashlyticsLogger(category: "Download")
@@ -371,7 +371,7 @@ public final class InnerTubeDownloadFetcher: DownloadFetching {
 
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
             let group = DispatchGroup()
-            let queue = DispatchQueue(label: "com.smarttube.merge", qos: .userInitiated)
+            let queue = DispatchQueue(label: "com.ourtube.merge", qos: .userInitiated)
             nonisolated(unsafe) let videoInput = videoInput
             nonisolated(unsafe) let videoOut = videoOut
             nonisolated(unsafe) let audioInput = audioInput

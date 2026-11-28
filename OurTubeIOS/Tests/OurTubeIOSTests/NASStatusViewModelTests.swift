@@ -1,8 +1,8 @@
 import Foundation
 import Testing
 
-@testable import SmartTubeIOS
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOS
+@testable import OurTubeIOSCore
 
 /// Answers `/v1/status` with a scripted result. Every other call is unused here.
 private final class StatusFakeClient: YtDlpServerClient, @unchecked Sendable {

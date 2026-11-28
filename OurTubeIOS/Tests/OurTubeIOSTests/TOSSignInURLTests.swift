@@ -2,7 +2,7 @@
 import Foundation
 import Testing
 
-@testable import SmartTubeIOS
+@testable import OurTubeIOS
 
 // MARK: - TOSSignInURLTests (#158)
 //

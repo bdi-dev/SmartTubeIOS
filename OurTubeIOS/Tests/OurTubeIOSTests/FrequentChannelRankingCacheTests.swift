@@ -2,7 +2,7 @@ import Foundation
 import Testing
 
 @testable import InnerTubeKit
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOSCore
 
 // Request-count tests for the Channels "Frequent" ranking: how many History pages a Channels
 // open reads cold, fresh, stale, after a failed refresh and after sign-out.

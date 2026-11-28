@@ -1,5 +1,5 @@
 import AVFoundation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import os
 
 private let qualityLog = CrashlyticsLogger(category: "Quality")

@@ -7,7 +7,7 @@ deciders: maintainer
 
 ## Context and problem statement
 
-`SmartTubeIOSCore` mixed two things with very different change rates: the InnerTube API, client
+`OurTubeIOSCore` mixed two things with very different change rates: the InnerTube API, client
 profiles, PoToken/BotGuard and HLS manifest parsing (rewritten whenever YouTube changes something)
 and the app's own view models, stores and settings (changed when the product changes). Nothing
 stopped the first from reaching into the second, so a YouTube-side fix could not be reasoned about,
@@ -16,11 +16,11 @@ tested, or lifted from another client (yt-dlp, NewPipe, Android SmartTube) in is
 ## Decision
 
 Move the extractor into a new SwiftPM target and library product, `InnerTubeKit`
-(`SmartTubeIOS/Sources/InnerTubeKit/`): `InnerTubeAPI*`, `InnerTubeClients`, `InnerTubeModels`,
+(`OurTubeIOS/Sources/InnerTubeKit/`): `InnerTubeAPI*`, `InnerTubeClients`, `InnerTubeModels`,
 `BotGuardClient`, `YouTubeClientCredentials`, the HLS parsers, and the wire models they return
 (`Video`, `VideoGroup`, `VideoFormat`, `CaptionTrack`, …). It has no dependencies and the compiler
-now rejects any import of app state from it. `SmartTubeIOSCore` depends on it and re-exports it
-(`@_exported import InnerTubeKit`), so existing `import SmartTubeIOSCore` call sites are unchanged;
+now rejects any import of app state from it. `OurTubeIOSCore` depends on it and re-exports it
+(`@_exported import InnerTubeKit`), so existing `import OurTubeIOSCore` call sites are unchanged;
 members Core needs across the boundary are `package`, not `public`.
 
 ## Consequences

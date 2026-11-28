@@ -2,7 +2,7 @@ import Foundation
 import Testing
 
 @testable import InnerTubeKit
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOSCore
 
 // MARK: - StreamingSpinnerDismissalTests
 //
@@ -32,7 +32,7 @@ struct StreamingSpinnerDismissalTests {
 
     @Test("AVPlayerItem.statusStream AsyncStream type is not nil (compile-time structural check)")
     func statusStreamExists() async throws {
-        // AVPlayerItem+StatusStream is in SmartTubeIOS (not Core), so we can only
+        // AVPlayerItem+StatusStream is in OurTubeIOS (not Core), so we can only
         // verify the structural contract at the model layer from this test target.
         // This test asserts that the InnerTubeAPI actor initializes without error,
         // as a proxy for the package being in a healthy compilable state post-fix.

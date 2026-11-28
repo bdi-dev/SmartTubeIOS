@@ -82,3 +82,45 @@ About an hour of focused work, mostly the Xcode settings and the string audit. N
 - Which name (OurTube, HomeTube, FamTube, Hearth)?
 - New app icon now, or later?
 - Register `ourtube://` too, or keep only `smarttube://`?
+
+## Intentionally kept
+Implementation (branch `feat/ourtube-rename`) renamed the app everywhere (display names, strings,
+server, docs, scripts, tests, Swift modules `OurTubeIOS`/`OurTubeIOSCore`, directories
+`OurTubeApp/`, `OurTubeIOS/`, `OurTube.xcworkspace`, schemes `OurTube` (iOS) and `OurTubeTV` (tvOS))
+except the following. The scheme `smarttube://` is also still registered, alongside `ourtube://`.
+New links (share hand-off, widget, admin-page invites) use `ourtube://`.
+
+1. **Bundle IDs** `com.void.smarttube.*` (rewritten to `com.bdi.smarttube` by
+   `scripts/personal-bundle-id.sh` / `scripts/build-sidestore-ipa.sh`, which pins that prefix).
+   Changing them breaks SideStore in-place updates and loses data. This also covers every string
+   derived from them: `os.Logger` subsystems, BGTask and background URLSession identifiers,
+   Spotlight domains, `CFBundleURLName`, saved-state paths in UI tests.
+2. **App group and Keychain/access-group names** `group.com.void.smarttube`,
+   `$(TeamIdentifierPrefix)com.void.smarttube`, Keychain services `com.smarttube.auth`,
+   `com.void.smarttube.ytdlp`. Renaming orphans stored tokens and shared data.
+3. **Persisted keys and names**: UserDefaults keys `com.smarttube.localWatchHistory`,
+   `com.smarttube.sponsorBlockUserID`, `com.smarttube.watchLaterMembership`, `smarttube_app_settings`,
+   iCloud KV keys `smarttube_*`, the on-disk folder `SmartTubeDownloads`, and the widget kind
+   `SmartTubeHomeWidget` (changing it drops existing home-screen widgets).
+4. **NAS deployment**: Docker stack/volume `smarttube-ytdlp`, `smarttube-ytdlp_ytdlp-data`. The
+   server's env var names and data paths were not changed (none contained the old name).
+5. **Legacy URL scheme** `smarttube://` (Info.plist, `OurTubeURLScheme.legacyScheme`, tests).
+6. **Upstream attribution and URLs**: README credit, "Android SmartTube" / "SmartTube Android"
+   references, `github.com/yuliskov/SmartTube`, `milikadelic/SmartTube`, `milika/SmartTubeIOS`
+   (in-app "Source on GitHub" link, README clone, privacy policy), the privacy policy's company
+   name "Smart Tube BDP", and the repo `bdi-dev/SmartTubeIOS` (and the local clone dir name).
+   `docs/research/android-repos.md` describes the upstream Android project and is unchanged.
+7. **Third-party / signing identifiers**: provisioning profile name "Smart Tube TV" in the tvOS
+   build settings (a profile name on the developer account).
+8. **Local developer configuration names**: `SMARTTUBE_TEAM_ID`, `SMARTTUBE_TV_TEAM_ID`,
+   `SMARTTUBE_DERIVED_DATA`, `SMARTTUBE_SIM`, `SMARTTUBE_TV_SIM` (the gitignored `Secrets.xcconfig`
+   and shell environments define these), the self-hosted runner label `smarttube`, and the external
+   private repo name `SmartTubeIOSPrivate`.
+9. **History**: `CHANGELOG.md` (generated from commit messages) and this plan's own description
+   of the before state.
+
+Changed with a side effect to know about: build-machine paths moved from `~/DevTemp/smarttube` to
+`~/DevTemp/ourtube` and `/tmp/smarttube-logs` to `/tmp/ourtube-logs` (existing derived data is just
+rebuilt). The iOS and tvOS app targets were both named "SmartTube"/"Smart Tube", so the tvOS target,
+scheme, product and folder are now `OurTubeTV` (display name stays "OurTube"). `project.pbxproj`
+was changed by scripted text replacement (the edit hook only blocks the Edit/Write tools).

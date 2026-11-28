@@ -1,4 +1,4 @@
-# SmartTube yt-dlp companion server
+# OurTube yt-dlp companion server
 
 A small, **dependency-free** (Python 3.9+ standard library) HTTP service that runs `yt-dlp` on your
 always-on machine so the app can fetch videos its own extractor cannot. Design and rollout plan:
@@ -77,7 +77,7 @@ kept in `sessionStorage` for the tab only, and is sent only to this server.
 
 The page shows a users table: name, role, last seen, video count, unkept usage against the cap (with
 an editable cap), and actions: promote or demote, new token, revoke token, delete. **Add user** shows
-the token once, with an invite link `smarttube://nas?url=<server url>&token=<token>` and a copy button.
+the token once, with an invite link `ourtube://nas?url=<server url>&token=<token>` and a copy button.
 It shows counts and sizes only, never other users' titles. Deleting a user removes their ownership;
 files nobody else owns are deleted. At least one admin always remains: the last admin cannot be
 deleted or demoted.

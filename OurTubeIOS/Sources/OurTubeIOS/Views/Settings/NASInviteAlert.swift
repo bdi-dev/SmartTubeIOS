@@ -1,8 +1,8 @@
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import SwiftUI
 
 extension View {
-    /// Asks before a `smarttube://nas` invite is saved. Shows the server host only, never the token.
+    /// Asks before a `ourtube://nas` invite is saved. Shows the server host only, never the token.
     public func nasInviteAlert(_ controller: NASInviteController, settings: SettingsStore) -> some View {
         let isPresented = Binding(
             get: { controller.pending != nil },

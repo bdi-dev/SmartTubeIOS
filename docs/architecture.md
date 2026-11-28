@@ -8,16 +8,16 @@
 
 ```mermaid
 graph TD
-    subgraph Apps["App targets (SmartTubeApp/)"]
+    subgraph Apps["App targets (OurTubeApp/)"]
         iOS["iOS + Catalyst app<br/>(iPhone/iPad/Mac)"]
         TV["tvOS app"]
         Share["Share Extension"]
         Safari["Safari Web Extension"]
         Widget["Download Widget"]
     end
-    subgraph Pkg["SmartTubeIOS/ (Swift Package)"]
-        UI["SmartTubeIOS<br/>Views, ViewModels, Services"]
-        Core["SmartTubeIOSCore<br/>View models, Stores, Settings, Decision engines"]
+    subgraph Pkg["OurTubeIOS/ (Swift Package)"]
+        UI["OurTubeIOS<br/>Views, ViewModels, Services"]
+        Core["OurTubeIOSCore<br/>View models, Stores, Settings, Decision engines"]
         Kit["InnerTubeKit<br/>InnerTube API, client profiles, PoToken, HLS parsing, wire models"]
     end
     subgraph Ext["External systems"]
@@ -43,23 +43,23 @@ graph TD
     WebPlayer --> InnerTube
 ```
 
-Dependency direction: `InnerTubeKit` depends on nothing and must never import `SmartTubeIOSCore`
-(enforced — it is a separate target, ADR-0010). `SmartTubeIOSCore` must never import `SmartTubeIOS`, SwiftUI, UIKit, AVFoundation, or WebKit (declared in `Package.swift`, **not currently enforced** — see `docs/modernization/AUDIT.md` §2.1). App targets depend on the package; the package never depends on an app target.
+Dependency direction: `InnerTubeKit` depends on nothing and must never import `OurTubeIOSCore`
+(enforced — it is a separate target, ADR-0010). `OurTubeIOSCore` must never import `OurTubeIOS`, SwiftUI, UIKit, AVFoundation, or WebKit (declared in `Package.swift`, **not currently enforced** — see `docs/modernization/AUDIT.md` §2.1). App targets depend on the package; the package never depends on an app target.
 
 ## Modules
 
 | Module / area | Directory | Owner workstream | Notes |
 |---|---|---|---|
-| `InnerTubeKit` (stream extractor) | `SmartTubeIOS/Sources/InnerTubeKit/` | WS6, WS8 | InnerTube API, client profiles, PoToken/BotGuard, HLS parsers, wire models. No app state. ADR-0010 |
-| `SmartTubeIOSCore` | `SmartTubeIOS/Sources/SmartTubeIOSCore/` | WS6 (core hardening), WS3 (tests) | Re-exports `InnerTubeKit`. Should be Foundation-only; currently imports SwiftUI/AVFoundation/ActivityKit too |
-| `SmartTubeIOS` (views/view models/services) | `SmartTubeIOS/Sources/SmartTubeIOS/` | WS7 (UI/composition), WS4/WS5 (player) | |
-| Playback (`PlaybackViewModel` + AVPlayer path) | `SmartTubeIOS/Sources/SmartTubeIOS/ViewModels/PlaybackViewModel*.swift` | WS4 (seams/pipeline), WS5 (session) | The critical path — see below |
-| TOS player (WKWebView embed) | `SmartTubeIOS/Sources/SmartTubeIOS/Views/Player/TOSPlayer*.swift` | WS5 | Default player on iOS (ADR pending, WS2-T2.3) |
-| Shorts embed player | `SmartTubeIOS/Sources/SmartTubeIOS/Views/Player/ShortsEmbed*.swift` | WS5 | |
-| mpv engine (tvOS, opt-in) | `SmartTubeIOS/Sources/SmartTubeIOS/Views/Player/MPV/`, `SmartTubeIOSCore/MPVStreamSelector.swift` | WS5 | libmpv via MPVKit, tvOS slice only. Routed by `PlayerScreen`. ADR-0011 |
-| Stream resolution (JS extractors, descramblers) | `SmartTubeIOS/Sources/SmartTubeIOS/Services/YouTube*.swift`, `BotGuardWebViewRunner.swift` | WS4 | New `StreamResolver` target planned (WS8) |
-| App targets, composition roots | `SmartTubeApp/Sources/`, `SmartTubeApp/Smart Tube/` | WS7, WS1 | |
-| Tests | `SmartTubeIOS/Tests/`, `SmartTubeApp/UITests/` | WS3 | |
+| `InnerTubeKit` (stream extractor) | `OurTubeIOS/Sources/InnerTubeKit/` | WS6, WS8 | InnerTube API, client profiles, PoToken/BotGuard, HLS parsers, wire models. No app state. ADR-0010 |
+| `OurTubeIOSCore` | `OurTubeIOS/Sources/OurTubeIOSCore/` | WS6 (core hardening), WS3 (tests) | Re-exports `InnerTubeKit`. Should be Foundation-only; currently imports SwiftUI/AVFoundation/ActivityKit too |
+| `OurTubeIOS` (views/view models/services) | `OurTubeIOS/Sources/OurTubeIOS/` | WS7 (UI/composition), WS4/WS5 (player) | |
+| Playback (`PlaybackViewModel` + AVPlayer path) | `OurTubeIOS/Sources/OurTubeIOS/ViewModels/PlaybackViewModel*.swift` | WS4 (seams/pipeline), WS5 (session) | The critical path — see below |
+| TOS player (WKWebView embed) | `OurTubeIOS/Sources/OurTubeIOS/Views/Player/TOSPlayer*.swift` | WS5 | Default player on iOS (ADR pending, WS2-T2.3) |
+| Shorts embed player | `OurTubeIOS/Sources/OurTubeIOS/Views/Player/ShortsEmbed*.swift` | WS5 | |
+| mpv engine (tvOS, opt-in) | `OurTubeIOS/Sources/OurTubeIOS/Views/Player/MPV/`, `OurTubeIOSCore/MPVStreamSelector.swift` | WS5 | libmpv via MPVKit, tvOS slice only. Routed by `PlayerScreen`. ADR-0011 |
+| Stream resolution (JS extractors, descramblers) | `OurTubeIOS/Sources/OurTubeIOS/Services/YouTube*.swift`, `BotGuardWebViewRunner.swift` | WS4 | New `StreamResolver` target planned (WS8) |
+| App targets, composition roots | `OurTubeApp/Sources/`, `OurTubeApp/OurTubeTV/` | WS7, WS1 | |
+| Tests | `OurTubeIOS/Tests/`, `OurTubeApp/UITests/` | WS3 | |
 | Tooling / CI | repo root, `.github/`, `scripts/`, `justfile` | WS1 | |
 | Docs / tasks | `docs/**`, `tasks/**` | WS2 | |
 
@@ -100,7 +100,7 @@ All four set `browseViewModel.deepLinkedVideo`, which `AppEntry`/`BrowseView` ob
 
 ## Downloads
 
-Personal-build offline library (ADR-0012). `VideoDownloadService` (SmartTubeIOS) queues downloads
-and delegates network work to a `DownloadFetching` seam; `DownloadStore` (SmartTubeIOSCore) owns
+Personal-build offline library (ADR-0012). `VideoDownloadService` (OurTubeIOS) queues downloads
+and delegates network work to a `DownloadFetching` seam; `DownloadStore` (OurTubeIOSCore) owns
 the manifest, per-video status and the files in `Documents/SmartTubeDownloads`. `DownloadsView`
 lists them and plays completed files through the AVPlayer pipeline (`PlayerRouter.openLocal`).

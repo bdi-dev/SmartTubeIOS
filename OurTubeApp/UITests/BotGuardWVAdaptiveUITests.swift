@@ -32,7 +32,7 @@ import XCTest
 // ── Grep all BotGuard signals ────────────────────────────────────────────────
 //   grep "BotGuardWV\|adaptive streaming\|WEB probe\|webVD\|WEB client" <APP_LOG>
 
-// Non-partner video IDs from the SmartTube UI test suite.
+// Non-partner video IDs from the OurTube UI test suite.
 // ZoYeJwN7Rkw excluded — NVIDIA Partner, WEB client always "Video unavailable".
 private let kBGWVTestVideoIDs = [
     "LSMQ3U1Thzw",  // Ben Eater SID — multi-track, documented rqh=1

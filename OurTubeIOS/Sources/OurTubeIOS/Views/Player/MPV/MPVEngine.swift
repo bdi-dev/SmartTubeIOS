@@ -2,7 +2,7 @@
 import Foundation
 import Libmpv
 import QuartzCore
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import VideoToolbox
 import os
 

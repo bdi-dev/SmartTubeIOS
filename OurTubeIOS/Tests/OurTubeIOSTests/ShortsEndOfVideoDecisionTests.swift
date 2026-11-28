@@ -2,7 +2,7 @@ import Foundation
 import Testing
 
 @testable import InnerTubeKit
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOSCore
 
 @Suite("Shorts End-of-Video Decision")
 struct ShortsEndOfVideoDecisionTests {

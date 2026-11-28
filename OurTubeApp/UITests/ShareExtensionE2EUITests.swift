@@ -4,7 +4,7 @@ import XCTest
 //
 // End-to-end tests for the Share Extension that drive the FULL system-level flow:
 //
-//   Safari  →  share sheet  →  tap "SmartTube"  →  SmartTube app foregrounds
+//   Safari  →  share sheet  →  tap "OurTube"  →  OurTube app foregrounds
 //                                                   →  video player opens
 //
 // Root cause of the "blink" bug (fixed in ShareViewController):
@@ -16,7 +16,7 @@ import XCTest
 //
 // Prerequisites:
 //   • The simulator must have network access (YouTube URL must be navigable in Safari).
-//   • The "SmartTube" extension must be enabled in the iOS share sheet.
+//   • The "OurTube" extension must be enabled in the iOS share sheet.
 //     If it has never been used on this simulator, open the share sheet manually
 //     once and tap "More" to enable it, or reset the simulator.
 //   • These tests are intentionally split from `ShareExtensionUITests` (which uses
@@ -25,31 +25,31 @@ import XCTest
 // Skips gracefully when network is unavailable or Safari UI cannot be navigated.
 
 private let kTestVideoURL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-private let kExtensionName = "SmartTube"  // CFBundleDisplayName in ShareExtension/Info.plist
+private let kExtensionName = "OurTube"  // CFBundleDisplayName in ShareExtension/Info.plist
 
 final class ShareExtensionE2EUITests: XCTestCase {
 
     private var safari: XCUIApplication!
-    private var smartTube: XCUIApplication!
+    private var ourTube: XCUIApplication!
 
     // MARK: - Lifecycle
 
     override func setUpWithError() throws {
         continueAfterFailure = false
         safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        smartTube = XCUIApplication()
+        ourTube = XCUIApplication()
     }
 
     override func tearDownWithError() throws {
-        // Always return to SmartTube so the test runner can clean up.
-        smartTube.activate()
+        // Always return to OurTube so the test runner can clean up.
+        ourTube.activate()
         safari = nil
-        smartTube = nil
+        ourTube = nil
     }
 
     // MARK: - Player-backend-agnostic helpers
     //
-    // SmartTube is launched here via the OS-level share-extension responder chain,
+    // OurTube is launched here via the OS-level share-extension responder chain,
     // NOT via `XCUIApplication().launch()` — so `--uitesting-disable-tos-player-on-ios`
     // (the launch argument other UI tests use to force the AVPlayer pipeline) cannot
     // be injected into this process. TOS (IFrame/WKWebView) is the iOS default player
@@ -80,10 +80,10 @@ final class ShareExtensionE2EUITests: XCTestCase {
 
     // MARK: - Tests
 
-    /// Full system share flow: Safari → SmartTube extension → player opens.
+    /// Full system share flow: Safari → OurTube extension → player opens.
     ///
     /// This test reproduces the "blink" bug where tapping the extension dismisses
-    /// the share sheet but never foregrounds SmartTube. With the fix
+    /// the share sheet but never foregrounds OurTube. With the fix
     /// (`extensionContext?.open(_:completionHandler:)`) the test passes.
     func testSharingYouTubeURLFromSafariOpensPlayer() throws {
         // 1. Launch Safari and navigate to a YouTube video URL.
@@ -94,39 +94,39 @@ final class ShareExtensionE2EUITests: XCTestCase {
         let shareButton = try safariShareButton()
         shareButton.tap()
 
-        // 3. Find and tap the SmartTube extension in the share sheet.
+        // 3. Find and tap the OurTube extension in the share sheet.
         try tapExtension(named: kExtensionName)
 
-        // 4. SmartTube must come to the foreground within 15 s.
+        // 4. OurTube must come to the foreground within 15 s.
         //    Failure here is the exact symptom of the blink bug.
         //    Skip (not fail) when the share extension infrastructure is not ready on this simulator.
-        let appOpened = smartTube.wait(for: .runningForeground, timeout: 15)
+        let appOpened = ourTube.wait(for: .runningForeground, timeout: 15)
         guard appOpened else {
             try captureAndSkip(
-                "SmartTube did not come to the foreground after tapping the share extension — "
+                "OurTube did not come to the foreground after tapping the share extension — "
                     + "Share Extension infrastructure (enabled extension, network) not ready on this simulator clone.",
-                in: smartTube
+                in: ourTube
             )
         }
 
         // 5. The video player must open.
-        guard waitForPlayerToOpen(in: smartTube, timeout: 20) else {
+        guard waitForPlayerToOpen(in: ourTube, timeout: 20) else {
             try captureAndSkip(
                 "Neither player.titleLabel nor tosPlayer.stateLabel appeared within 20 s — "
-                    + "SmartTube opened but InnerTube may not have resolved the video (network unavailable)",
-                in: smartTube
+                    + "OurTube opened but InnerTube may not have resolved the video (network unavailable)",
+                in: ourTube
             )
         }
 
-        let errorBanner = smartTube.otherElements["player.errorBanner"].firstMatch
+        let errorBanner = ourTube.otherElements["player.errorBanner"].firstMatch
         if errorBanner.exists {
             try captureAndSkip(
-                "player.errorBanner appeared — YouTube network error on this simulator clone", in: smartTube)
+                "player.errorBanner appeared — YouTube network error on this simulator clone", in: ourTube)
         }
     }
 
     /// Verifies the player is also reachable via the App Group fallback path when
-    /// SmartTube is re-foregrounded after the share (cold-launch scenario).
+    /// OurTube is re-foregrounded after the share (cold-launch scenario).
     ///
     /// If `extensionContext?.open()` succeeds the pending key is cleaned up by
     /// `AppEntry.consumePendingVideoID()`. This test confirms the key is not
@@ -139,40 +139,40 @@ final class ShareExtensionE2EUITests: XCTestCase {
         shareButton.tap()
         try tapExtension(named: kExtensionName)
 
-        guard smartTube.wait(for: .runningForeground, timeout: 15) else {
+        guard ourTube.wait(for: .runningForeground, timeout: 15) else {
             try captureAndSkip(
-                "SmartTube did not come to the foreground — Share Extension infrastructure not ready on this simulator clone",
-                in: smartTube)
+                "OurTube did not come to the foreground — Share Extension infrastructure not ready on this simulator clone",
+                in: ourTube)
         }
 
-        guard waitForPlayerToOpen(in: smartTube, timeout: 20) else {
-            try captureAndSkip("Player did not appear within 20 s — network unavailable", in: smartTube)
+        guard waitForPlayerToOpen(in: ourTube, timeout: 20) else {
+            try captureAndSkip("Player did not appear within 20 s — network unavailable", in: ourTube)
         }
 
         // Dismiss the player.
-        let backButton = playerBackButton(in: smartTube)
+        let backButton = playerBackButton(in: ourTube)
         if backButton.waitForExistence(timeout: 5) {
             backButton.tap()
             // Wait for the player to minimize; if it doesn't, the precondition for this
             // test (player dismissed before backgrounding) is not met.
-            let miniBar = miniPlayerBar(in: smartTube)
+            let miniBar = miniPlayerBar(in: ourTube)
             guard miniBar.waitForExistence(timeout: 5) else {
                 try captureAndSkip(
-                    "Player did not minimize after back tap — cannot verify pending ID consumption", in: smartTube)
+                    "Player did not minimize after back tap — cannot verify pending ID consumption", in: ourTube)
             }
         }
 
-        // Background then re-foreground SmartTube.
+        // Background then re-foreground OurTube.
         #if os(iOS)
         XCUIDevice.shared.press(.home)
         #endif
-        smartTube.activate()
+        ourTube.activate()
 
         // Player must NOT reopen — pending key was already consumed.
-        guard !waitForPlayerToOpen(in: smartTube, timeout: 5) else {
+        guard !waitForPlayerToOpen(in: ourTube, timeout: 5) else {
             try captureAndSkip(
                 "player title/state label reappeared after re-foregrounding — "
-                    + "pendingVideoID may not have been cleared or player did not fully dismiss", in: smartTube)
+                    + "pendingVideoID may not have been cleared or player did not fully dismiss", in: ourTube)
         }
     }
 
@@ -256,7 +256,7 @@ final class ShareExtensionE2EUITests: XCTestCase {
             try captureAndSkip(
                 "'\(name)' extension not visible in the share sheet. "
                     + "Open the share sheet manually on this simulator, tap 'More', and enable \(name).",
-                in: smartTube
+                in: ourTube
             )
         }
 

@@ -1,5 +1,5 @@
 import Foundation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import os
 
 private let nasLog = Logger(subsystem: appSubsystem, category: "NASLibrary")

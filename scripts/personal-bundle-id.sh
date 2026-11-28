@@ -9,26 +9,26 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 OLD="com.void.smarttube"
 FILES=(
-  SmartTubeApp/SmartTubeApp.xcodeproj/project.pbxproj
-  SmartTubeApp/SmartTubeApp/SmartTubeApp.entitlements
-  SmartTubeApp/SmartTubeApp/SmartTubeApp-macOS.entitlements
-  SmartTubeApp/ShareExtension/SmartTubeShareExtension.entitlements
-  SmartTubeApp/DownloadWidget/SmartTubeDownloadWidget.entitlements
-  SmartTubeApp/SmartTubeApp/Info.plist
-  SmartTubeApp/Sources/AppEntry.swift
-  SmartTubeApp/ShareExtension/ShareViewController.swift
-  SmartTubeIOS/Sources/SmartTubeIOSCore/HomeWidgetSnapshot.swift
-  SmartTubeIOS/Sources/SmartTubeIOS/Services/NewUploadNotifier.swift
+  OurTubeApp/OurTubeApp.xcodeproj/project.pbxproj
+  OurTubeApp/OurTubeApp/OurTubeApp.entitlements
+  OurTubeApp/OurTubeApp/OurTubeApp-macOS.entitlements
+  OurTubeApp/ShareExtension/OurTubeShareExtension.entitlements
+  OurTubeApp/DownloadWidget/OurTubeDownloadWidget.entitlements
+  OurTubeApp/OurTubeApp/Info.plist
+  OurTubeApp/Sources/AppEntry.swift
+  OurTubeApp/ShareExtension/ShareViewController.swift
+  OurTubeIOS/Sources/OurTubeIOSCore/HomeWidgetSnapshot.swift
+  OurTubeIOS/Sources/OurTubeIOS/Services/NewUploadNotifier.swift
 )
 case "${1:-status}" in
   on)
     NEW="${2:?usage: on <prefix>, e.g. com.bdi.smarttube}"
     sed -i '' -E "/PRODUCT_BUNDLE_IDENTIFIER/ s/${OLD//./\\.}/${NEW}/" "${FILES[0]}"
     for f in "${FILES[@]:1:4}"; do sed -i '' "s/group\.${OLD//./\\.}/group.${NEW}/g" "$f"; done
-    sed -i '' "s/${OLD//./\\.}\.app\.refresh/${NEW}.app.refresh/" SmartTubeApp/SmartTubeApp/Info.plist \
-      SmartTubeIOS/Sources/SmartTubeIOS/Services/NewUploadNotifier.swift
-    for f in SmartTubeApp/Sources/AppEntry.swift SmartTubeApp/ShareExtension/ShareViewController.swift \
-      SmartTubeIOS/Sources/SmartTubeIOSCore/HomeWidgetSnapshot.swift; do
+    sed -i '' "s/${OLD//./\\.}\.app\.refresh/${NEW}.app.refresh/" OurTubeApp/OurTubeApp/Info.plist \
+      OurTubeIOS/Sources/OurTubeIOS/Services/NewUploadNotifier.swift
+    for f in OurTubeApp/Sources/AppEntry.swift OurTubeApp/ShareExtension/ShareViewController.swift \
+      OurTubeIOS/Sources/OurTubeIOSCore/HomeWidgetSnapshot.swift; do
       sed -i '' "s/\"group\.${OLD//./\\.}\"/\"group.${NEW}\"/" "$f"
     done
     echo "Bundle IDs and App Group now use ${NEW} (working tree only)."

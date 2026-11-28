@@ -2,7 +2,7 @@
 import Foundation
 import CoreFoundation
 import os
-import SmartTubeIOSCore
+import OurTubeIOSCore
 
 private let tosLog = Logger(subsystem: "com.void.smarttube.app", category: "TOSPlayer")
 

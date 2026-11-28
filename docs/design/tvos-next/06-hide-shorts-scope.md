@@ -4,7 +4,7 @@
 The Hide Shorts setting (`store.settings.hideShorts`) must also hide Shorts in the History section. It must NOT hide anything when the user opens the Shorts tab of a channel page.
 
 ## Current code
-- Setting: `SmartTubeIOS/Services/SettingsStore.swift`; used in `HomeView.swift`, `BrowseView.swift`, `SearchView.swift`, `LibraryView.swift`, `PlaylistView.swift`, `RSSFeedsView.swift`, `ChannelView.swift` (line ~301 filters the All tab; the Shorts tab uses `vm.shorts` unfiltered), `InnerTubeAPI+VideoRenderers.swift`.
+- Setting: `OurTubeIOS/Services/SettingsStore.swift`; used in `HomeView.swift`, `BrowseView.swift`, `SearchView.swift`, `LibraryView.swift`, `PlaylistView.swift`, `RSSFeedsView.swift`, `ChannelView.swift` (line ~301 filters the All tab; the Shorts tab uses `vm.shorts` unfiltered), `InnerTubeAPI+VideoRenderers.swift`.
 - History comes from `BrowseViewModel` `.history` (remote `fetchHistory` merged with `LocalWatchHistoryStore`) and is shown by the Home/Library views.
 
 ## Plan
@@ -20,6 +20,6 @@ Tests pass and you can state, per surface, whether the setting applies.
 - Repo: `/Users/ian/Development/SmartTubeIOS`, branch `feat/tvos-mpv-extractor-split`. Read `docs/design/tvos-styling-guide.md` first: Apple tvOS HIG and standard behaviour beat hard-coded numbers in this plan.
 - Never push, never open a PR. Commit only your own files (`git add <paths>`), message ending with `Co-Authored-By: Claude Haiku 4.5 <noreply@anthropic.com>`.
 - Leave the temporary `[WATCHDIAG]` / `[CHANDIAG]` logging in place.
-- Build/test with your own derived data (`-derivedDataPath ~/DevTemp/smarttube/derived-data/<your-name>`) and a cloned tvOS simulator; do not touch the shared simulator. Unit tests: scheme `SmartTubeIOS-Package`, a tvOS Simulator destination by id. UI tests with XCUIRemote live in `SmartTubeApp/UITests/`.
+- Build/test with your own derived data (`-derivedDataPath ~/DevTemp/ourtube/derived-data/<your-name>`) and a cloned tvOS simulator; do not touch the shared simulator. Unit tests: scheme `OurTubeIOS-Package`, a tvOS Simulator destination by id. UI tests with XCUIRemote live in `OurTubeApp/UITests/`.
 - Do not claim something works unless a test or simulator run showed it. Report what you could not verify.
 

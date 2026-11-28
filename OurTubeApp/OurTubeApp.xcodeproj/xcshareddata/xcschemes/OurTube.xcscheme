@@ -16,9 +16,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "92FF8ABD9CCECACCB7D9D2F1"
-               BuildableName = "SmartTubeDownloadWidget.appex"
-               BlueprintName = "SmartTubeDownloadWidget"
-               ReferencedContainer = "container:SmartTubeApp.xcodeproj">
+               BuildableName = "OurTubeDownloadWidget.appex"
+               BlueprintName = "OurTubeDownloadWidget"
+               ReferencedContainer = "container:OurTubeApp.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -30,9 +30,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "5A4C56D3A7C36BE68C3C3CE0"
-               BuildableName = "SmartTube.app"
-               BlueprintName = "SmartTube"
-               ReferencedContainer = "container:SmartTubeApp.xcodeproj">
+               BuildableName = "OurTube.app"
+               BlueprintName = "OurTube"
+               ReferencedContainer = "container:OurTubeApp.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -44,7 +44,7 @@
       shouldUseLaunchSchemeArgsEnv = "YES">
       <TestPlans>
          <TestPlanReference
-            reference = "container:SmartTube.xctestplan"
+            reference = "container:OurTube.xctestplan"
             default = "YES">
          </TestPlanReference>
       </TestPlans>
@@ -54,9 +54,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "38EEA5DF9BAA36788D776AB0"
-               BuildableName = "SmartTubeUITests.xctest"
-               BlueprintName = "SmartTubeUITests"
-               ReferencedContainer = "container:SmartTubeApp.xcodeproj">
+               BuildableName = "OurTubeUITests.xctest"
+               BlueprintName = "OurTubeUITests"
+               ReferencedContainer = "container:OurTubeApp.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -76,9 +76,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "5A4C56D3A7C36BE68C3C3CE0"
-            BuildableName = "SmartTube.app"
-            BlueprintName = "SmartTube"
-            ReferencedContainer = "container:SmartTubeApp.xcodeproj">
+            BuildableName = "OurTube.app"
+            BlueprintName = "OurTube"
+            ReferencedContainer = "container:OurTubeApp.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -101,9 +101,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "5A4C56D3A7C36BE68C3C3CE0"
-            BuildableName = "SmartTube.app"
-            BlueprintName = "SmartTube"
-            ReferencedContainer = "container:SmartTubeApp.xcodeproj">
+            BuildableName = "OurTube.app"
+            BlueprintName = "OurTube"
+            ReferencedContainer = "container:OurTubeApp.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

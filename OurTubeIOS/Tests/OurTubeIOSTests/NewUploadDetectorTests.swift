@@ -2,7 +2,7 @@ import Foundation
 import Testing
 
 @testable import InnerTubeKit
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOSCore
 
 private func v(_ id: String, channel: String = "c1", live: Bool = false) -> Video {
     var video = Video(id: id, title: "T \(id)", channelTitle: "Chan", thumbnailURL: nil, duration: 100)

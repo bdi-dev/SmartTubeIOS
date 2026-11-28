@@ -1,7 +1,7 @@
 #if os(iOS)
 import BackgroundTasks
 import Foundation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import UserNotifications
 import os
 
@@ -50,7 +50,7 @@ struct SubscriptionsUploadSource: UploadFeedSource {
 }
 
 /// Local (not push) notifications: no entitlement or paid membership involved. Tapping one opens
-/// the video through the app's `smarttube://` URL scheme.
+/// the video through the app's `ourtube://` URL scheme.
 struct SystemUploadNotificationPoster: UploadNotificationPosting {
     private var center: UNUserNotificationCenter { .current() }
 

@@ -51,7 +51,7 @@ Built on the multi-user server (API version 4; see [multiple users](2026-11-25-n
 
 ## App work
 1. `YtDlpServerStatus` Codable model and `YtDlpServerClient.status()` in the same style as `me()`
-   (`SmartTubeIOSCore` model, Foundation-only). Treat a 404 as "server too old" and show a hint to
+   (`OurTubeIOSCore` model, Foundation-only). Treat a 404 as "server too old" and show a hint to
    update it. A 401 reuses the existing "Token revoked or wrong" state.
 2. `NASStatusViewModel` (`@MainActor @Observable`): `load()`, `refresh()`, a state enum
    (`loading`, `loaded`, `unreachable(message)`, `serverTooOld`, `rejected`), and a "stale"

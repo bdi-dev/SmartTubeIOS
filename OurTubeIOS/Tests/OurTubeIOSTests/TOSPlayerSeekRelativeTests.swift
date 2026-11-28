@@ -1,7 +1,7 @@
 #if !os(tvOS)
 import Testing
 
-@testable import SmartTubeIOS
+@testable import OurTubeIOS
 
 // MARK: - TOSPlayerSeekRelativeTests (#140)
 

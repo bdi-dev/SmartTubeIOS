@@ -13,13 +13,13 @@ Repo: `/Users/ian/Development/SmartTubeIOS`, branch `feat/tvos-mpv-extractor-spl
 
 ## Shared facts
 
-- Player: `SmartTubeIOS/Sources/SmartTubeIOS/Views/Player/MPV/MPVPlayerView.swift` (SwiftUI, `FocusTarget` enum, `@FocusState focus`), view model `MPVPlayerViewModel.swift` (`controlsVisible`, `showControls(autoHide:)`, `hideControls()`, `holdControls`, `relatedVideos`, `chapters`).
+- Player: `OurTubeIOS/Sources/OurTubeIOS/Views/Player/MPV/MPVPlayerView.swift` (SwiftUI, `FocusTarget` enum, `@FocusState focus`), view model `MPVPlayerViewModel.swift` (`controlsVisible`, `showControls(autoHide:)`, `hideControls()`, `holdControls`, `relatedVideos`, `chapters`).
 - Plans 1-3 all edit `MPVPlayerView.swift`. **Run them sequentially, not in parallel, or on separate branches merged carefully.**
-- Build/run/test recipes: Simulator build with scheme `Smart Tube` (tvOS), workspace `SmartTubeApp/SmartTube.xcworkspace`. Real Apple TV install via CLI is documented in the owner's memory file `apple-tv-device-install.md` (build with signing overrides, `devicectl device install app`, `devicectl device process launch`). Use `--uitesting-keep-controls` so controls do not auto-hide while testing in the Simulator (tool latency is ~4 s per call).
+- Build/run/test recipes: Simulator build with scheme `OurTubeTV` (tvOS), workspace `OurTubeApp/OurTube.xcworkspace`. Real Apple TV install via CLI is documented in the owner's memory file `apple-tv-device-install.md` (build with signing overrides, `devicectl device install app`, `devicectl device process launch`). Use `--uitesting-keep-controls` so controls do not auto-hide while testing in the Simulator (tool latency is ~4 s per call).
 - The build always ends with a Crashlytics script error (no real `GoogleService-Info.plist`); Swift errors start with a file path. The `.app` is still produced.
-- Existing unit tests: `xcodebuild test -scheme SmartTubeIOS-Package` from `SmartTubeIOS/SmartTubeIOS` on a tvOS simulator; ~6 failures are pre-existing upstream (Keychain, NowPlaying, ...).
+- Existing unit tests: `xcodebuild test -scheme OurTubeIOS-Package` from `OurTubeIOS/OurTubeIOS` on a tvOS simulator; ~6 failures are pre-existing upstream (Keychain, NowPlaying, ...).
 - Real-device verification is the owner's job: finish each plan with a short checklist for them.
-- Localisation: all user-visible strings use `Text("...", bundle: .module)` and need entries in `SmartTubeIOS/Localizable.xcstrings`.
+- Localisation: all user-visible strings use `Text("...", bundle: .module)` and need entries in `OurTubeIOS/Localizable.xcstrings`.
 - Commit style: small commits per plan, trailer `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` only if Claude wrote it.
 
 ## Owner decisions (from interview)

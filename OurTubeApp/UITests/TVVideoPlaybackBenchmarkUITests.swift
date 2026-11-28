@@ -25,9 +25,9 @@ import XCTest
 ///
 /// Run via:
 ///   xcodebuild test \
-///     -workspace SmartTube.xcworkspace -scheme "Smart Tube" \
+///     -workspace OurTube.xcworkspace -scheme "OurTubeTV" \
 ///     -destination 'id=E16182A3-794A-43DD-B349-A1FFBE744AF8' \
-///     -only-testing:SmartTubeTVUITests/TVVideoPlaybackBenchmarkUITests \
+///     -only-testing:OurTubeTVUITests/TVVideoPlaybackBenchmarkUITests \
 ///     -parallel-testing-enabled NO \
 ///     -resultBundlePath /tmp/tv-benchmark.xcresult
 final class TVVideoPlaybackBenchmarkUITests: XCTestCase {

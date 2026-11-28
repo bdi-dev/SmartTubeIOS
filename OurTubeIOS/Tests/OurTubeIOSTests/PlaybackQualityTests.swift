@@ -2,7 +2,7 @@ import Foundation
 import Testing
 
 @testable import InnerTubeKit
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOSCore
 
 // MARK: - PlaybackQualityTests
 
@@ -662,7 +662,7 @@ struct PlaybackQualityTests {
 
     // MARK: - PlayerItemSwappable abstraction (#142)
     //
-    // PlayerItemSwappable lives in SmartTubeIOS (requires AVFoundation), so we cannot
+    // PlayerItemSwappable lives in OurTubeIOS (requires AVFoundation), so we cannot
     // import it here. These structural tests document the protocol contract using local
     // mirror types.
 

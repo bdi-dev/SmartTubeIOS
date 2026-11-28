@@ -1,6 +1,6 @@
 #if os(iOS)
 import Foundation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import WidgetKit
 import os
 

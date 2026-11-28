@@ -17,9 +17,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "AA01000000000000000000A7"
-               BuildableName = "SmartTubeShareExtension.appex"
-               BlueprintName = "SmartTubeShareExtension"
-               ReferencedContainer = "container:SmartTubeApp.xcodeproj">
+               BuildableName = "OurTubeShareExtension.appex"
+               BlueprintName = "OurTubeShareExtension"
+               ReferencedContainer = "container:OurTubeApp.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -31,9 +31,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "5A4C56D3A7C36BE68C3C3CE0"
-               BuildableName = "SmartTube.app"
-               BlueprintName = "SmartTube"
-               ReferencedContainer = "container:SmartTubeApp.xcodeproj">
+               BuildableName = "OurTube.app"
+               BlueprintName = "OurTube"
+               ReferencedContainer = "container:OurTubeApp.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -50,9 +50,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "38EEA5DF9BAA36788D776AB0"
-               BuildableName = "SmartTubeUITests.xctest"
-               BlueprintName = "SmartTubeUITests"
-               ReferencedContainer = "container:SmartTubeApp.xcodeproj">
+               BuildableName = "OurTubeUITests.xctest"
+               BlueprintName = "OurTubeUITests"
+               ReferencedContainer = "container:OurTubeApp.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -75,9 +75,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "5A4C56D3A7C36BE68C3C3CE0"
-            BuildableName = "SmartTube.app"
-            BlueprintName = "SmartTube"
-            ReferencedContainer = "container:SmartTubeApp.xcodeproj">
+            BuildableName = "OurTube.app"
+            BlueprintName = "OurTube"
+            ReferencedContainer = "container:OurTubeApp.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -94,9 +94,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "5A4C56D3A7C36BE68C3C3CE0"
-            BuildableName = "SmartTube.app"
-            BlueprintName = "SmartTube"
-            ReferencedContainer = "container:SmartTubeApp.xcodeproj">
+            BuildableName = "OurTube.app"
+            BlueprintName = "OurTube"
+            ReferencedContainer = "container:OurTubeApp.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

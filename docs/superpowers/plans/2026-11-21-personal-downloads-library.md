@@ -15,16 +15,16 @@ Old versions of everything are also in git: `git show 117448c^:<path>`.
 Files still in the tree (all gated): `VideoDownloadService.swift`, `DownloadStore.swift`,
 `DownloadsView.swift`, `DownloadActivityAttributes.swift`, `DownloadLiveActivity.swift`,
 `LibraryView.swift` (Downloads chip), `VideoCardView.swift`, `ShortsCardView.swift`,
-`PlayerView*.swift`, `RootView.swift`, `SmartTubeApp.swift`, `AppEntry.swift`,
-`Smart_TubeApp.swift`, `Info.plist` (commented keys), `DownloadStoreTests.swift`, 2 UI test files.
+`PlayerView*.swift`, `RootView.swift`, `OurTubeApp.swift`, `AppEntry.swift`,
+`OurTubeTVApp.swift`, `Info.plist` (commented keys), `DownloadStoreTests.swift`, 2 UI test files.
 Local playback already works via `Video.localFileURL` + the fast path in
 `PlaybackViewModel+Loading.swift` (this is the AVPlayer pipeline, not the web player).
 
 ## Rules (from AGENTS.md — follow exactly)
 - Swift 6 strict concurrency. `@MainActor @Observable` view models. No Combine / `@Published` /
   `DispatchQueue` / completion handlers in new code.
-- `SmartTubeIOSCore` is Foundation-only (no SwiftUI/UIKit/AVFoundation). `DownloadStore` lives
-  there; the downloader (AVFoundation, URLSession background) lives in `SmartTubeIOS`.
+- `OurTubeIOSCore` is Foundation-only (no SwiftUI/UIKit/AVFoundation). `DownloadStore` lives
+  there; the downloader (AVFoundation, URLSession background) lives in `OurTubeIOS`.
 - Logging via `os.Logger`; never `print`. No `Task.sleep` in tests; no live network in tests.
 - Never edit `project.pbxproj`. New Swift files in synchronized folders are auto-included.
 - Commits: `feat(downloads): … ` Conventional Commits.
@@ -33,20 +33,20 @@ Local playback already works via `Video.localFileURL` + the fast path in
 ## Commands
 Build (iOS):
 ```bash
-xcodebuild build -workspace SmartTube.xcworkspace -scheme SmartTube \
+xcodebuild build -workspace OurTube.xcworkspace -scheme OurTube \
   -destination "platform=iOS Simulator,name=iPhone 17" \
-  -derivedDataPath ~/DevTemp/smarttube/derived-data/xcode CODE_SIGNING_ALLOWED=NO -quiet
+  -derivedDataPath ~/DevTemp/ourtube/derived-data/xcode CODE_SIGNING_ALLOWED=NO -quiet
 ```
 Format check a file: `xcrun swift-format lint --strict --configuration .swift-format <file>`
 (`AppSettings.swift` already has 2 pre-existing LineLength errors — ignore those.)
 Unit tests: `swift test` currently fails to build on macOS (known, see AGENTS.md). Run package
 tests through Xcode instead:
 ```bash
-xcodebuild test -workspace SmartTube.xcworkspace -scheme SmartTube \
+xcodebuild test -workspace OurTube.xcworkspace -scheme OurTube \
   -destination "platform=iOS Simulator,name=iPhone 17" CODE_SIGNING_ALLOWED=NO \
-  -only-testing:SmartTubeIOSTests/DownloadStoreTests
+  -only-testing:OurTubeIOSTests/DownloadStoreTests
 ```
-(If the scheme/test-target name differs, run `xcodebuild -list -workspace SmartTube.xcworkspace`
+(If the scheme/test-target name differs, run `xcodebuild -list -workspace OurTube.xcworkspace`
 and use the unit-test target that contains `DownloadStoreTests`.)
 
 ---
@@ -55,14 +55,14 @@ and use the unit-test target that contains `DownloadStoreTests`.)
 1. Remove every `#if ENABLE_DOWNLOADS` / matching `#endif` (and any `#else` branch that existed
    only to compile downloads out) from the files in the list above. Keep the code between them.
    Find them: `grep -rn "ENABLE_DOWNLOADS" --include='*.swift' .`
-2. In `SmartTubeApp/SmartTubeApp/Info.plist`, un-comment the block containing
+2. In `OurTubeApp/OurTubeApp/Info.plist`, un-comment the block containing
    `NSSupportsLiveActivities` and `NSSupportsLiveActivitiesFrequentUpdates`. **Leave
    `NSPhotoLibraryAddUsageDescription` out** (Photos is being removed in Task 3).
 3. Build. Fix only compile errors caused by un-gating.
-Verify: build succeeds; `grep -rn ENABLE_DOWNLOADS .` returns nothing under `Sources/`/`SmartTubeApp/`.
+Verify: build succeeds; `grep -rn ENABLE_DOWNLOADS .` returns nothing under `Sources/`/`OurTubeApp/`.
 Commit: `feat(downloads): re-enable downloading for personal build`
 
-## Task 2 — Make the store robust (SmartTubeIOSCore/DownloadStore.swift)
+## Task 2 — Make the store robust (OurTubeIOSCore/DownloadStore.swift)
 Change `DownloadedVideo`:
 - Replace absolute `fileURL: URL` with `fileName: String` (e.g. `"<videoId>.mp4"`). The store
   computes the full URL as `downloadsDirectory/fileName` (absolute paths break when the app
@@ -91,7 +91,7 @@ only after file exists, reconcile marks missing file failed, reconcile deletes `
 Verify: DownloadStoreTests pass.
 Commit: `feat(downloads): status, relative paths and reconcile in DownloadStore`
 
-## Task 3 — Queue downloader, no Photos (SmartTubeIOS/Services/VideoDownloadService.swift)
+## Task 3 — Queue downloader, no Photos (OurTubeIOS/Services/VideoDownloadService.swift)
 Rework the existing service (keep its stream-resolution + merge helpers: `tryDirectDownload`,
 `mergeAdaptiveStreams`, `passthroughRemux`, `cdnRequest`):
 - Remove all Photos code (`import Photos`, `requestPhotoAddAccess`, `saveToPhotoLibrary`, the
@@ -133,7 +133,7 @@ Commit: `feat(downloads): background URLSession`
   calls `enqueue`. Change the label from "Download to Gallery" to "Download"; if already
   downloaded show "Downloaded" disabled; if queued/downloading show "Downloading…".
 - TOS player (web player) menu: add a "Download" item that calls `enqueue(video:)`. Find where
-  the TOS player's overflow menu is built (`grep -rn "TOSPlayerView" SmartTubeIOS/Sources`).
+  the TOS player's overflow menu is built (`grep -rn "TOSPlayerView" OurTubeIOS/Sources`).
   If the menu location is unclear, skip and report.
 - `DownloadsView`: for each row show thumbnail, title, channel, duration, and by status: progress
   bar (downloading), "Queued", "Merging…", error text + Retry (failed). Tap on `.complete` plays

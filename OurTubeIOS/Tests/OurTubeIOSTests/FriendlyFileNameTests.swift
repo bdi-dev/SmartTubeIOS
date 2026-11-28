@@ -1,6 +1,6 @@
 import Testing
 
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOSCore
 
 @Suite("FriendlyFileName")
 struct FriendlyFileNameTests {

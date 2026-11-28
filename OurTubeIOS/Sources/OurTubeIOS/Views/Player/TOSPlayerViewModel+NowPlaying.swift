@@ -1,7 +1,7 @@
 #if os(iOS)
 import UIKit
 import MediaPlayer
-import SmartTubeIOSCore
+import OurTubeIOSCore
 
 private let tosNowPlayingLog = CrashlyticsLogger(category: "TOSPlayer")
 

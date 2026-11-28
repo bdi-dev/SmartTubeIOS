@@ -1,10 +1,10 @@
-# SmartTube — agent guide
+# OurTube — agent guide
 
 Native Swift/SwiftUI YouTube client for iOS/iPadOS (17+), macOS Catalyst (14+) and tvOS (17+).
-Package `SmartTubeIOS/` (targets `InnerTubeKit` = the stream extractor: InnerTube API, client
-profiles, PoToken, HLS parsing, wire models — no app state; `SmartTubeIOSCore` = Foundation-only
-view models/stores/settings, re-exports `InnerTubeKit`; `SmartTubeIOS` = SwiftUI views, view
-models, services) + Xcode project `SmartTubeApp/`
+Package `OurTubeIOS/` (targets `InnerTubeKit` = the stream extractor: InnerTube API, client
+profiles, PoToken, HLS parsing, wire models — no app state; `OurTubeIOSCore` = Foundation-only
+view models/stores/settings, re-exports `InnerTubeKit`; `OurTubeIOS` = SwiftUI views, view
+models, services) + Xcode project `OurTubeApp/`
 (iOS+Catalyst app, tvOS app, Share/Safari extensions, Download widget, UI-test targets).
 Architecture map: docs/architecture.md · Glossary: CONTEXT.md · Decisions: docs/adr/ · Plan: docs/modernization/
 
@@ -30,7 +30,7 @@ Then `just ci` before the commit. If `just` is not installed, run what its recip
 
 ## Rules that differ from defaults
 - Swift 6 strict concurrency everywhere. View models are `@MainActor @Observable`. No `ObservableObject`, `@Published`, Combine, `DispatchQueue`, completion handlers in new code.
-- `SmartTubeIOSCore` must stay Foundation-only (no SwiftUI/UIKit/AVFoundation/WebKit). Put platform code in `SmartTubeIOS`.
+- `OurTubeIOSCore` must stay Foundation-only (no SwiftUI/UIKit/AVFoundation/WebKit). Put platform code in `OurTubeIOS`.
 - One definition per constant/identifier/threshold. SF Symbols come from `AppSymbol` (`Views/ViewHelpers.swift`). Accessibility identifiers come from `AccessibilityID` (`Views/Common/AccessibilityID.swift`); add new ids there and keep every value byte-identical to the string UI tests match. There is no `PlaybackTuning` type yet (it is planned; a SwiftLint custom rule already warns on raw `accessibilityIdentifier("…")`). Until it exists, keep a new timeout as one named constant, and reuse an existing identifier rather than adding a near-duplicate.
 - Wrap UIKit-only API in `#if os(iOS)`; provide AppKit/tvOS branches. Never nest `NavigationStack`s.
 - Never hand-edit `project.pbxproj` (a hook blocks it). New Swift files under synchronized folders are picked up automatically; UI-test files must be added in Xcode.
@@ -44,7 +44,7 @@ Then `just ci` before the commit. If `just` is not installed, run what its recip
 - Authenticated InnerTube calls use the TVHTML5 client on youtubei.googleapis.com with a Bearer token and no API key; the WEB client rejects Bearer tokens. Never call `/oauth2/v3/userinfo` for account info (the TV OAuth client isn't Data-API-v3-enabled) — use `account/accounts` with the TVHTML5 context instead.
 - The 16 GB build Mac stalls with > 3 parallel simulator clones; `just` hardcodes 3.
 - Playback fallback code (`PlaybackViewModel+Fallback.swift`) is under active decomposition (WS4). Do not add branches there; add a `StreamSource`.
-- YouTube-side fixes go in `Sources/InnerTubeKit/` (ADR-0010). It must not import `SmartTubeIOSCore`; expose what Core needs as `package`. Tests touching its internals need `@testable import InnerTubeKit`.
+- YouTube-side fixes go in `Sources/InnerTubeKit/` (ADR-0010). It must not import `OurTubeIOSCore`; expose what Core needs as `package`. Tests touching its internals need `@testable import InnerTubeKit`.
 - tvOS has a second, opt-in player engine: mpv (`Views/Player/MPV/`, ADR-0011), routed by `PlayerScreen`. It is tvOS-only (`#if os(tvOS)`, MPVKit links only there) and does not use `PlaybackViewModel`. Launch with `--uitesting-enable-mpv-player --uitesting-deeplink-video=<id>` to open a video straight in it.
 - `swift test` (and `just test-unit`) builds on native macOS again (the `TOSPlayerView` `onWindowReady` and `NSImage.pngData()` break is fixed). `just test-unit-sim` runs the package tests through `xcodebuild` on the simulator and is what `just ci` uses; it runs with parallel testing off, because the view-model suites (Home, Browse, Search/Channel/Playlist feed-hide, TOS autoplay) starve each other and fail intermittently when run in parallel; with it off they pass.
 

@@ -2045,80 +2045,80 @@
         }
       }
     },
-    "Activate SmartTube" : {
+    "Activate OurTube" : {
       "comment" : "Sign-in activation screen heading (iOS)",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تفعيل SmartTube"
+            "value" : "تفعيل OurTube"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube aktivieren"
+            "value" : "OurTube aktivieren"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activar SmartTube"
+            "value" : "Activar OurTube"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activer SmartTube"
+            "value" : "Activer OurTube"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube सक्रिय करें"
+            "value" : "OurTube सक्रिय करें"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aktivirajte SmartTube"
+            "value" : "Aktivirajte OurTube"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aktifkan SmartTube"
+            "value" : "Aktifkan OurTube"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attiva SmartTube"
+            "value" : "Attiva OurTube"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTubeを有効化"
+            "value" : "OurTubeを有効化"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube 활성화"
+            "value" : "OurTube 활성화"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ativar SmartTube"
+            "value" : "Ativar OurTube"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Активировать SmartTube"
+            "value" : "Активировать OurTube"
           }
         },
         "sr" : {
@@ -2130,13 +2130,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube'yu Etkinleştir"
+            "value" : "OurTube'yu Etkinleştir"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "激活 SmartTube"
+            "value" : "激活 OurTube"
           }
         }
       }
@@ -21281,80 +21281,80 @@
         }
       }
     },
-    "Sign in to SmartTube" : {
+    "Sign in to OurTube" : {
       "comment" : "tvOS activation screen heading",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تسجيل الدخول إلى SmartTube"
+            "value" : "تسجيل الدخول إلى OurTube"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bei SmartTube anmelden"
+            "value" : "Bei OurTube anmelden"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Iniciar sesión en SmartTube"
+            "value" : "Iniciar sesión en OurTube"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se connecter à SmartTube"
+            "value" : "Se connecter à OurTube"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube में साइन इन करें"
+            "value" : "OurTube में साइन इन करें"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prijavite se na SmartTube"
+            "value" : "Prijavite se na OurTube"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Masuk ke SmartTube"
+            "value" : "Masuk ke OurTube"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accedi a SmartTube"
+            "value" : "Accedi a OurTube"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTubeにサインイン"
+            "value" : "OurTubeにサインイン"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube에 로그인"
+            "value" : "OurTube에 로그인"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entrar no SmartTube"
+            "value" : "Entrar no OurTube"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вход в SmartTube"
+            "value" : "Вход в OurTube"
           }
         },
         "sr" : {
@@ -21366,13 +21366,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube'ya Oturum Aç"
+            "value" : "OurTube'ya Oturum Aç"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "登录 SmartTube"
+            "value" : "登录 OurTube"
           }
         }
       }
@@ -22058,80 +22058,80 @@
         }
       }
     },
-    "SmartTube" : {
+    "OurTube" : {
       "comment" : "App name shown in macOS sidebar navigation title — do not translate",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube"
+            "value" : "OurTube"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube"
+            "value" : "OurTube"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube"
+            "value" : "OurTube"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube"
+            "value" : "OurTube"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube"
+            "value" : "OurTube"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube"
+            "value" : "OurTube"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube"
+            "value" : "OurTube"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube"
+            "value" : "OurTube"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube"
+            "value" : "OurTube"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube"
+            "value" : "OurTube"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube"
+            "value" : "OurTube"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube"
+            "value" : "OurTube"
           }
         },
         "sr" : {
@@ -22143,91 +22143,91 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube"
+            "value" : "OurTube"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube"
+            "value" : "OurTube"
           }
         }
       }
     },
-    "SmartTube on GitHub" : {
+    "OurTube on GitHub" : {
       "comment" : "tvOS GitHub QR sheet title",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube على GitHub"
+            "value" : "OurTube على GitHub"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube auf GitHub"
+            "value" : "OurTube auf GitHub"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube en GitHub"
+            "value" : "OurTube en GitHub"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube sur GitHub"
+            "value" : "OurTube sur GitHub"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHub पर SmartTube"
+            "value" : "GitHub पर OurTube"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube na GitHubu"
+            "value" : "OurTube na GitHubu"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube di GitHub"
+            "value" : "OurTube di GitHub"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube su GitHub"
+            "value" : "OurTube su GitHub"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHubのSmartTube"
+            "value" : "GitHubのOurTube"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHub의 SmartTube"
+            "value" : "GitHub의 OurTube"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube no GitHub"
+            "value" : "OurTube no GitHub"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube на GitHub"
+            "value" : "OurTube на GitHub"
           }
         },
         "sr" : {
@@ -22239,13 +22239,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHub'da SmartTube"
+            "value" : "GitHub'da OurTube"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube on GitHub"
+            "value" : "OurTube on GitHub"
           }
         }
       }
@@ -23210,80 +23210,80 @@
         }
       }
     },
-    "Support SmartTube on Ko-fi" : {
+    "Support OurTube on Ko-fi" : {
       "comment" : "tvOS Ko-fi QR sheet title",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "دعم SmartTube على Ko-fi"
+            "value" : "دعم OurTube على Ko-fi"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SmartTube auf Ko-fi unterstützen"
+            "value" : "OurTube auf Ko-fi unterstützen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apoyar SmartTube en Ko-fi"
+            "value" : "Apoyar OurTube en Ko-fi"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Soutenir SmartTube sur Ko-fi"
+            "value" : "Soutenir OurTube sur Ko-fi"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ko-fi पर SmartTube का समर्थन करें"
+            "value" : "Ko-fi पर OurTube का समर्थन करें"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Podržite SmartTube na Ko-fi"
+            "value" : "Podržite OurTube na Ko-fi"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dukung SmartTube di Ko-fi"
+            "value" : "Dukung OurTube di Ko-fi"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supporta SmartTube su Ko-fi"
+            "value" : "Supporta OurTube su Ko-fi"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ko-fiでSmartTubeをサポート"
+            "value" : "Ko-fiでOurTubeをサポート"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ko-fi에서 SmartTube 후원"
+            "value" : "Ko-fi에서 OurTube 후원"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apoiar SmartTube no Ko-fi"
+            "value" : "Apoiar OurTube no Ko-fi"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Поддержите SmartTube на Ko-fi"
+            "value" : "Поддержите OurTube на Ko-fi"
           }
         },
         "sr" : {
@@ -23295,13 +23295,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ko-fi'de SmartTube'yu Destekle"
+            "value" : "Ko-fi'de OurTube'yu Destekle"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Ko-fi 上支持 SmartTube"
+            "value" : "在 Ko-fi 上支持 OurTube"
           }
         }
       }
@@ -26194,7 +26194,7 @@
         }
       }
     },
-    "Watch history is saved on this device. SmartTube also tries to report watches to your YouTube account, but YouTube may not always record them." : {
+    "Watch history is saved on this device. OurTube also tries to report watches to your YouTube account, but YouTube may not always record them." : {
 
     },
     "Watched threshold" : {

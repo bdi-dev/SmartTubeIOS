@@ -28,11 +28,11 @@ across 192 files**, all captured in `.swiftlint.baseline`. Largest contributors:
 
 | Lines | File |
 |---|---|
-| 2,935 | `SmartTubeIOS/Sources/SmartTubeIOS/ViewModels/PlaybackViewModel+Fallback.swift` |
-| 1,486 | `SmartTubeIOS/Sources/SmartTubeIOS/ViewModels/PlaybackViewModel+Loading.swift` |
-| 1,303 | `SmartTubeIOS/Sources/InnerTubeKit/BotGuardClient.swift` |
-| 1,233 | `SmartTubeIOS/Sources/InnerTubeKit/InnerTubeAPI+VideoRenderers.swift` |
-| 1,001 | `SmartTubeIOS/Sources/SmartTubeIOS/Views/Player/TOSPlayerViewModel.swift` |
+| 2,935 | `OurTubeIOS/Sources/OurTubeIOS/ViewModels/PlaybackViewModel+Fallback.swift` |
+| 1,486 | `OurTubeIOS/Sources/OurTubeIOS/ViewModels/PlaybackViewModel+Loading.swift` |
+| 1,303 | `OurTubeIOS/Sources/InnerTubeKit/BotGuardClient.swift` |
+| 1,233 | `OurTubeIOS/Sources/InnerTubeKit/InnerTubeAPI+VideoRenderers.swift` |
+| 1,001 | `OurTubeIOS/Sources/OurTubeIOS/Views/Player/TOSPlayerViewModel.swift` |
 
 **Other metrics:**
 

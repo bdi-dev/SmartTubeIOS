@@ -186,4 +186,4 @@ Android selects codec by merging both MP4 and WebM groups into the same MPD and 
   5. Call `webPoSignalOutput[0](integrityTokenBytes)` → `getMinter` → `mintCallback(videoIdBytes)` → base64 PO token (~110–128 bytes)
 - **WAA API key (public):** `AIzaSyDyT5W0Jh49F30Pqqtyfdf7pDLFKLJoAnw`
 - **YouTube requestKey (stable):** `O43z0dpjhgX20SCx4KAo`
-- **iOS port:** `BotGuardClient.swift` in `SmartTubeIOSCore` — implements `PoTokenProvider` via JavaScriptCore, synchronous JS execution + semaphore-bridged URLSession calls on `jsQueue`.
+- **iOS port:** `BotGuardClient.swift` in `OurTubeIOSCore` — implements `PoTokenProvider` via JavaScriptCore, synchronous JS execution + semaphore-bridged URLSession calls on `jsQueue`.

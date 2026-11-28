@@ -1,5 +1,5 @@
 #if os(tvOS)
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import SwiftUI
 
 // MARK: - TVSidebarRootView

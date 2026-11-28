@@ -6,9 +6,9 @@ import Foundation
 /// onward, `ShortsEmbedPlayerViewModel`.
 ///
 /// `embedURL`/`htmlWrapper` intentionally duplicate what Task 2 extracts as a pure
-/// function in `SmartTubeIOSCore` (`ShortsEmbedURL.swift`). Task 1 cannot depend on
+/// function in `OurTubeIOSCore` (`ShortsEmbedURL.swift`). Task 1 cannot depend on
 /// Task 2 — the spike must be self-contained and runnable first. Once Task 2 lands,
-/// `ShortsEmbedPlayerViewModel` (Task 4) uses the `SmartTubeIOSCore` version; these
+/// `ShortsEmbedPlayerViewModel` (Task 4) uses the `OurTubeIOSCore` version; these
 /// copies remain spike-only.
 enum ShortsEmbedJS {
 

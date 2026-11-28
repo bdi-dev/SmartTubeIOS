@@ -36,7 +36,7 @@ import XCTest
 
 // MARK: - TOSPlayerSwipeNavigationUITests
 //
-// Verifies TOSSwipeNavigationOverlay (Sources/SmartTubeIOS/Views/Player/TOSSwipeNavigationOverlay.swift)
+// Verifies TOSSwipeNavigationOverlay (Sources/OurTubeIOS/Views/Player/TOSSwipeNavigationOverlay.swift)
 // drives TOSPlayerViewModel.playNext()/playPrevious() during regular (non-Shorts)
 // TOS-player video playback — the TOS-pipeline equivalent of
 // PlayerNavigationUITests.PlayerLiveSwipeUITests for the AVPlayer pipeline.

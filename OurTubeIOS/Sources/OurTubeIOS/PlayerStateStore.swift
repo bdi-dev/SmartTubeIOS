@@ -2,7 +2,7 @@
 import AVFoundation
 import UIKit
 import Observation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import OSLog
 
 private let storeLog = Logger(subsystem: "com.void.smarttube.app", category: "PlayerStateStore")

@@ -1,25 +1,25 @@
 #if os(iOS)
 import AppIntents
 import UIKit
-import SmartTubeIOS
-import SmartTubeIOSCore
+import OurTubeIOS
+import OurTubeIOSCore
 
 // MARK: - OpenYouTubeVideoIntent
 
-/// Opens a YouTube video directly in SmartTube from Siri or the Shortcuts app.
+/// Opens a YouTube video directly in OurTube from Siri or the Shortcuts app.
 ///
-/// Siri phrases (registered via ``SmartTubeShortcuts``):
-///   - "Watch on SmartTube"
-///   - "Open YouTube video in SmartTube"
-///   - "Play in SmartTube"
+/// Siri phrases (registered via ``OurTubeShortcuts``):
+///   - "Watch on OurTube"
+///   - "Open YouTube video in OurTube"
+///   - "Play in OurTube"
 ///
 /// The intent extracts the video ID using ``YouTubeLinkHandler`` and fires the
-/// existing `smarttube://video/<id>` deep link, which ``AppEntry.handleOpenURL``
+/// existing `ourtube://video/<id>` deep link, which ``AppEntry.handleOpenURL``
 /// already handles — no new playback wiring required.
 struct OpenYouTubeVideoIntent: AppIntent {
-    static let title: LocalizedStringResource = "Open YouTube Video in SmartTube"
+    static let title: LocalizedStringResource = "Open YouTube Video in OurTube"
     static let description = IntentDescription(
-        "Opens a YouTube video or Short URL directly in SmartTube."
+        "Opens a YouTube video or Short URL directly in OurTube."
     )
     static let openAppWhenRun: Bool = true
 
@@ -29,10 +29,10 @@ struct OpenYouTubeVideoIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         guard let videoID = YouTubeLinkHandler.videoID(from: url) else {
-            throw SmartTubeIntentError.notYouTubeURL
+            throw OurTubeIntentError.notYouTubeURL
         }
-        guard let deepLink = URL(string: "smarttube://video/\(videoID)") else {
-            throw SmartTubeIntentError.invalidURL
+        guard let deepLink = URL(string: "ourtube://video/\(videoID)") else {
+            throw OurTubeIntentError.invalidURL
         }
         await UIApplication.shared.open(deepLink)
         return .result()
@@ -41,31 +41,31 @@ struct OpenYouTubeVideoIntent: AppIntent {
 
 // MARK: - Opening the app at a route
 
-/// Intents that open the app hand it a `smarttube://` route, so AppEntry.handleOpenURL is
+/// Intents that open the app hand it a `ourtube://` route, so AppEntry.handleOpenURL is
 /// the single place that turns requests into navigation (same as the Share Extension).
 @MainActor
-private func open(_ route: SmartTubeRoute) async {
+private func open(_ route: OurTubeRoute) async {
     await UIApplication.shared.open(route.url)
 }
 
 // MARK: - SearchYouTubeIntent
 
 struct SearchYouTubeIntent: AppIntent {
-    static let title: LocalizedStringResource = "Search YouTube in SmartTube"
-    static let description = IntentDescription("Searches YouTube in SmartTube.")
+    static let title: LocalizedStringResource = "Search YouTube in OurTube"
+    static let description = IntentDescription("Searches YouTube in OurTube.")
     static let openAppWhenRun: Bool = true
 
     @Parameter(title: "Search for", requestValueDialog: "What do you want to search for?")
     var query: String
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Search SmartTube for \(\.$query)")
+        Summary("Search OurTube for \(\.$query)")
     }
 
     @MainActor
     func perform() async throws -> some IntentResult {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { throw SmartTubeIntentError.emptySearch }
+        guard !trimmed.isEmpty else { throw OurTubeIntentError.emptySearch }
         await open(.search(query: trimmed))
         return .result()
     }
@@ -73,12 +73,12 @@ struct SearchYouTubeIntent: AppIntent {
 
 // MARK: - OpenSectionIntent
 
-enum SmartTubeSection: String, AppEnum {
+enum OurTubeSection: String, AppEnum {
     case home, recommended, subscriptions, history, watchLater, playlists, channels
     case shorts, music, news, gaming, live, sports
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Section"
-    static let caseDisplayRepresentations: [SmartTubeSection: DisplayRepresentation] = [
+    static let caseDisplayRepresentations: [OurTubeSection: DisplayRepresentation] = [
         .home: "Home", .recommended: "Recommended", .subscriptions: "Subscriptions",
         .history: "History", .watchLater: "Watch Later", .playlists: "Playlists",
         .channels: "Channels", .shorts: "Shorts", .music: "Music", .news: "News",
@@ -89,20 +89,20 @@ enum SmartTubeSection: String, AppEnum {
 }
 
 struct OpenSectionIntent: AppIntent {
-    static let title: LocalizedStringResource = "Open SmartTube Section"
+    static let title: LocalizedStringResource = "Open OurTube Section"
     static let description = IntentDescription("Opens a Home page section such as Subscriptions or Watch Later.")
     static let openAppWhenRun: Bool = true
 
     @Parameter(title: "Section")
-    var section: SmartTubeSection
+    var section: OurTubeSection
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Open \(\.$section) in SmartTube")
+        Summary("Open \(\.$section) in OurTube")
     }
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard let type = section.sectionType else { throw SmartTubeIntentError.invalidURL }
+        guard let type = section.sectionType else { throw OurTubeIntentError.invalidURL }
         await open(.section(type))
         return .result()
     }
@@ -124,7 +124,7 @@ struct PlayWatchLaterIntent: AppIntent {
 
 struct ContinueWatchingIntent: AppIntent {
     static let title: LocalizedStringResource = "Continue Watching"
-    static let description = IntentDescription("Resumes the video you watched last in SmartTube.")
+    static let description = IntentDescription("Resumes the video you watched last in OurTube.")
     static let openAppWhenRun: Bool = true
 
     @MainActor
@@ -137,61 +137,61 @@ struct ContinueWatchingIntent: AppIntent {
 // MARK: - Player controls (run without opening the app)
 
 struct PlayPauseVideoIntent: AppIntent {
-    static let title: LocalizedStringResource = "Play or Pause SmartTube"
-    static let description = IntentDescription("Plays or pauses the video playing in SmartTube.")
+    static let title: LocalizedStringResource = "Play or Pause OurTube"
+    static let description = IntentDescription("Plays or pauses the video playing in OurTube.")
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard PlayerRemote.togglePlayPause() else { throw SmartTubeIntentError.nothingPlaying }
+        guard PlayerRemote.togglePlayPause() else { throw OurTubeIntentError.nothingPlaying }
         return .result()
     }
 }
 
 struct SkipForwardIntent: AppIntent {
-    static let title: LocalizedStringResource = "Skip Forward in SmartTube"
-    static let description = IntentDescription("Skips forward in the video playing in SmartTube.")
+    static let title: LocalizedStringResource = "Skip Forward in OurTube"
+    static let description = IntentDescription("Skips forward in the video playing in OurTube.")
 
     @Parameter(title: "Seconds", default: 10, inclusiveRange: (1, 600))
     var seconds: Int
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard PlayerRemote.skip(by: TimeInterval(seconds)) else { throw SmartTubeIntentError.nothingPlaying }
+        guard PlayerRemote.skip(by: TimeInterval(seconds)) else { throw OurTubeIntentError.nothingPlaying }
         return .result()
     }
 }
 
 struct SkipBackwardIntent: AppIntent {
-    static let title: LocalizedStringResource = "Skip Back in SmartTube"
-    static let description = IntentDescription("Skips back in the video playing in SmartTube.")
+    static let title: LocalizedStringResource = "Skip Back in OurTube"
+    static let description = IntentDescription("Skips back in the video playing in OurTube.")
 
     @Parameter(title: "Seconds", default: 10, inclusiveRange: (1, 600))
     var seconds: Int
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard PlayerRemote.skip(by: -TimeInterval(seconds)) else { throw SmartTubeIntentError.nothingPlaying }
+        guard PlayerRemote.skip(by: -TimeInterval(seconds)) else { throw OurTubeIntentError.nothingPlaying }
         return .result()
     }
 }
 
 struct NextVideoIntent: AppIntent {
-    static let title: LocalizedStringResource = "Next Video in SmartTube"
-    static let description = IntentDescription("Plays the next video in SmartTube.")
+    static let title: LocalizedStringResource = "Next Video in OurTube"
+    static let description = IntentDescription("Plays the next video in OurTube.")
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard PlayerRemote.playNext() else { throw SmartTubeIntentError.nothingPlaying }
+        guard PlayerRemote.playNext() else { throw OurTubeIntentError.nothingPlaying }
         return .result()
     }
 }
 
-// MARK: - SmartTubeShortcuts
+// MARK: - OurTubeShortcuts
 
 /// Registers app shortcuts so they surface in Spotlight, Siri and the Shortcuts app
 /// automatically — no user setup required. Apple allows at most 10; skip back/forward stay
 /// available as Shortcuts actions.
-struct SmartTubeShortcuts: AppShortcutsProvider {
+struct OurTubeShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: OpenYouTubeVideoIntent(),
@@ -200,7 +200,7 @@ struct SmartTubeShortcuts: AppShortcutsProvider {
                 "Watch on \(.applicationName)",
                 "Play in \(.applicationName)",
             ],
-            shortTitle: "Open in SmartTube",
+            shortTitle: "Open in OurTube",
             systemImageName: "play.rectangle"
         )
         AppShortcut(
@@ -242,9 +242,9 @@ struct SmartTubeShortcuts: AppShortcutsProvider {
     }
 }
 
-// MARK: - SmartTubeIntentError
+// MARK: - OurTubeIntentError
 
-enum SmartTubeIntentError: LocalizedError {
+enum OurTubeIntentError: LocalizedError {
     case invalidURL
     case notYouTubeURL
     case emptySearch
@@ -252,10 +252,10 @@ enum SmartTubeIntentError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidURL: "Could not build a SmartTube deep link."
+        case .invalidURL: "Could not build a OurTube deep link."
         case .notYouTubeURL: "The URL doesn't appear to be a YouTube video link."
         case .emptySearch: "Say or type what to search for."
-        case .nothingPlaying: "Nothing is playing in SmartTube."
+        case .nothingPlaying: "Nothing is playing in OurTube."
         }
     }
 }

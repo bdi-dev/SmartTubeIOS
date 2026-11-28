@@ -2,7 +2,7 @@ import XCTest
 
 // MARK: - AirPlayUITests
 //
-// UI tests for AirPlay support in the SmartTube player.
+// UI tests for AirPlay support in the OurTube player.
 //
 // What's tested:
 //   • The AirPlay button (player.airPlayButton) is visible in the player controls overlay.

@@ -37,9 +37,9 @@ import XCTest
 /// PlayerInfo should already be in `VideoPreloadCache`, giving a cache HIT on load().
 ///
 /// Run via:
-///   xcodebuild test -workspace SmartTube.xcworkspace -scheme SmartTube \
+///   xcodebuild test -workspace OurTube.xcworkspace -scheme OurTube \
 ///     -destination 'id=6CEE2FAC-7D50-4BD0-95E2-1361EDD7FAF6' \
-///     -only-testing:SmartTubeUITests/VideoPlaybackBenchmarkUITests \
+///     -only-testing:OurTubeUITests/VideoPlaybackBenchmarkUITests \
 ///     -parallel-testing-enabled YES -maximum-parallel-testing-workers 5 \
 ///     -resultBundlePath /tmp/benchmark_results.xcresult 2>&1 | tee /tmp/benchmark_build.log
 final class VideoPlaybackBenchmarkUITests: XCTestCase {

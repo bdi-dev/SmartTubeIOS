@@ -2,7 +2,7 @@
 import WebKit
 import JavaScriptCore
 import os
-import SmartTubeIOSCore
+import OurTubeIOSCore
 
 private let extractLog = Logger(subsystem: appSubsystem, category: "WebViewHLS")
 

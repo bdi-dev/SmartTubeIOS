@@ -6,7 +6,7 @@
 
 ## What's actually automated today
 
-1. Bump the version in `SmartTubeApp/Config/Base.xcconfig` — `MARKETING_VERSION` (user-facing,
+1. Bump the version in `OurTubeApp/Config/Base.xcconfig` — `MARKETING_VERSION` (user-facing,
    e.g. `5.1`) and `CURRENT_PROJECT_VERSION` (build number, monotonic integer). These are single
    source of truth once WS1-T1.4's pbxproj wiring lands (see `docs/adr/0001-maintainability-baseline.md`
    for status); until then also check `project.pbxproj` doesn't have a stale hardcoded value.

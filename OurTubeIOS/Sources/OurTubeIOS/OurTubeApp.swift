@@ -1,8 +1,8 @@
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import SwiftUI
 
 /// App entry point – supports iOS 17+, iPadOS 17+, macOS 14+.
-struct SmartTubeApp: App {
+struct OurTubeApp: App {
     @State private var api: InnerTubeAPI
     @State private var authService: AuthService
     @State private var browseViewModel: BrowseViewModel

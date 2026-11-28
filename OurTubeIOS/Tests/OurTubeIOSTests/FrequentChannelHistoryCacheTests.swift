@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOSCore
 
 /// Shared mutable clock for the cache (the cache reads `now` from its actor context).
 private final class TestClock: @unchecked Sendable {

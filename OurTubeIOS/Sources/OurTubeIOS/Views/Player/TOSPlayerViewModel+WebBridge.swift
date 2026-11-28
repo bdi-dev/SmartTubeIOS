@@ -3,7 +3,7 @@ import Foundation
 import CoreFoundation
 import WebKit
 import os
-import SmartTubeIOSCore
+import OurTubeIOSCore
 
 private let tosLog = Logger(subsystem: "com.void.smarttube.app", category: "TOSPlayer")
 
@@ -330,7 +330,7 @@ extension TOSPlayerViewModel {
     /// ready" and just check whether the file exists / has nonzero size).
     func takeSnapshot(to path: String, completion: ((Bool) -> Void)? = nil) {
         let url = URL(fileURLWithPath: path)
-        // Ensure the parent directory exists (XCUITest's /tmp/smarttube-logs
+        // Ensure the parent directory exists (XCUITest's /tmp/ourtube-logs
         // is created by the test, but a manual launch might not have it).
         let parentDir = url.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true)

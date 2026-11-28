@@ -1,4 +1,4 @@
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import SwiftUI
 import UIKit
 import WidgetKit
@@ -6,7 +6,7 @@ import WidgetKit
 // MARK: - HomeFeedWidget (task #353)
 //
 // Home Screen widget showing thumbnails from the app's Home page. Tapping a video opens
-// smarttube://watch?v=ID, which the app plays (AppEntry.handleOpenURL).
+// ourtube://watch?v=ID, which the app plays (AppEntry.handleOpenURL).
 //
 // The widget only reads the snapshot the app writes into the App Group container
 // (HomeWidgetSnapshot.swift / HomeWidgetPublisher.swift); it never calls YouTube.
@@ -21,7 +21,7 @@ struct HomeFeedWidget: Widget {
             HomeFeedWidgetView(entry: entry)
                 .containerBackground(.black, for: .widget)
         }
-        .configurationDisplayName("SmartTube Home")
+        .configurationDisplayName("OurTube Home")
         .description("Videos from your Home page. Tap one to play it.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
         .contentMarginsDisabled()
@@ -118,7 +118,7 @@ struct HomeFeedWidgetView: View {
             Image(systemName: "play.rectangle.fill")
                 .font(.title)
                 .foregroundStyle(.red)
-            Text("Open SmartTube to load your Home feed")
+            Text("Open OurTube to load your Home feed")
                 .font(.caption)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.white.opacity(0.8))

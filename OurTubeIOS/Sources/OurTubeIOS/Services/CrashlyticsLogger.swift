@@ -1,6 +1,6 @@
 import FirebaseCrashlytics
 import Foundation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import os
 
 /// Logs to `os.Logger` and forwards `.notice` and `.error` entries to Firebase
@@ -117,7 +117,7 @@ public struct CrashlyticsLogger: Sendable {
             "[Diagnostic] User-requested diagnostic report — report_id=\(sessionReportID). Tip: two-finger tap the player to open the debug overlay and confirm this ID before sending."
         )
         let error = NSError(
-            domain: "SmartTube.UserDiagnostic",
+            domain: "OurTube.UserDiagnostic",
             code: 0,
             userInfo: [NSLocalizedDescriptionKey: "User-requested diagnostic report (ID: \(sessionReportID))"]
         )
@@ -125,7 +125,7 @@ public struct CrashlyticsLogger: Sendable {
     }
 
     /// Records a non-fatal Crashlytics event when time-to-first-frame exceeds 4 seconds.
-    /// Surfaces in the Firebase console under domain `SmartTube.SlowLoad` (code 4001),
+    /// Surfaces in the Firebase console under domain `OurTube.SlowLoad` (code 4001),
     /// tagged with the stream type and elapsed ms so we can correlate slow-load rate
     /// with fallback path and network conditions.
     static func recordSlowVideoLoad(
@@ -147,14 +147,14 @@ public struct CrashlyticsLogger: Sendable {
         crashlytics.log("[SlowLoad] videoId=\(videoId) ttff=\(elapsedMs)ms stream=\(streamType) hasError=\(hasError)")
         crashlytics.record(
             error: NSError(
-                domain: "SmartTube.SlowLoad",
+                domain: "OurTube.SlowLoad",
                 code: 4001,
                 userInfo: [NSLocalizedDescriptionKey: "Slow video load: \(elapsedMs)ms (\(streamType))"]
             ))
     }
 
     /// Automatically records a diagnostic report when playback fails and the error is
-    /// shown to the user. Uses domain `SmartTube.AutoDiagnostic` (code 1) so it appears
+    /// shown to the user. Uses domain `OurTube.AutoDiagnostic` (code 1) so it appears
     /// as a distinct Firebase issue from user-triggered reports, making it easy to query
     /// "all sessions where a user couldn't play a video" without manual intervention.
     /// Custom keys set by `recordNonFatal` (stream_url, has_retried, etc.) are already
@@ -166,7 +166,7 @@ public struct CrashlyticsLogger: Sendable {
         crashlytics.setCustomValue("auto", forKey: "trigger")
         crashlytics.record(
             error: NSError(
-                domain: "SmartTube.AutoDiagnostic",
+                domain: "OurTube.AutoDiagnostic",
                 code: 1,
                 userInfo: [NSLocalizedDescriptionKey: "Playback failure — see session breadcrumbs"]
             ))
@@ -174,7 +174,7 @@ public struct CrashlyticsLogger: Sendable {
 
     /// Records a non-fatal Crashlytics event when the video that reached readyToPlay
     /// (`activeId`) does not match the video the user intended to play (`intendedId`).
-    /// Surfaces in Firebase under domain `SmartTube.WrongVideo` (code 2) so
+    /// Surfaces in Firebase under domain `OurTube.WrongVideo` (code 2) so
     /// wrong-video regressions can be queried independently of user-triggered reports.
     /// Custom keys `wv_intended_id` / `wv_active_id` make it easy to see both IDs
     /// in the Firebase console without opening the full breadcrumb log.
@@ -196,7 +196,7 @@ public struct CrashlyticsLogger: Sendable {
         Logger(subsystem: appSubsystem, category: "WrongVideo").error("\(msg, privacy: .public)")
         crashlytics.record(
             error: NSError(
-                domain: "SmartTube.WrongVideo",
+                domain: "OurTube.WrongVideo",
                 code: 2,
                 userInfo: [
                     NSLocalizedDescriptionKey: "Wrong video at readyToPlay: intended=\(intendedId) active=\(activeId)"

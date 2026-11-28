@@ -4,9 +4,9 @@
 The Channels list leads with up to 15 frequently/recently watched channels (`ChannelRanking.ranked`, commit 02764e3), then the rest A-Z. Make the boundary visible.
 
 ## Current code
-- `SmartTubeIOSCore/ChannelRanking.swift` returns one flat array, so the view cannot tell where the top group ends.
-- `SmartTubeIOSCore/BrowseViewModel.swift` `promoteFrequentChannels()` stores the result in `subscribedChannels`.
-- `SmartTubeIOS/Views/Channel/ChannelListView.swift` (tvOS: `List` of Button rows).
+- `OurTubeIOSCore/ChannelRanking.swift` returns one flat array, so the view cannot tell where the top group ends.
+- `OurTubeIOSCore/BrowseViewModel.swift` `promoteFrequentChannels()` stores the result in `subscribedChannels`.
+- `OurTubeIOS/Views/Channel/ChannelListView.swift` (tvOS: `List` of Button rows).
 
 ## Plan
 1. Add `ChannelRanking.split(...) -> (frequent: [Channel], rest: [Channel])` (keep `ranked` as a wrapper). Store `frequentChannelCount` (or two arrays) on `BrowseViewModel`, reset to 0 when the list reloads or ranking finds nothing.
@@ -21,6 +21,6 @@ Tests pass, a simulator screenshot (or UI-test assertion) shows the separator, a
 - Repo: `/Users/ian/Development/SmartTubeIOS`, branch `feat/tvos-mpv-extractor-split`. Read `docs/design/tvos-styling-guide.md` first: Apple tvOS HIG and standard behaviour beat hard-coded numbers in this plan.
 - Never push, never open a PR. Commit only your own files (`git add <paths>`), message ending with `Co-Authored-By: Claude Haiku 4.5 <noreply@anthropic.com>`.
 - Leave the temporary `[WATCHDIAG]` / `[CHANDIAG]` logging in place.
-- Build/test with your own derived data (`-derivedDataPath ~/DevTemp/smarttube/derived-data/<your-name>`) and a cloned tvOS simulator; do not touch the shared simulator. Unit tests: scheme `SmartTubeIOS-Package`, a tvOS Simulator destination by id. UI tests with XCUIRemote live in `SmartTubeApp/UITests/`.
+- Build/test with your own derived data (`-derivedDataPath ~/DevTemp/ourtube/derived-data/<your-name>`) and a cloned tvOS simulator; do not touch the shared simulator. Unit tests: scheme `OurTubeIOS-Package`, a tvOS Simulator destination by id. UI tests with XCUIRemote live in `OurTubeApp/UITests/`.
 - Do not claim something works unless a test or simulator run showed it. Report what you could not verify.
 

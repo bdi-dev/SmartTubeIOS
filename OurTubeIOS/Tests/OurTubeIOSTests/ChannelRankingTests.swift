@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOSCore
 
 final class ChannelRankingTests: XCTestCase {
     private func ch(_ id: String) -> Channel { Channel(id: id, title: id) }

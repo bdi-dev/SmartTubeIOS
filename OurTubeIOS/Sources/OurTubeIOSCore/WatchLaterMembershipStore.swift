@@ -12,7 +12,7 @@ import Observation
 // without fetching and diffing the entire Watch Later playlist on every card render
 // (not practical for feed-sized lists). This store therefore only reflects videos
 // added or removed via *this app*, persisted locally across launches — it will not
-// know about videos saved from another SmartTube install, the official YouTube app,
+// know about videos saved from another OurTube install, the official YouTube app,
 // or youtube.com. That's a real gap, but it's still strictly more accurate than no
 // indicator at all for the common case (the user saves videos from this app).
 @Observable

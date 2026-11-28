@@ -1,6 +1,6 @@
 #if !os(tvOS)
 import Foundation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 
 // MARK: - Auth Token
 //

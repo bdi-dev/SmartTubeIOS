@@ -763,7 +763,7 @@ class MultiUserTests(unittest.TestCase):
         html = raw.decode()
         self.assertIn("sessionStorage", html)
         self.assertNotIn("document.cookie", html)
-        self.assertIn("smarttube://nas?url=", html)
+        self.assertIn("ourtube://nas?url=", html)
 
     # -- migration and CLI --
     def test_migration_is_idempotent_and_gives_existing_downloads_to_admin_once(self):
@@ -814,7 +814,7 @@ class MultiUserTests(unittest.TestCase):
                 self.assertEqual(server.run_cli(cfg, ["add-user", "Sam"]), 0)
             text = out.getvalue()
             token = re.findall(r"shown once\)?: (\S+)", text)[-1]
-            self.assertIn("smarttube://nas?url=https%3A%2F%2Fnas.example.test&token=" + token, text)
+            self.assertIn("ourtube://nas?url=https%3A%2F%2Fnas.example.test&token=" + token, text)
             self.assertEqual(server.JobManager(cfg).authenticate(token)["name"], "Sam")
 
             with contextlib.redirect_stdout(io.StringIO()):

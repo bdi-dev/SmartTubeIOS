@@ -2,7 +2,7 @@
 import Foundation
 import CoreFoundation
 import os
-import SmartTubeIOSCore
+import OurTubeIOSCore
 
 private let shortsLog = Logger(subsystem: "com.void.smarttube.app", category: "ShortsPlayer")
 
@@ -11,7 +11,7 @@ private let shortsLog = Logger(subsystem: "com.void.smarttube.app", category: "S
 // Cache-first segment loading + tick-driven skip/toast logic for the Shorts embed
 // player. Direct port of TOSPlayerViewModel+SponsorBlock.swift (see
 // docs/tos-sponsorskip.md), reusing the same `PendingSkipLog` struct (declared in
-// that file — internal, so visible here within the SmartTubeIOS module) and the
+// that file — internal, so visible here within the OurTubeIOS module) and the
 // same `SponsorBlockDecisionEngine.decide(...)` pure function.
 
 extension ShortsEmbedPlayerViewModel {

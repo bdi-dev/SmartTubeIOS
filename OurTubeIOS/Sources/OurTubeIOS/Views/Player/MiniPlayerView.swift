@@ -2,7 +2,7 @@
 import SwiftUI
 import AVFoundation
 import UIKit
-import SmartTubeIOSCore
+import OurTubeIOSCore
 
 // MARK: - MiniPlayerView
 

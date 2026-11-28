@@ -1,7 +1,7 @@
 import Testing
 
 @testable import InnerTubeKit
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOSCore
 
 // MARK: - SponsorBlockDecisionEngine unit tests
 //

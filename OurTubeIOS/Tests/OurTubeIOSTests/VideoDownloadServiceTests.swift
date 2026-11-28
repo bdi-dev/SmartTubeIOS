@@ -3,8 +3,8 @@ import Testing
 import os
 
 @testable import InnerTubeKit
-@testable import SmartTubeIOS
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOS
+@testable import OurTubeIOSCore
 
 // MARK: - Fakes
 

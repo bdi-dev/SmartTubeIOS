@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "SmartTubeIOS",
+    name: "OurTubeIOS",
     defaultLocalization: "en",
     platforms: [
         .iOS(.v17),
@@ -19,11 +19,11 @@ let package = Package(
         ),
         // Cross-platform core: view models, stores, SponsorBlock services. Re-exports InnerTubeKit.
         .library(
-            name: "SmartTubeIOSCore",
-            targets: ["SmartTubeIOSCore"]
+            name: "OurTubeIOSCore",
+            targets: ["OurTubeIOSCore"]
         ),
         // SwiftUI UI layer (iOS/iPadOS/macOS).
-        .library(name: "SmartTubeIOS", targets: ["SmartTubeIOS"]),
+        .library(name: "OurTubeIOS", targets: ["OurTubeIOS"]),
     ],
     dependencies: [
         .package(
@@ -47,20 +47,20 @@ let package = Package(
         ),
         // MARK: Core – iOS, macOS (Foundation only)
         .target(
-            name: "SmartTubeIOSCore",
+            name: "OurTubeIOSCore",
             dependencies: ["InnerTubeKit"],
-            path: "Sources/SmartTubeIOSCore",
+            path: "Sources/OurTubeIOSCore",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         // MARK: UI – iOS/iPadOS/macOS (SwiftUI)
         .target(
-            name: "SmartTubeIOS",
+            name: "OurTubeIOS",
             dependencies: [
-                "SmartTubeIOSCore",
+                "OurTubeIOSCore",
                 .product(name: "FirebaseCrashlytics", package: "firebase-ios-sdk"),
                 .product(name: "MPVKit", package: "MPVKit", condition: .when(platforms: [.tvOS])),
             ],
-            path: "Sources/SmartTubeIOS",
+            path: "Sources/OurTubeIOS",
             resources: [
                 .process("Localizable.xcstrings"),
                 .copy("Resources/yt.solver.lib.min.js"),
@@ -70,9 +70,9 @@ let package = Package(
         ),
         // MARK: Tests
         .testTarget(
-            name: "SmartTubeIOSTests",
-            dependencies: ["InnerTubeKit", "SmartTubeIOSCore", "SmartTubeIOS"],
-            path: "Tests/SmartTubeIOSTests",
+            name: "OurTubeIOSTests",
+            dependencies: ["InnerTubeKit", "OurTubeIOSCore", "OurTubeIOS"],
+            path: "Tests/OurTubeIOSTests",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
     ]

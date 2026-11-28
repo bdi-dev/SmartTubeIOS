@@ -4,7 +4,7 @@
 1. Titles on the related-videos shelf over the video are padded poorly and hard to read.
 2. During playback, pressing Down on the remote should first open the player controls; a second Down (with controls showing) should raise the related shelf.
 
-## Current code (`SmartTubeIOS/Views/Player/MPV/MPVPlayerView.swift`)
+## Current code (`OurTubeIOS/Views/Player/MPV/MPVPlayerView.swift`)
 - Shelf: `relatedShelf(vm)`, shelf padding 50 pt with `.scrollClipDisabled()`.
 - Controls: `vm.controlsVisible`; the bottom row's `.onMoveCommand` (~line 734) opens the shelf on Down. Check what Down does when controls are hidden (it may already open the shelf directly from the surface-level handler near `onMoveCommand` lines ~468/556).
 - Remember: `onMoveCommand` does not consume the move; the focus engine still moves focus. Use the same swallow/replay patterns already in this file.
@@ -22,6 +22,6 @@ Both behaviours are shown by UI tests, the timeline tests still pass, and you at
 - Repo: `/Users/ian/Development/SmartTubeIOS`, branch `feat/tvos-mpv-extractor-split`. Read `docs/design/tvos-styling-guide.md` first: Apple tvOS HIG and standard behaviour beat hard-coded numbers in this plan.
 - Never push, never open a PR. Commit only your own files (`git add <paths>`), message ending with `Co-Authored-By: Claude Haiku 4.5 <noreply@anthropic.com>`.
 - Leave the temporary `[WATCHDIAG]` / `[CHANDIAG]` logging in place.
-- Build/test with your own derived data (`-derivedDataPath ~/DevTemp/smarttube/derived-data/<your-name>`) and a cloned tvOS simulator; do not touch the shared simulator. Unit tests: scheme `SmartTubeIOS-Package`, a tvOS Simulator destination by id. UI tests with XCUIRemote live in `SmartTubeApp/UITests/`.
+- Build/test with your own derived data (`-derivedDataPath ~/DevTemp/ourtube/derived-data/<your-name>`) and a cloned tvOS simulator; do not touch the shared simulator. Unit tests: scheme `OurTubeIOS-Package`, a tvOS Simulator destination by id. UI tests with XCUIRemote live in `OurTubeApp/UITests/`.
 - Do not claim something works unless a test or simulator run showed it. Report what you could not verify.
 

@@ -1,8 +1,8 @@
 #if !os(tvOS)
 import Foundation
 import Testing
-import SmartTubeIOSCore
-@testable import SmartTubeIOS
+import OurTubeIOSCore
+@testable import OurTubeIOS
 
 @MainActor
 @Suite("ShortsEmbedPlayerViewModel")

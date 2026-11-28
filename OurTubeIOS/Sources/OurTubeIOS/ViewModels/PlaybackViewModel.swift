@@ -1,7 +1,7 @@
 import AVFoundation
 import Foundation
 import Observation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import os
 
 #if canImport(UIKit)
@@ -599,7 +599,7 @@ extension PlaybackViewModel: QualityEventHandler {
 
     /// Fires once per `load()` cycle when `isPlaying` transitions to `true`.
     /// Compares `currentVideo.id` against `intendedVideoId` set at `load()` time.
-    /// On mismatch: records a `SmartTube.WrongVideo` non-fatal to Crashlytics and
+    /// On mismatch: records a `OurTube.WrongVideo` non-fatal to Crashlytics and
     /// shows the user a toast so they know a report was filed automatically.
     private func checkWrongVideoOnFirstPlay() {
         guard pendingWrongVideoCheck else { return }

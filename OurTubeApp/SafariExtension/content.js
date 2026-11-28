@@ -1,7 +1,7 @@
-// content.js — SmartTube Safari Extension
+// content.js — OurTube Safari Extension
 //
 // Detects YouTube watch/shorts URLs and sends the video ID to the background
-// service worker, which navigates the tab to smarttube://video/<id> via
+// service worker, which navigates the tab to ourtube://video/<id> via
 // browser.tabs.update. Direct window.location navigation of custom URL schemes
 // is blocked by Safari without a user gesture, so we delegate to the background.
 //
@@ -43,6 +43,6 @@
   }
 
   if (videoID && /^[A-Za-z0-9_-]{11}$/.test(videoID)) {
-    browser.runtime.sendMessage({ action: 'openInSmartTube', videoID: videoID });
+    browser.runtime.sendMessage({ action: 'openInOurTube', videoID: videoID });
   }
 })();

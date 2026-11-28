@@ -1,8 +1,8 @@
 #if os(iOS)
 import UIKit
 import OSLog
-import SmartTubeIOS
-import SmartTubeIOSCore
+import OurTubeIOS
+import OurTubeIOSCore
 import UserNotifications
 
 private let appDelegateLog = Logger(subsystem: "com.void.smarttube.app", category: "AppDelegate")
@@ -50,7 +50,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
     ) async {
         guard let videoId = response.notification.request.content.userInfo["videoId"] as? String,
-            let url = URL(string: "smarttube://video/\(videoId)")
+            let url = URL(string: "ourtube://video/\(videoId)")
         else { return }
         await UIApplication.shared.open(url)
     }

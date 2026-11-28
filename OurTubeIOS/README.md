@@ -1,4 +1,4 @@
-# SmartTube
+# OurTube
 
 A native Swift/SwiftUI YouTube client for **iPhone**, **iPad**, **macOS**, and **Apple TV**.
 
@@ -24,10 +24,10 @@ A native Swift/SwiftUI YouTube client for **iPhone**, **iPad**, **macOS**, and *
 ## Architecture
 
 ```
-SmartTubeIOS/
+OurTubeIOS/
 ├── Package.swift
-└── Sources/SmartTubeIOS/
-    ├── SmartTubeApp.swift          # @main entry point
+└── Sources/OurTubeIOS/
+    ├── OurTubeApp.swift          # @main entry point
     ├── Models/
     │   ├── Video.swift             # Core video data model
     │   ├── VideoGroup.swift        # VideoGroup, BrowseSection, Channel, etc.
@@ -92,10 +92,10 @@ SmartTubeIOS/
 ```bash
 git clone https://github.com/milika/SmartTubeIOS
 cd SmartTubeIOS
-open SmartTube.xcworkspace
+open OurTube.xcworkspace
 ```
 
-Select the **SmartTube** scheme and run on a simulator or device.
+Select the **OurTube** scheme and run on a simulator or device.
 
 ### 2. Authentication
 
@@ -104,7 +104,7 @@ Sign-in uses the YouTube TV device authorization grant — no external OAuth cre
 ### 3. Run Tests
 
 ```bash
-swift test --package-path SmartTubeIOS
+swift test --package-path OurTubeIOS
 ```
 
 ---

@@ -5,7 +5,7 @@ import UIKit
 #endif
 
 /// Keeps the process alive for a little longer after the app is woken or sent to the background,
-/// so post-processing (merge / remux) can finish. UIKit lives here, not in `SmartTubeIOSCore`.
+/// so post-processing (merge / remux) can finish. UIKit lives here, not in `OurTubeIOSCore`.
 @MainActor
 public protocol BackgroundWorkScope: Sendable {
     /// Begins a background task. `onExpire` runs if the system is about to suspend the app.
@@ -20,7 +20,7 @@ public struct SystemBackgroundWorkScope: BackgroundWorkScope {
     public func begin(onExpire: @escaping @MainActor () -> Void) -> @MainActor () -> Void {
         #if os(iOS)
         let box = TaskIDBox()
-        let taskID = UIApplication.shared.beginBackgroundTask(withName: "SmartTube.download.postprocess") {
+        let taskID = UIApplication.shared.beginBackgroundTask(withName: "OurTube.download.postprocess") {
             // Expiration handler runs on the main thread.
             MainActor.assumeIsolated {
                 onExpire()

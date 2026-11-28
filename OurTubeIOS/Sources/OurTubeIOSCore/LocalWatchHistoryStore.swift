@@ -3,7 +3,7 @@ import Observation
 
 // MARK: - LocalWatchHistoryStore (#150, task #346)
 //
-// SmartTube's sign-in (Google device-code flow) yields no YouTube *web* session cookies, so
+// OurTube's sign-in (Google device-code flow) yields no YouTube *web* session cookies, so
 // YouTube doesn't reliably credit playback to the account's real history even with the
 // account-bound tracking added in PR #152 (see task #293 for alternatives). So the app also
 // keeps its own on-device history: every video that starts playing (outside Incognito, with

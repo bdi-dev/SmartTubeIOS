@@ -1,5 +1,5 @@
 import Foundation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 
 // MARK: - Comments
 //

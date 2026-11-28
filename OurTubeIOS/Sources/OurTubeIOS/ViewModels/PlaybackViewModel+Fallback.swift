@@ -1,5 +1,5 @@
 @preconcurrency import AVFoundation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import os
 
 #if canImport(UIKit)
@@ -9,7 +9,7 @@ import UIKit
 import WebKit
 #endif
 
-private typealias VideoFormat = SmartTubeIOSCore.VideoFormat
+private typealias VideoFormat = OurTubeIOSCore.VideoFormat
 
 private let playerLog = CrashlyticsLogger(category: "Player")
 
@@ -2673,7 +2673,7 @@ extension PlaybackViewModel {
     ///
     /// Returns deduplicated AudioTrack array (original first if present, then dubbed).
     private func parseHLSAudioLanguages(from manifest: String) -> [AudioTrack] {
-        SmartTubeIOSCore.parseHLSAudioLanguages(from: manifest)
+        OurTubeIOSCore.parseHLSAudioLanguages(from: manifest)
     }
 
     /// Parses a map of stream height → variant URL from the HLS master manifest for a
@@ -2684,12 +2684,12 @@ extension PlaybackViewModel {
         from manifest: String,
         baseURL: URL
     ) -> [Int: URL] {
-        SmartTubeIOSCore.parseHLSVariantURLsForLanguage(contentID, from: manifest, baseURL: baseURL)
+        OurTubeIOSCore.parseHLSVariantURLsForLanguage(contentID, from: manifest, baseURL: baseURL)
     }
 
     /// Extracts the value of a quoted HLS attribute (e.g. `ATTR="value"`) from a tag line.
     private func extractQuotedHLSAttribute(_ name: String, from line: String) -> String? {
-        SmartTubeIOSCore.extractQuotedHLSAttribute(name, from: line)
+        OurTubeIOSCore.extractQuotedHLSAttribute(name, from: line)
     }
 
     /// Parses an HLS master M3U8 manifest and returns a map of stream height → variant URL
@@ -2697,13 +2697,13 @@ extension PlaybackViewModel {
     /// Returns one URL per quality level — the first variant seen per height (original audio when
     /// available, first dubbed entry as fallback when the manifest omits no-CONTENT-ID variants).
     private func parseHLSAllVariants(from manifest: String, baseURL: URL) -> [Int: URL] {
-        SmartTubeIOSCore.parseHLSAllVariants(from: manifest, baseURL: baseURL)
+        OurTubeIOSCore.parseHLSAllVariants(from: manifest, baseURL: baseURL)
     }
 
     /// Parses an HLS master M3U8 manifest and returns the URL of the best stream at ≥ `minHeight`.
     /// Handles both absolute URIs and relative paths (resolved against `baseURL`).
     private func parseHLSBestVariant(from manifest: String, baseURL: URL, minHeight: Int) -> URL? {
-        let result = SmartTubeIOSCore.parseHLSBestVariant(from: manifest, baseURL: baseURL, minHeight: minHeight)
+        let result = OurTubeIOSCore.parseHLSBestVariant(from: manifest, baseURL: baseURL, minHeight: minHeight)
         if let result {
             playerLog.notice("[webView/HLS] best variant ≥\(minHeight)p: \(result.absoluteString.prefix(80))")
         }
@@ -2890,7 +2890,7 @@ extension PlaybackViewModel {
 
 #if targetEnvironment(simulator)
 /// Minimal `AVAssetResourceLoaderDelegate` that serves a pre-rewritten HLS variant playlist
-/// via a custom `smarttubehls://` URL scheme. Simulator-only.
+/// via a custom `ourtubehls://` URL scheme. Simulator-only.
 ///
 /// Background: `AVURLAsset(url: file://)` + `AVURLAssetHTTPHeaderFieldsKey` hangs indefinitely
 /// in `.unknown` status — AVFoundation never transitions to `.readyToPlay` on the Simulator.
@@ -2903,10 +2903,10 @@ private final class HLSVariantProxy: NSObject, AVAssetResourceLoaderDelegate, @u
         self.playlistData = playlistContent.data(using: .utf8) ?? Data()
     }
 
-    /// Returns a unique `smarttubehls://` URL. Each call produces a new value to prevent caching.
+    /// Returns a unique `ourtubehls://` URL. Each call produces a new value to prevent caching.
     static func makeProxyURL() -> URL {
         let ts = UInt64(Date().timeIntervalSince1970 * 1_000)
-        return URL(string: "smarttubehls://variant/\(ts).m3u8")!
+        return URL(string: "ourtubehls://variant/\(ts).m3u8")!
     }
 
     // MARK: - AVAssetResourceLoaderDelegate

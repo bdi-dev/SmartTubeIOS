@@ -1,19 +1,19 @@
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import SwiftUI
 import os
 
-private let focusLog = Logger(subsystem: "com.smarttube", category: "focus")
-private let feedLog = Logger(subsystem: "com.smarttube", category: "feed")
+private let focusLog = Logger(subsystem: "com.ourtube", category: "focus")
+private let feedLog = Logger(subsystem: "com.ourtube", category: "feed")
 
 // MARK: - Notification names
 
 extension Notification.Name {
     /// Posted when the user selects "Open Channel" from a video's context menu.
     /// userInfo keys: "channelId", "channelTitle"
-    static let openChannel = Notification.Name("com.smarttube.openChannel")
+    static let openChannel = Notification.Name("com.ourtube.openChannel")
     /// Posted when a feature requests navigation to the Search tab (e.g. empty-state CTA).
-    static let navigateToSearch = Notification.Name("com.smarttube.navigateToSearch")
-    // hideVideoFromFeed and hideChannelFromFeed are defined in SmartTubeIOSCore/FeedFeedbackNotifications.swift
+    static let navigateToSearch = Notification.Name("com.ourtube.navigateToSearch")
+    // hideVideoFromFeed and hideChannelFromFeed are defined in OurTubeIOSCore/FeedFeedbackNotifications.swift
 }
 
 // MARK: - VideoCardView

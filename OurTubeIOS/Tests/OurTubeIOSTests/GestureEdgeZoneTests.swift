@@ -1,6 +1,6 @@
 import Testing
 
-@testable import SmartTubeIOS
+@testable import OurTubeIOS
 
 // MARK: - GestureEdgeZoneTests (#148)
 

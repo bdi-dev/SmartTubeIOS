@@ -1,6 +1,6 @@
 # Building with a free Apple ID
 
-A free personal team cannot sign apps that carry paid-only capabilities. SmartTube keeps those
+A free personal team cannot sign apps that carry paid-only capabilities. OurTube keeps those
 capabilities **switchable, not removed**: the committed entitlements always contain the full set,
 and a script turns the paid ones off in your working tree.
 
@@ -37,7 +37,7 @@ registered to a different team, a free personal team cannot sign the app. Swap t
 the working tree:
 
 ```bash
-scripts/personal-bundle-id.sh on com.yourname.smarttube   # rewrite IDs, App Group, background task id
+scripts/personal-bundle-id.sh on com.yourname.ourtube   # rewrite IDs, App Group, background task id
 scripts/personal-bundle-id.sh status
 scripts/personal-bundle-id.sh off                          # git checkout the touched files
 ```

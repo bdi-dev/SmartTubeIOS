@@ -3,7 +3,7 @@ import Foundation
 import CoreFoundation
 import WebKit
 import os
-import SmartTubeIOSCore
+import OurTubeIOSCore
 
 private let shortsLog = Logger(subsystem: "com.void.smarttube.app", category: "ShortsPlayer")
 

@@ -3,7 +3,7 @@ import AVKit
 import CoreMedia
 import Foundation
 import Observation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import UIKit
 
 private let mpvPlayerLog = CrashlyticsLogger(category: "MPVPlayer")

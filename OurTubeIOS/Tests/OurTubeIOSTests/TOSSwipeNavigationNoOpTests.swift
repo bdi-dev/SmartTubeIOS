@@ -1,7 +1,7 @@
 #if !os(tvOS)
 import XCTest
-import SmartTubeIOSCore
-@testable import SmartTubeIOS
+import OurTubeIOSCore
+@testable import OurTubeIOS
 
 // Tests that TOSSwipeNavigationOverlay can be always-enabled (no isEnabled gate)
 // because the ViewModel handlers no-op gracefully when navigation is unavailable.

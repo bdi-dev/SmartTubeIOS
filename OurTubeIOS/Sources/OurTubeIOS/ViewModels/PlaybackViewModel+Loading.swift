@@ -1,5 +1,5 @@
 import AVFoundation
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import os
 
 #if canImport(UIKit)
@@ -559,7 +559,7 @@ extension PlaybackViewModel {
                             "[stall] AVPlayerItemPlaybackStalled at t=\(t)s stall#\(self.stallCount) video=\(self.currentVideo?.id ?? "unknown")"
                         )
                         let stallError = NSError(
-                            domain: "SmartTube.PlaybackStall",
+                            domain: "OurTube.PlaybackStall",
                             code: 0,
                             userInfo: [
                                 NSLocalizedDescriptionKey:
@@ -1067,7 +1067,7 @@ extension PlaybackViewModel {
                         "[stall] AVPlayerItemPlaybackStalled at t=\(t)s stall#\(self.stallCount) video=\(self.currentVideo?.id ?? "unknown")"
                     )
                     let stallError = NSError(
-                        domain: "SmartTube.PlaybackStall",
+                        domain: "OurTube.PlaybackStall",
                         code: 0,
                         userInfo: [
                             NSLocalizedDescriptionKey:

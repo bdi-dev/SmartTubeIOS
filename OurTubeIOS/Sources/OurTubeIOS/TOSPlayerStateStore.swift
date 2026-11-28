@@ -1,7 +1,7 @@
 #if os(iOS)
 import Foundation
 import SwiftUI
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import os
 
 private let tosStoreLog = Logger(subsystem: "com.void.smarttube.app", category: "TOSPlayerStateStore")
@@ -115,7 +115,7 @@ public final class TOSPlayerStateStore {
             center,
             observer,
             { (_, _, name, _, _) in
-                let path = "/tmp/smarttube-logs/tos_snapshot.png"
+                let path = "/tmp/ourtube-logs/tos_snapshot.png"
                 if let vm = TOSPlayerStateStore.activeStore?.vm {
                     tosStoreLog.notice("[snapshot] takesnapshot received — capturing to \(path, privacy: .public)")
                     vm.takeSnapshot(to: path)

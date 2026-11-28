@@ -2,7 +2,7 @@ import Foundation
 import Testing
 
 @testable import InnerTubeKit
-@testable import SmartTubeIOSCore
+@testable import OurTubeIOSCore
 
 @Suite("AppSettings accent color and grid columns")
 struct AppSettingsAppearanceTests {

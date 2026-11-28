@@ -1,4 +1,4 @@
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import SwiftUI
 import os
 
@@ -303,12 +303,12 @@ extension PlayerView {
             else { continue }
             attributed[attrRange].link = url
         }
-        // Timestamp linkification: add smarttube://seek/<seconds> links for MM:SS / HH:MM:SS spans.
+        // Timestamp linkification: add ourtube://seek/<seconds> links for MM:SS / HH:MM:SS spans.
         // Only applied where NSDataDetector has not already set a link (URLs take precedence).
         for (range, seconds) in findTimestamps(in: string) {
             guard let attrRange = Range(range, in: attributed) else { continue }
             if attributed[attrRange].link == nil {
-                attributed[attrRange].link = URL(string: "smarttube://seek/\(Int(seconds))")
+                attributed[attrRange].link = URL(string: "ourtube://seek/\(Int(seconds))")
             }
         }
         return attributed

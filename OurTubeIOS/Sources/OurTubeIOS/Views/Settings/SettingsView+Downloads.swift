@@ -1,4 +1,4 @@
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import SwiftUI
 
 // The Downloads settings section and the yt-dlp server rows, moved out of SettingsView.swift to
@@ -46,7 +46,7 @@ extension SettingsView {
             Text("Downloads")
         } footer: {
             Text(
-                "New Watch Later videos (up to 5 at a time, under 3 hours) are downloaded when you open the app. New upload alerts are local notifications for channels you follow in SmartTube and for your signed-in subscriptions. The optional yt-dlp server is your own machine running tools/ytdlp-server; reach it over Tailscale (an http:// address is fine there). It also fetches videos the app cannot play itself. Downloads are never deleted automatically."
+                "New Watch Later videos (up to 5 at a time, under 3 hours) are downloaded when you open the app. New upload alerts are local notifications for channels you follow in OurTube and for your signed-in subscriptions. The optional yt-dlp server is your own machine running tools/ytdlp-server; reach it over Tailscale (an http:// address is fine there). It also fetches videos the app cannot play itself. Downloads are never deleted automatically."
             )
         }
     }

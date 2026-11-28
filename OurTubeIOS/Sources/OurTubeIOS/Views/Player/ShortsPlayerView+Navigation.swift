@@ -1,4 +1,4 @@
-import SmartTubeIOSCore
+import OurTubeIOSCore
 import SwiftUI
 import os
 
@@ -257,7 +257,7 @@ extension ShortsPlayerView {
         case .signInRequired: reason = "signInRequired"
         }
         let nsError = NSError(
-            domain: "SmartTube.ShortsEmbedLoadFailure",
+            domain: "OurTube.ShortsEmbedLoadFailure",
             code: 0,
             userInfo: [NSLocalizedDescriptionKey: "Shorts embed load failure: \(reason) (video \(videoId))"]
         )

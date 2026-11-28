@@ -1,7 +1,7 @@
 #if canImport(WebKit)
 import WebKit
 import os
-import SmartTubeIOSCore
+import OurTubeIOSCore
 
 private let bgwvLog = Logger(subsystem: appSubsystem, category: "BotGuardWV")
 
