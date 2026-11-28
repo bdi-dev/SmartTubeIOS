@@ -8,7 +8,7 @@ import UIKit
 import AVFoundation
 #endif
 
-private let tosViewLog = Logger(subsystem: "com.void.smarttube.app", category: "TOSPlayer")
+private let tosViewLog = Logger(subsystem: "com.bdi.ourtube.app", category: "TOSPlayer")
 
 // MARK: - TOSPlayerView
 //

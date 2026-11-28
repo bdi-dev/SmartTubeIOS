@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 import OurTubeIOSCore
 import os
 
-private let shareLog = Logger(subsystem: "com.void.smarttube.app.shareextension", category: "Share")
+private let shareLog = Logger(subsystem: "com.bdi.ourtube.app.shareextension", category: "Share")
 
 // MARK: - ShareViewController
 //
@@ -18,7 +18,7 @@ private let shareLog = Logger(subsystem: "com.void.smarttube.app.shareextension"
 
 final class ShareViewController: UIViewController {
 
-    private static let appGroup             = "group.com.void.smarttube"
+    private static let appGroup             = "group.com.bdi.ourtube"
     private static let pendingKey           = "pendingVideoID"
     private static let pendingWatchLaterKey = "pendingWatchLaterVideoID"
     private static let pendingQueueKey      = "pendingQueueVideoID"
@@ -522,7 +522,7 @@ final class ShareViewController: UIViewController {
     private func cancel() {
         shareLog.notice("cancel() called")
         extensionContext?.cancelRequest(
-            withError: NSError(domain: "com.void.smarttube.share", code: 0, userInfo: nil)
+            withError: NSError(domain: "com.bdi.ourtube.share", code: 0, userInfo: nil)
         )
     }
 }

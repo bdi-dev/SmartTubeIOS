@@ -44,7 +44,7 @@ final class MacWKHLSReplayRegressionUITests: XCTestCase {
         ]
         // macOS WindowGroup won't create a window if OS saved an empty window state.
         let savedState = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Saved Application State/com.void.smarttube.app.savedState")
+            .appendingPathComponent("Library/Saved Application State/com.bdi.ourtube.app.savedState")
         try? FileManager.default.removeItem(at: savedState)
         app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
         app.launch()
@@ -83,9 +83,9 @@ final class MacWKHLSReplayRegressionUITests: XCTestCase {
 
         // Wait for the pre-warm notification for this exact card's HLS URL.
         // Same logic as iOS: the VideoCardView retry loop fires
-        // "com.void.smarttube.player.prewarm.done.<videoId>" once the URL is cached.
+        // "com.bdi.ourtube.player.prewarm.done.<videoId>" once the URL is cached.
         let preWarmExpectation = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.player.prewarm.done.\(videoId)"
+            notificationName: "com.bdi.ourtube.player.prewarm.done.\(videoId)"
         )
         let _ = XCTWaiter().wait(for: [preWarmExpectation], timeout: 90)
 
@@ -108,7 +108,7 @@ final class MacWKHLSReplayRegressionUITests: XCTestCase {
 
             // Measure: card click → readyToPlay (Darwin notification).
             let readyExpectation = XCTDarwinNotificationExpectation(
-                notificationName: "com.void.smarttube.player.ready"
+                notificationName: "com.bdi.ourtube.player.ready"
             )
 
             let titleLabel = app.staticTexts["player.titleLabel"].firstMatch

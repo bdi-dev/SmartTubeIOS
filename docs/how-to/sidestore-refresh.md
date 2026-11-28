@@ -38,15 +38,15 @@ SideStore signs it with the secondary ID, rewriting the bundle ID.
 ## Updating in place (keeping your data)
 
 Installing a newer IPA over the installed app keeps its data **only if the bundle ID is unchanged**.
-Every SideStore build uses `com.bdi.smarttube.app` (prefix `com.bdi.smarttube`, applied by the
+Every SideStore build uses `com.bdi.ourtube.app` (prefix `com.bdi.ourtube`, applied by the
 script); it fails if the built ID is anything else. A different ID installs as a second app, which
 uses one of the free account's three app slots and starts empty.
 
 - Do not delete the installed app before updating; choose the new `.ipa` under **My Apps → +**.
 - Never switch the prefix once you have data you want to keep. If you must (`SIDESTORE_BUNDLE_PREFIX`),
   expect a fresh install and delete the old app afterwards.
-- A `com.void.smarttube.app` build (the committed default, e.g. from an earlier export) is a
-  different app: delete it once, then install the `com.bdi` one.
+- A build made before the OurTube rename (it had a different bundle ID) is a different app: delete
+  it once, then install the `com.bdi.ourtube.app` one. Its data, settings and Keychain do not carry over.
 
 ## Things that behave differently
 

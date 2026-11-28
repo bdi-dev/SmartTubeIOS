@@ -235,13 +235,13 @@ final class TOSPlayerIOSUITests: XCTestCase {
         // (TOSPlayerViewModel.loadEmbed). If error.153 still fires, treat it
         // as a FAILURE (the fix didn't take, or there's a new cause) — not
         // a skip.
-        let readyNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.ready")
+        let readyNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.ready")
         let pageVisibleNote = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.tosplayer.pagevisible")
+            notificationName: "com.bdi.ourtube.tosplayer.pagevisible")
         let timeadvancedNote = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.tosplayer.timeadvanced")
-        let error153Note = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.error.153")
-        let errorNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.error")
+            notificationName: "com.bdi.ourtube.tosplayer.timeadvanced")
+        let error153Note = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.error.153")
+        let errorNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.error")
 
         // ── 2. Wait for IFrame ready ────────────────────────────────────────
         // NO stateLabel UI query here. `stateLabel.waitForExistence` triggers
@@ -364,10 +364,10 @@ final class TOSPlayerIOSUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.0)
         let t1Path = "/tmp/ourtube-logs/tosPlayerIOSSmoke_t1.png"
         let snapshotTaken1 = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.tosplayer.snapshot.taken")
+            notificationName: "com.bdi.ourtube.tosplayer.snapshot.taken")
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(),
-            CFNotificationName("com.void.smarttube.tosplayer.takesnapshot" as CFString),
+            CFNotificationName("com.bdi.ourtube.tosplayer.takesnapshot" as CFString),
             nil, nil, true
         )
         let snap1Result = XCTWaiter().wait(for: [snapshotTaken1], timeout: 8)
@@ -382,10 +382,10 @@ final class TOSPlayerIOSUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 3.0)
         let t2Path = "/tmp/ourtube-logs/tosPlayerIOSSmoke_t2.png"
         let snapshotTaken2 = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.tosplayer.snapshot.taken")
+            notificationName: "com.bdi.ourtube.tosplayer.snapshot.taken")
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(),
-            CFNotificationName("com.void.smarttube.tosplayer.takesnapshot" as CFString),
+            CFNotificationName("com.bdi.ourtube.tosplayer.takesnapshot" as CFString),
             nil, nil, true
         )
         let snap2Result = XCTWaiter().wait(for: [snapshotTaken2], timeout: 8)
@@ -439,7 +439,7 @@ final class TOSPlayerIOSUITests: XCTestCase {
             throw XCTSkip("No non-short video card found in first 20 cards")
         }
 
-        let readyNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.ready")
+        let readyNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.ready")
         guard let stateLabel = openTOSPlayer(from: card) else {
             throw XCTSkip("tosPlayer.stateLabel did not appear — TOS player was not opened")
         }
@@ -503,7 +503,7 @@ final class TOSPlayerIOSUITests: XCTestCase {
         guard let card = firstNonShortCard(from: cards) else {
             throw XCTSkip("No non-short video card found in first 20 cards")
         }
-        let playingNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.playing")
+        let playingNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.playing")
         guard openTOSPlayer(from: card) != nil else {
             throw XCTSkip("tosPlayer.stateLabel did not appear — TOS player was not opened")
         }
@@ -559,7 +559,7 @@ final class TOSPlayerIOSUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [initiallyHidden], timeout: 10), .completed)
 
         let spuriousPause = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.tosplayer.state.2")
+            notificationName: "com.bdi.ourtube.tosplayer.state.2")
         spuriousPause.isInverted = true
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.4)).tap()
         let revealed = XCTNSPredicateExpectation(
@@ -597,9 +597,9 @@ final class TOSPlayerIOSUITests: XCTestCase {
         // becomes known within ~1 tick of "playing" firing (confirmed live:
         // ~280ms), so registering durationKnown only after waiting for
         // playingNote loses the race almost every time.
-        let playingNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.playing")
+        let playingNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.playing")
         let durationKnown = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.tosplayer.durationknown")
+            notificationName: "com.bdi.ourtube.tosplayer.durationknown")
         guard openTOSPlayer(from: card) != nil else {
             throw XCTSkip("tosPlayer.stateLabel did not appear — TOS player was not opened")
         }

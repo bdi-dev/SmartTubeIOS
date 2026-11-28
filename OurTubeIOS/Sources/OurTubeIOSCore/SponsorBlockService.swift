@@ -90,7 +90,7 @@ public actor SponsorBlockService {
 // are attributed consistently (matters for SponsorBlock's own reputation system,
 // even though the app never surfaces an identity for it).
 enum SponsorBlockUserID {
-    private static let defaultsKey = "com.smarttube.sponsorBlockUserID"
+    private static let defaultsKey = "com.ourtube.sponsorBlockUserID"
 
     static var current: String {
         if let existing = UserDefaults.standard.string(forKey: defaultsKey) {

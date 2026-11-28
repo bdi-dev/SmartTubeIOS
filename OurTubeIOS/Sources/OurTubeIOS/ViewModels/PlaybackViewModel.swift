@@ -69,7 +69,7 @@ public final class PlaybackViewModel {
             // time) instead of ~1.6 s (accessibility overhead).
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.void.smarttube.player.ready" as CFString),
+                CFNotificationName("com.bdi.ourtube.player.ready" as CFString),
                 nil, nil, true
             )
             checkWrongVideoOnFirstPlay()

@@ -17,7 +17,7 @@ public enum YtDlpMode: String, Codable, Sendable, CaseIterable {
 /// Everything needed to talk to the companion server: where it is, how to authenticate, and when
 /// to use it. The token is read from the Keychain, never from `AppSettings`.
 public struct YtDlpServerConfig: Sendable, Equatable {
-    public static let keychainService = "com.void.smarttube.ytdlp"
+    public static let keychainService = "com.bdi.ourtube.ytdlp"
     public static let keychainKey = "token"
 
     public var mode: YtDlpMode

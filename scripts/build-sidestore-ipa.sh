@@ -12,8 +12,8 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # SideStore updates an installed app in place (keeping its data) only when the bundle ID is the same
 # as before; a different ID installs as a NEW app, which on a free account hits the 3-app limit and
-# starts with no data. The ID is therefore fixed: always <prefix>.app, never the committed com.void.
-prefix="${SIDESTORE_BUNDLE_PREFIX:-com.bdi.smarttube}"
+# starts with no data. The ID is therefore fixed: always <prefix>.app (default: the committed com.bdi.ourtube.app).
+prefix="${SIDESTORE_BUNDLE_PREFIX:-com.bdi.ourtube}"
 expected_id="$prefix.app"
 
 # The helper scripts restore files with `git checkout`, which would discard uncommitted edits.

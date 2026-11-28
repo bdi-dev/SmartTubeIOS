@@ -113,7 +113,7 @@ Copy `OurTubeApp/Config/Secrets.xcconfig.example` to `OurTubeApp/Config/Secrets.
 
 ```
 DEVELOPMENT_TEAM = YOUR_TEAM_ID
-SMARTTUBE_TV_TEAM = YOUR_TEAM_ID
+OURTUBE_TV_TEAM = YOUR_TEAM_ID
 ```
 
 Add your own `GoogleService-Info.plist` to both `OurTubeApp/OurTubeApp/` (iOS) and `OurTubeApp/OurTubeTV/` (tvOS) (create a free Firebase project at [console.firebase.google.com](https://console.firebase.google.com) — only Analytics and Crashlytics are used).  

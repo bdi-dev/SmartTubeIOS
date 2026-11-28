@@ -4,7 +4,7 @@ import CoreFoundation
 import WebKit
 import os
 
-private let spikeLog = Logger(subsystem: "com.void.smarttube.app", category: "ShortsSpike")
+private let spikeLog = Logger(subsystem: "com.bdi.ourtube.app", category: "ShortsSpike")
 
 /// Standalone spike (Task 1 of `docs/superpowers/plans/2026-06-12-tos-player-shorts-implementation-plan.md`)
 /// — validates that swapping a cross-origin YouTube embed iframe's `src` via `eval()`
@@ -165,7 +165,7 @@ final class ShortsEmbedSrcSwapSpikeViewModel: NSObject {
             spikeLog.notice("[spike] ready #\(windowIndex) duration=\(duration, format: .fixed(precision: 1))s")
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.void.smarttube.shortsspike.ready" as CFString),
+                CFNotificationName("com.bdi.ourtube.shortsspike.ready" as CFString),
                 nil, nil, true
             )
             Task { [weak self] in
@@ -179,7 +179,7 @@ final class ShortsEmbedSrcSwapSpikeViewModel: NSObject {
                     spikeLog.notice("[spike] window #\(windowIndex) closed — ticks=\(self.ticksSinceLastReady)")
                     CFNotificationCenterPostNotification(
                         CFNotificationCenterGetDarwinNotifyCenter(),
-                        CFNotificationName("com.void.smarttube.shortsspike.windowclosed" as CFString),
+                        CFNotificationName("com.bdi.ourtube.shortsspike.windowclosed" as CFString),
                         nil, nil, true
                     )
                 }
@@ -194,7 +194,7 @@ final class ShortsEmbedSrcSwapSpikeViewModel: NSObject {
             spikeLog.notice("[spike] ❌ error code=\(code)")
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.void.smarttube.shortsspike.error" as CFString),
+                CFNotificationName("com.bdi.ourtube.shortsspike.error" as CFString),
                 nil, nil, true
             )
 

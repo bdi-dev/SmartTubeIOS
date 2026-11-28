@@ -158,7 +158,7 @@ final class MPVEngine: @unchecked Sendable {
             Self.runEventLoop(handle: boxedHandle, continuation: continuation)
             _ = retainedLayer
         }
-        thread.name = "com.void.smarttube.mpv.events"
+        thread.name = "com.bdi.ourtube.mpv.events"
         thread.qualityOfService = .userInitiated
         thread.start()
     }

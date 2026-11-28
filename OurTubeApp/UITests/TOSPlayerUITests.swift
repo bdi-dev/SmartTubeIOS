@@ -145,18 +145,18 @@ final class TOSPlayerUITests: XCTestCase {
         // be created BEFORE the click so they capture notifications that fire
         // before the player view is visible.
         let loadStartNote = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.tosplayer.loadstarted")
-        let navNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.navfinished")
-        let bridgeNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.bridge")
-        let readyNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.ready")
+            notificationName: "com.bdi.ourtube.tosplayer.loadstarted")
+        let navNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.navfinished")
+        let bridgeNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.bridge")
+        let readyNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.ready")
         let tickStartNote = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.tosplayer.tickstarted")
-        let playingNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.playing")
+            notificationName: "com.bdi.ourtube.tosplayer.tickstarted")
+        let playingNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.playing")
         // State-transition diagnostics (via tick handler): observe which states are hit
-        let stateBuffNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.state.3")
-        let stateCuedNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.state.5")
-        let statePauseNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.state.2")
-        let stateEndedNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.state.0")
+        let stateBuffNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.state.3")
+        let stateCuedNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.state.5")
+        let statePauseNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.state.2")
+        let stateEndedNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.state.0")
 
         // ── 3. Tap the card — the TOS player should open ──────────────────────
         if !card.isHittable {
@@ -378,8 +378,8 @@ final class TOSPlayerUITests: XCTestCase {
 
         // ── 2. Register Darwin expectations BEFORE clicking — notifications can ──
         //      fire during the open animation (see smoke test's comment for why).
-        let readyNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.ready")
-        let playingNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.playing")
+        let readyNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.ready")
+        let playingNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.playing")
 
         // ── 3. Open the player and confirm it actually starts playing ────────────
         if !card.isHittable {
@@ -413,7 +413,7 @@ final class TOSPlayerUITests: XCTestCase {
         //      from onDisappear, which can run as part of Esc's view-removal,
         //      racing a post-keypress registration.
         let pausedNote = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.tosplayer.pausedAllMedia")
+            notificationName: "com.bdi.ourtube.tosplayer.pausedAllMedia")
 
         // ── 5. Dismiss the player via Esc — the only dismissal path (see ──────────
         //      TOSPlayerView body's .onExitCommand doc comment).
@@ -441,7 +441,7 @@ final class TOSPlayerUITests: XCTestCase {
         let pausedResult = XCTWaiter().wait(for: [pausedNote], timeout: 10)
         XCTAssertEqual(
             pausedResult, .completed,
-            "com.void.smarttube.tosplayer.pausedAllMedia never fired after dismissal — "
+            "com.bdi.ourtube.tosplayer.pausedAllMedia never fired after dismissal — "
                 + "TOSPlayerView.onDisappear did not actually stop playback (audio is likely "
                 + "still audible — this is the reported bug). Check the device log for "
                 + "'[TOSPlayerView] onDisappear' / '[pause] requested' / '[pause] "
@@ -517,7 +517,7 @@ final class TOSPlayerUITests: XCTestCase {
         print("[TOS-speedpicker] clicking card: \(card.identifier)")
 
         // ── 2. Register Darwin expectations BEFORE clicking (see smoke test for why) ─
-        let readyNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.ready")
+        let readyNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.ready")
 
         // ── 3. Open the player ────────────────────────────────────────────────────
         if !card.isHittable {
@@ -613,7 +613,7 @@ final class TOSPlayerUITests: XCTestCase {
     // MARK: - SponsorBlock auto-skip test
 
     /// Exercises the TOS player's SponsorBlock auto-skip path end-to-end and verifies
-    /// (via the `com.void.smarttube.tosplayer.sponsorskip` Darwin notification — see
+    /// (via the `com.bdi.ourtube.tosplayer.sponsorskip` Darwin notification — see
     /// `TOSPlayerViewModel.checkSponsorSkip`) that a skip actually fires.
     ///
     /// Why this needs its own launch arguments, distinct from the smoke test's:
@@ -655,9 +655,9 @@ final class TOSPlayerUITests: XCTestCase {
 
         // ── 2. Register Darwin expectations BEFORE clicking (see smoke test above ─
         //      for why: notifications can fire during the open animation).
-        let readyNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.ready")
-        let playingNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.playing")
-        let skipNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.sponsorskip")
+        let readyNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.ready")
+        let playingNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.playing")
+        let skipNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.sponsorskip")
 
         // ── 3. Open the player ────────────────────────────────────────────────────
         if !card.isHittable {
@@ -693,7 +693,7 @@ final class TOSPlayerUITests: XCTestCase {
         let skipResult = XCTWaiter().wait(for: [skipNote], timeout: 25)
         XCTAssertEqual(
             skipResult, .completed,
-            "com.void.smarttube.tosplayer.sponsorskip never fired — TOS player did not "
+            "com.bdi.ourtube.tosplayer.sponsorskip never fired — TOS player did not "
                 + "auto-skip the injected sponsor segment [2–6]s. Check the device log for "
                 + "'[SponsorBlock] UI-TEST INJECT' (segment applied?) and 'skip TRIGGER' (guard "
                 + "conditions in checkSponsorSkip — sponsorBlockEnabled / activeSkipEnd / sponsorAction)."

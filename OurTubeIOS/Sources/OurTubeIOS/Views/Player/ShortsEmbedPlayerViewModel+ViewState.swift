@@ -3,7 +3,7 @@ import Foundation
 import os
 import OurTubeIOSCore
 
-private let shortsLog = Logger(subsystem: "com.void.smarttube.app", category: "ShortsPlayer")
+private let shortsLog = Logger(subsystem: "com.bdi.ourtube.app", category: "ShortsPlayer")
 
 // MARK: - View State
 //

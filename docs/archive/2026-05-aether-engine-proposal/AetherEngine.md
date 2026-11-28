@@ -756,7 +756,7 @@ X-Goog-AuthUser: 0
 
 **Infrastructure issue (separate from code):** Parallel testing (`-parallel-testing-enabled YES`) was broken across all 5 runs — `FBSOpenApplicationServiceErrorDomain RequestDenied` on the cloned simulator. iOS 26 beta known instability. Single-worker (`-parallel-testing-enabled NO`) was used with user's explicit approval.
 
-**Retry chain observed from live device log capture (`/tmp/smarttube_testlog.txt`, 12,690 lines):**
+**Retry chain observed from live device log capture (`/tmp/ourtube_testlog.txt`, 12,690 lines):**
 ```
 19:57:53.243  [cookies] Fetching YouTube web session cookies for SAPISIDHASH auth  ✓ (expired-token fix working)
 19:57:53.432  [cookies] OAuthLogin did not redirect (HTTP 403) — trying Multilogin fallback

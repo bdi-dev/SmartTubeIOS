@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Switch the app's bundle IDs / App Group to your own prefix so a free personal team can sign it
-# (the com.void.smarttube.* IDs are registered to another team). Working copy only; `off` restores
+# (for a team that cannot use the committed com.bdi.ourtube.* IDs). Working copy only; `off` restores
 # the committed files. Do not commit while it is on.
-#   scripts/personal-bundle-id.sh on <prefix>   e.g. on com.bdi.smarttube
+#   scripts/personal-bundle-id.sh on <prefix>   e.g. on com.bdi.ourtube
 #   scripts/personal-bundle-id.sh off
 #   scripts/personal-bundle-id.sh status
 set -euo pipefail
 cd "$(dirname "$0")/.."
-OLD="com.void.smarttube"
+OLD="com.bdi.ourtube"
 FILES=(
   OurTubeApp/OurTubeApp.xcodeproj/project.pbxproj
   OurTubeApp/OurTubeApp/OurTubeApp.entitlements
@@ -22,7 +22,7 @@ FILES=(
 )
 case "${1:-status}" in
   on)
-    NEW="${2:?usage: on <prefix>, e.g. com.bdi.smarttube}"
+    NEW="${2:?usage: on <prefix>, e.g. com.bdi.ourtube}"
     sed -i '' -E "/PRODUCT_BUNDLE_IDENTIFIER/ s/${OLD//./\\.}/${NEW}/" "${FILES[0]}"
     for f in "${FILES[@]:1:4}"; do sed -i '' "s/group\.${OLD//./\\.}/group.${NEW}/g" "$f"; done
     sed -i '' "s/${OLD//./\\.}\.app\.refresh/${NEW}.app.refresh/" OurTubeApp/OurTubeApp/Info.plist \

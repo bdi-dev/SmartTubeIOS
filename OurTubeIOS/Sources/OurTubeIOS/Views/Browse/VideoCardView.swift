@@ -145,7 +145,7 @@ public struct VideoCardView: View {
                     }
                     CFNotificationCenterPostNotification(
                         CFNotificationCenterGetDarwinNotifyCenter(),
-                        CFNotificationName("com.void.smarttube.player.prewarm.done.\(videoId)" as CFString),
+                        CFNotificationName("com.bdi.ourtube.player.prewarm.done.\(videoId)" as CFString),
                         nil, nil, true
                     )
                     do {

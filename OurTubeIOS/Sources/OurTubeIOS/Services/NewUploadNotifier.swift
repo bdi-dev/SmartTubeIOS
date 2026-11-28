@@ -86,7 +86,7 @@ struct SystemUploadNotificationPoster: UploadNotificationPosting {
 /// records a baseline), capped per check, and respects blocked channels.
 @MainActor
 public final class NewUploadNotifier {
-    public static let refreshTaskIdentifier = "com.void.smarttube.app.refresh"
+    public static let refreshTaskIdentifier = "com.bdi.ourtube.app.refresh"
     /// Minimum gap between checks, whether triggered by foregrounding or by background refresh.
     public static let minInterval: TimeInterval = 15 * 60
 

@@ -21,7 +21,7 @@ import XCTest
 /// Mirrors `VideoPlaybackBenchmarkUITests` (iOS) adapted for tvOS navigation:
 ///   - Remote D-pad (↓↓ select) to open first video from Home
 ///   - `player.nextBtn` tapped via XCTest accessibility for subsequent videos
-///   - Darwin notification `com.void.smarttube.player.ready` for sub-100ms timing
+///   - Darwin notification `com.bdi.ourtube.player.ready` for sub-100ms timing
 ///
 /// Run via:
 ///   xcodebuild test \
@@ -144,9 +144,9 @@ final class TVVideoPlaybackBenchmarkUITests: XCTestCase {
                     Thread.sleep(forTimeInterval: 0.3)
                 }
 
-                // Time: select card → com.void.smarttube.player.ready Darwin notification.
+                // Time: select card → com.bdi.ourtube.player.ready Darwin notification.
                 let readyExp = XCTDarwinNotificationExpectation(
-                    notificationName: "com.void.smarttube.player.ready"
+                    notificationName: "com.bdi.ourtube.player.ready"
                 )
                 let start = Date()
                 remote.press(.select)

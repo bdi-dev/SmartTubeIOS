@@ -90,7 +90,7 @@ final class TVWKHLSReplayRegressionUITests: XCTestCase {
         // we don't rely on the specific card being pre-warmed since cycles
         // navigate to whatever card is first in the feed.
         let preWarmExpectation = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.player.prewarm.done.\(videoId)"
+            notificationName: "com.bdi.ourtube.player.prewarm.done.\(videoId)"
         )
         let _ = XCTWaiter().wait(for: [preWarmExpectation], timeout: 8)
         // Brief additional settle time so feed layout is stable.
@@ -104,7 +104,7 @@ final class TVWKHLSReplayRegressionUITests: XCTestCase {
             // always select whatever card is first in the feed (↓ tab→chip, ↓ chip→cards).
             // The regression under test is CDN session staleness, not video identity.
             let readyExpectation = XCTDarwinNotificationExpectation(
-                notificationName: "com.void.smarttube.player.ready"
+                notificationName: "com.bdi.ourtube.player.ready"
             )
 
             let titleLabel = app.staticTexts["player.titleLabel"].firstMatch

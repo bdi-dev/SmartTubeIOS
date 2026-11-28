@@ -102,5 +102,5 @@ All four set `browseViewModel.deepLinkedVideo`, which `AppEntry`/`BrowseView` ob
 
 Personal-build offline library (ADR-0012). `VideoDownloadService` (OurTubeIOS) queues downloads
 and delegates network work to a `DownloadFetching` seam; `DownloadStore` (OurTubeIOSCore) owns
-the manifest, per-video status and the files in `Documents/SmartTubeDownloads`. `DownloadsView`
+the manifest, per-video status and the files in `Documents/OurTubeDownloads`. `DownloadsView`
 lists them and plays completed files through the AVPlayer pipeline (`PlayerRouter.openLocal`).

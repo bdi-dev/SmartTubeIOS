@@ -37,7 +37,7 @@ public final class SystemNetworkConditions: NetworkConditions, @unchecked Sendab
             lock.withLock { $0 = ok }
         }
         // NWPathMonitor has no queue-free start in our deployment target; this is the one DispatchQueue.
-        monitor.start(queue: DispatchQueue(label: "com.void.smarttube.network-conditions"))
+        monitor.start(queue: DispatchQueue(label: "com.bdi.ourtube.network-conditions"))
         lock.withLock { $0 = monitor.currentPath.status == .satisfied && !monitor.currentPath.isExpensive }
     }
 

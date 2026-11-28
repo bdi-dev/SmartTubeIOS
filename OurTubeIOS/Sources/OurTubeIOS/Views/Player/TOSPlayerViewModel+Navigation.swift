@@ -3,7 +3,7 @@ import Foundation
 import os
 import OurTubeIOSCore
 
-private let tosLog = Logger(subsystem: "com.void.smarttube.app", category: "TOSPlayer")
+private let tosLog = Logger(subsystem: "com.bdi.ourtube.app", category: "TOSPlayer")
 
 // MARK: - Navigation (swipe left/right)
 //

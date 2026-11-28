@@ -4,10 +4,10 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 root      := justfile_directory()
 workspace := root + "/OurTube.xcworkspace"
 package   := root + "/OurTubeIOS"
-derived   := env_var_or_default("SMARTTUBE_DERIVED_DATA", env_var("HOME") + "/DevTemp/ourtube/derived-data/xcode")
+derived   := env_var_or_default("OURTUBE_DERIVED_DATA", env_var("HOME") + "/DevTemp/ourtube/derived-data/xcode")
 # Single source of truth for the target simulator. Override: `just sim="iPhone 17" test-ui`.
-sim       := env_var_or_default("SMARTTUBE_SIM", "iPhone 17")
-tv_sim    := env_var_or_default("SMARTTUBE_TV_SIM", "Apple TV")
+sim       := env_var_or_default("OURTUBE_SIM", "iPhone 17")
+tv_sim    := env_var_or_default("OURTUBE_TV_SIM", "Apple TV")
 workers   := "3"   # 16 GB Mac Mini ceiling; 5 stalls clone boot (docs/running-tests.md)
 
 default:

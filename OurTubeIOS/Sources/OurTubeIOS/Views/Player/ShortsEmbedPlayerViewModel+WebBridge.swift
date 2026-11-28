@@ -5,7 +5,7 @@ import WebKit
 import os
 import OurTubeIOSCore
 
-private let shortsLog = Logger(subsystem: "com.void.smarttube.app", category: "ShortsPlayer")
+private let shortsLog = Logger(subsystem: "com.bdi.ourtube.app", category: "ShortsPlayer")
 
 // MARK: - JS Message Handling
 //
@@ -41,7 +41,7 @@ extension ShortsEmbedPlayerViewModel {
             )
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.void.smarttube.shortsplayer.bridge" as CFString),
+                CFNotificationName("com.bdi.ourtube.shortsplayer.bridge" as CFString),
                 nil, nil, true
             )
 
@@ -100,7 +100,7 @@ extension ShortsEmbedPlayerViewModel {
             }
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.void.smarttube.shortsplayer.ready" as CFString),
+                CFNotificationName("com.bdi.ourtube.shortsplayer.ready" as CFString),
                 nil, nil, true
             )
             // Kick off SponsorBlock segment loading for this Short — parity with
@@ -135,7 +135,7 @@ extension ShortsEmbedPlayerViewModel {
                 )
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.void.smarttube.shortsplayer.paused" as CFString),
+                    CFNotificationName("com.bdi.ourtube.shortsplayer.paused" as CFString),
                     nil, nil, true
                 )
             } else {
@@ -146,7 +146,7 @@ extension ShortsEmbedPlayerViewModel {
             if playerState == .playing {
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.void.smarttube.shortsplayer.playing" as CFString),
+                    CFNotificationName("com.bdi.ourtube.shortsplayer.playing" as CFString),
                     nil, nil, true
                 )
             }
@@ -194,7 +194,7 @@ extension ShortsEmbedPlayerViewModel {
                 )
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.void.smarttube.shortsplayer.tickstarted" as CFString),
+                    CFNotificationName("com.bdi.ourtube.shortsplayer.tickstarted" as CFString),
                     nil, nil, true
                 )
             }
@@ -206,7 +206,7 @@ extension ShortsEmbedPlayerViewModel {
                 )
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.void.smarttube.shortsplayer.playing" as CFString),
+                    CFNotificationName("com.bdi.ourtube.shortsplayer.playing" as CFString),
                     nil, nil, true
                 )
             }
@@ -216,7 +216,7 @@ extension ShortsEmbedPlayerViewModel {
                 )
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.void.smarttube.shortsplayer.state.\(s)" as CFString),
+                    CFNotificationName("com.bdi.ourtube.shortsplayer.state.\(s)" as CFString),
                     nil, nil, true
                 )
             }
@@ -256,7 +256,7 @@ extension ShortsEmbedPlayerViewModel {
             )
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.void.smarttube.shortsplayer.error.\(code)" as CFString),
+                CFNotificationName("com.bdi.ourtube.shortsplayer.error.\(code)" as CFString),
                 nil, nil, true
             )
 

@@ -123,7 +123,7 @@ final class WKHLSReplayRegressionUITests: XCTestCase {
         // without a notification (extreme cold start or network stall), the test proceeds
         // anyway — the 6 s stop() sleep below ensures the URL is cached before cycle 2+ taps.
         let preWarmExpectation = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.player.prewarm.done.\(videoId)"
+            notificationName: "com.bdi.ourtube.player.prewarm.done.\(videoId)"
         )
         let _ = XCTWaiter().wait(for: [preWarmExpectation], timeout: 90)
 
@@ -148,7 +148,7 @@ final class WKHLSReplayRegressionUITests: XCTestCase {
 
             // 2. Tap the card and measure card.tap() → readyToPlay via Darwin notification.
             //
-            // fix13: XCTDarwinNotificationExpectation receives the "com.void.smarttube.player.ready"
+            // fix13: XCTDarwinNotificationExpectation receives the "com.bdi.ourtube.player.ready"
             // notification within ~1 ms when PlaybackViewModel.isPlaying transitions false→true
             // (readyToPlay fired). This bypasses XCTest's ~1.2 s UIKit modal accessibility-settle
             // delay that made waitForExistence report 1.5–1.6 s instead of the true ~0.84 s hot.
@@ -157,7 +157,7 @@ final class WKHLSReplayRegressionUITests: XCTestCase {
             // the timeout value and the test continues (the functional titleLabel check below still
             // runs to catch 403/stale-session regressions).
             let readyExpectation = XCTDarwinNotificationExpectation(
-                notificationName: "com.void.smarttube.player.ready"
+                notificationName: "com.bdi.ourtube.player.ready"
             )
 
             let titleLabel = app.staticTexts["player.titleLabel"].firstMatch

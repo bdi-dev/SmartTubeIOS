@@ -7,7 +7,7 @@ public enum DownloadTuning {
 
     /// Identifier of the single background `URLSession` that carries every CDN transfer.
     /// It must be identical across launches so the system can hand finished work back to us.
-    public static let backgroundSessionIdentifier = "com.void.smarttube.app.downloads"
+    public static let backgroundSessionIdentifier = "com.bdi.ourtube.app.downloads"
 
     /// Free space below which the Downloads screen shows a low-storage warning. The warning is
     /// informational only: the app never deletes downloads on its own.

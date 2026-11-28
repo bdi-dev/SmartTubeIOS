@@ -534,7 +534,7 @@ extension AppSettings {
 
 extension AppSettings {
     /// The `UserDefaults` key the settings JSON is stored under.
-    public static let persistenceKey = "smarttube_app_settings"
+    public static let persistenceKey = "ourtube_app_settings"
 
     /// The settings as last saved by the app (defaults if none or unreadable). Lets code that runs
     /// outside the SwiftUI environment, such as the download fetcher, see current values.

@@ -5,7 +5,7 @@ import OurTubeIOSCore
 import UniformTypeIdentifiers
 import os
 
-private let spotlightLog = Logger(subsystem: "com.void.smarttube.app", category: "Spotlight")
+private let spotlightLog = Logger(subsystem: "com.bdi.ourtube.app", category: "Spotlight")
 
 // MARK: - SpotlightIndexer
 //
@@ -20,8 +20,8 @@ private let spotlightLog = Logger(subsystem: "com.void.smarttube.app", category:
 public final class SpotlightIndexer {
     public static let shared = SpotlightIndexer()
 
-    static let historyDomain = "com.void.smarttube.history"
-    static let channelsDomain = "com.void.smarttube.channels"
+    static let historyDomain = "com.bdi.ourtube.history"
+    static let channelsDomain = "com.bdi.ourtube.channels"
     static let maxHistoryItems = 50
     static let maxChannelItems = 300
 

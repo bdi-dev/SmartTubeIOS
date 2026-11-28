@@ -5,7 +5,7 @@ import OurTubeIOS
 import OurTubeIOSCore
 import UserNotifications
 
-private let appDelegateLog = Logger(subsystem: "com.void.smarttube.app", category: "AppDelegate")
+private let appDelegateLog = Logger(subsystem: "com.bdi.ourtube.app", category: "AppDelegate")
 
 /// Provides the per-screen orientation mask that UIKit queries on every
 /// orientation-change event. Returns `.allButUpsideDown` so that

@@ -11,16 +11,16 @@ private let syncLog = Logger(subsystem: appSubsystem, category: "iCloudSync")
 // so the app layer can reload the affected store.
 //
 // Task #98: opt-in sync toggle. syncEnabled is set by the app layer (SettingsStore)
-// and defaults to false. All iCloud KV keys are prefixed with "smarttube_" to
+// and defaults to false. All iCloud KV keys are prefixed with "ourtube_" to
 // avoid collisions with other apps sharing the same container.
 
 // MARK: - SyncableStore keys
 
 public enum SyncableStore: String, Sendable {
-    case subscriptions = "smarttube_subscriptions"
-    case rssFeeds = "smarttube_rss_feeds"
-    case videoState = "smarttube_video_state"
-    case currentQueue = "smarttube_current_queue"
+    case subscriptions = "ourtube_subscriptions"
+    case rssFeeds = "ourtube_rss_feeds"
+    case videoState = "ourtube_video_state"
+    case currentQueue = "ourtube_current_queue"
 }
 
 // MARK: - iCloudSyncManager

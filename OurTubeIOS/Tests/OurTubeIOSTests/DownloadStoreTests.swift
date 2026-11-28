@@ -61,7 +61,7 @@ struct DownloadStoreLifecycleTests {
     func oldManifestDecode() throws {
         let json = """
             [{"videoId":"abc","title":"T","channelTitle":"C","duration":42,
-              "fileURL":"file:///old/container/SmartTubeDownloads/abc.mp4",
+              "fileURL":"file:///old/container/OurTubeDownloads/abc.mp4",
               "downloadedAt":0}]
             """
         let decoded = try JSONDecoder().decode([DownloadedVideo].self, from: Data(json.utf8))

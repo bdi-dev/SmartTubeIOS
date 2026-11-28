@@ -391,7 +391,7 @@ File: `OurTubeApp/Sources/AppEntry.swift` (9 introduced, 61 total on HEAD, 89 on
    is not compiled by the package, so compile it: from the repo root run
    `xcodebuild build -workspace OurTube.xcworkspace -scheme OurTube -destination "platform=iOS
    Simulator,name=iPhone 17" CODE_SIGNING_ALLOWED=NO -quiet` (disk guard first; one build at a
-   time; `SMARTTUBE_DERIVED_DATA` default is under `~/DevTemp`). It must end without `error:`.
+   time; `OURTUBE_DERIVED_DATA` default is under `~/DevTemp`). It must end without `error:`.
 5. Commit: `style(app): swift-format AppEntry`.
 
 ---

@@ -41,7 +41,7 @@ public final class ConnectivityMonitor {
             }
         }
         // NWPathMonitor.start(queue:) is the API's only entry point in our deployment target.
-        monitor.start(queue: DispatchQueue(label: "com.void.smarttube.connectivity"))
+        monitor.start(queue: DispatchQueue(label: "com.bdi.ourtube.connectivity"))
     }
 
     deinit { monitor?.cancel() }

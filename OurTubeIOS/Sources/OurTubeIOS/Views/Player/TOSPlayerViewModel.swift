@@ -9,7 +9,7 @@ import os
 import UIKit
 #endif
 
-private let tosLog = Logger(subsystem: "com.void.smarttube.app", category: "TOSPlayer")
+private let tosLog = Logger(subsystem: "com.bdi.ourtube.app", category: "TOSPlayer")
 
 // MARK: - YTPlayerState
 
@@ -561,7 +561,7 @@ final class TOSPlayerViewModel: NSObject {
             // .loadstarted/.navfinished/.ready/.sponsorskip notifications above.
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.void.smarttube.tosplayer.pausedAllMedia" as CFString),
+                CFNotificationName("com.bdi.ourtube.tosplayer.pausedAllMedia" as CFString),
                 nil, nil, true
             )
         }
@@ -654,9 +654,9 @@ final class TOSPlayerViewModel: NSObject {
     /// HLS proxy). Nobody syncs the other way, so the TOS IFrame — which uses
     /// `WKWebsiteDataStore.default()` — has been silently running without cookies
     /// since the TOS port landed (e4e7086). Confirmed on the test simulator:
-    /// `Library/Cookies/com.void.smarttube.app.binarycookies` has 9 youtube.com
+    /// `Library/Cookies/com.bdi.ourtube.app.binarycookies` has 9 youtube.com
     /// cookies including `__Secure-YT_TVFAS` (12 chars) and `__Secure-YT_DERP`
-    /// (16 chars), but `Library/WebKit/com.void.smarttube.app/WebsiteData/`
+    /// (16 chars), but `Library/WebKit/com.bdi.ourtube.app/WebsiteData/`
     /// has only the `origin` index files, zero cookie files.
     ///
     /// Implementation notes:
@@ -734,7 +734,7 @@ final class TOSPlayerViewModel: NSObject {
         tosLog.notice("[loadEmbed] loading \(embedURL)")
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(),
-            CFNotificationName("com.void.smarttube.tosplayer.loadstarted" as CFString),
+            CFNotificationName("com.bdi.ourtube.tosplayer.loadstarted" as CFString),
             nil, nil, true
         )
         // Wrap the embed URL in a minimal HTML page so YouTube's JS sees
@@ -1084,7 +1084,7 @@ private final class TOSNavigationDelegate: NSObject, WKNavigationDelegate, WKUID
         // fires as soon as the main document is ready — reliable for the test gate.
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(),
-            CFNotificationName("com.void.smarttube.tosplayer.navfinished" as CFString),
+            CFNotificationName("com.bdi.ourtube.tosplayer.navfinished" as CFString),
             nil, nil, true
         )
         tosLog.notice("[nav] navigation committed (navfinished posted)")

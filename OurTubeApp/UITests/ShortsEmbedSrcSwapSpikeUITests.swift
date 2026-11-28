@@ -81,8 +81,8 @@ final class ShortsEmbedSrcSwapSpikeUITests: XCTestCase {
         // existence checks below take to complete. CFNotificationCenter does not
         // queue notifications for late observers, so registering these after the
         // existence checks risks missing them entirely.
-        let ready0 = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.shortsspike.ready")
-        let window0 = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.shortsspike.windowclosed")
+        let ready0 = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.shortsspike.ready")
+        let window0 = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.shortsspike.windowclosed")
 
         app.launchArguments = [
             "--uitesting",
@@ -110,9 +110,9 @@ final class ShortsEmbedSrcSwapSpikeUITests: XCTestCase {
 
         // ── Swaps 1-3: tap Swap, wait for ready + window each time ───────────
         for i in 1...3 {
-            let ready = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.shortsspike.ready")
+            let ready = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.shortsspike.ready")
             let window = XCTDarwinNotificationExpectation(
-                notificationName: "com.void.smarttube.shortsspike.windowclosed")
+                notificationName: "com.bdi.ourtube.shortsspike.windowclosed")
             swapButton.tap()
             XCTAssertEqual(
                 XCTWaiter().wait(for: [ready], timeout: 15), .completed, "ready notification never fired for video \(i)"

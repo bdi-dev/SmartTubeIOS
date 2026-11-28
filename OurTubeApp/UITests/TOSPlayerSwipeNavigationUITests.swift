@@ -48,7 +48,7 @@ import XCTest
 //
 // `tosPlayer.stateLabel` only reports playerState (playing/paused/...), not the
 // video identity, so a swipe is detected via the Darwin notification
-// "com.void.smarttube.tosplayer.ready" firing again for the newly-loaded video —
+// "com.bdi.ourtube.tosplayer.ready" firing again for the newly-loaded video —
 // "ready" only fires once per TOSPlayerViewModel after its embed reports
 // duration > 0 (see TOSPlayerViewModel+WebBridge.swift), so a second "ready"
 // firing after a swipe is strong evidence a new vm (and thus a new video) loaded.
@@ -148,8 +148,8 @@ final class TOSPlayerSwipeNavigationUITests: XCTestCase {
             throw XCTSkip("No non-short video card found in first 20 cards")
         }
 
-        let firstReady = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.ready")
-        let firstPlaying = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.playing")
+        let firstReady = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.ready")
+        let firstPlaying = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.playing")
 
         guard let stateLabel = openTOSPlayer(from: card) else {
             throw XCTSkip("tosPlayer.stateLabel did not appear — TOS player was not opened")
@@ -170,7 +170,7 @@ final class TOSPlayerSwipeNavigationUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 3.0)
 
         // Register the SECOND "ready" expectation BEFORE swiping.
-        let secondReady = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.ready")
+        let secondReady = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.ready")
 
         swipeLeft()
         print("[TOS-swipe] swiped left")
@@ -184,7 +184,7 @@ final class TOSPlayerSwipeNavigationUITests: XCTestCase {
         print("[TOS-swipe] ✓ second video ready — swipe left advanced to next video")
 
         // The new embed should reach playing/buffering, same as the smoke test.
-        let secondPlaying = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.playing")
+        let secondPlaying = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.playing")
         let secondPlayingResult = XCTWaiter().wait(for: [secondPlaying], timeout: 15)
         let isPlaying: Bool
         if secondPlayingResult == .completed {
@@ -210,7 +210,7 @@ final class TOSPlayerSwipeNavigationUITests: XCTestCase {
             throw XCTSkip("No non-short video card found in first 20 cards")
         }
 
-        let readyNote = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.ready")
+        let readyNote = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.ready")
         guard let stateLabel = openTOSPlayer(from: card) else {
             throw XCTSkip("tosPlayer.stateLabel did not appear — TOS player was not opened")
         }
@@ -238,7 +238,7 @@ final class TOSPlayerSwipeNavigationUITests: XCTestCase {
             throw XCTSkip("No non-short video card found in first 20 cards")
         }
 
-        let firstReady = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.ready")
+        let firstReady = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.ready")
         guard openTOSPlayer(from: card) != nil else {
             throw XCTSkip("tosPlayer.stateLabel did not appear — TOS player was not opened")
         }
@@ -250,7 +250,7 @@ final class TOSPlayerSwipeNavigationUITests: XCTestCase {
         // Let fetchRelatedVideos() populate vm.relatedVideos.
         Thread.sleep(forTimeInterval: 3.0)
 
-        let secondReady = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.ready")
+        let secondReady = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.ready")
         swipeLeft()
         guard XCTWaiter().wait(for: [secondReady], timeout: 20) == .completed else {
             throw XCTSkip(
@@ -262,7 +262,7 @@ final class TOSPlayerSwipeNavigationUITests: XCTestCase {
         // Give the second embed a moment to settle before swiping back.
         Thread.sleep(forTimeInterval: 2.0)
 
-        let thirdReady = XCTDarwinNotificationExpectation(notificationName: "com.void.smarttube.tosplayer.ready")
+        let thirdReady = XCTDarwinNotificationExpectation(notificationName: "com.bdi.ourtube.tosplayer.ready")
         swipeRight()
         guard XCTWaiter().wait(for: [thirdReady], timeout: 20) == .completed else {
             throw XCTSkip(

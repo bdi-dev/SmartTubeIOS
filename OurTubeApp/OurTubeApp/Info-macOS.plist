@@ -24,7 +24,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.void.smarttube.oauth</string>
+			<string>com.bdi.ourtube.oauth</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>ourtube</string>

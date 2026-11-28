@@ -106,7 +106,7 @@ final class ShortsEmbedPauseControlsUITests: XCTestCase {
         // Register expectations BEFORE opening the player so we don't miss
         // notifications that fire during the cover-present animation.
         let playing = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.shortsplayer.playing")
+            notificationName: "com.bdi.ourtube.shortsplayer.playing")
 
         try openFirstShort()
 
@@ -124,7 +124,7 @@ final class ShortsEmbedPauseControlsUITests: XCTestCase {
         // 3. Tap center of screen — window-level UITapGestureRecognizer fires
         //    togglePlayPause() because vm.playerState == .playing (guard passes).
         let paused = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.shortsplayer.paused")
+            notificationName: "com.bdi.ourtube.shortsplayer.paused")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).tap()
         XCTAssertEqual(
             XCTWaiter().wait(for: [paused], timeout: 8), .completed,
@@ -157,7 +157,7 @@ final class ShortsEmbedPauseControlsUITests: XCTestCase {
     //             and the controls bar centre is at approximately dy 0.89–0.90.
     func testNativeControlsInteractableWhenPaused() throws {
         let playing1 = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.shortsplayer.playing")
+            notificationName: "com.bdi.ourtube.shortsplayer.playing")
         try openFirstShort()
         guard XCTWaiter().wait(for: [playing1], timeout: 30) == .completed else {
             throw XCTSkip("playing notification never fired — embed failed to load")
@@ -170,7 +170,7 @@ final class ShortsEmbedPauseControlsUITests: XCTestCase {
 
         // Tap center to pause — guard allows this because vm.playerState == .playing.
         let paused = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.shortsplayer.paused")
+            notificationName: "com.bdi.ourtube.shortsplayer.paused")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).tap()
         guard XCTWaiter().wait(for: [paused], timeout: 8) == .completed else {
             throw XCTSkip("paused notification never fired — could not reach paused state")
@@ -184,7 +184,7 @@ final class ShortsEmbedPauseControlsUITests: XCTestCase {
         // consumed by the SwiftUI UIHostingView and YouTube never sees it → no
         // stateChange=1 → playing2 times out → test fails.
         let playing2 = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.shortsplayer.playing")
+            notificationName: "com.bdi.ourtube.shortsplayer.playing")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.14, dy: 0.90)).tap()
         guard XCTWaiter().wait(for: [playing2], timeout: 5) == .completed else {
             throw XCTSkip(
@@ -203,7 +203,7 @@ final class ShortsEmbedPauseControlsUITests: XCTestCase {
     // a SECOND, unintended "paused" notification within 1.5s of the resume tap.
     func testCenterTapResumeDoesNotSelfPauseDiagnostic() throws {
         let playing1 = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.shortsplayer.playing")
+            notificationName: "com.bdi.ourtube.shortsplayer.playing")
         try openFirstShort()
         guard XCTWaiter().wait(for: [playing1], timeout: 30) == .completed else {
             throw XCTSkip("playing notification never fired — embed failed to load")
@@ -211,7 +211,7 @@ final class ShortsEmbedPauseControlsUITests: XCTestCase {
         XCTAssertTrue(backButton.waitForExistence(timeout: 4))
 
         let paused = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.shortsplayer.paused")
+            notificationName: "com.bdi.ourtube.shortsplayer.paused")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         guard XCTWaiter().wait(for: [paused], timeout: 8) == .completed else {
             throw XCTSkip("paused notification never fired")
@@ -220,7 +220,7 @@ final class ShortsEmbedPauseControlsUITests: XCTestCase {
 
         // Resume via center tap (togglePlayPause() path).
         let resumed = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.shortsplayer.playing")
+            notificationName: "com.bdi.ourtube.shortsplayer.playing")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertEqual(
             XCTWaiter().wait(for: [resumed], timeout: 5), .completed,
@@ -228,7 +228,7 @@ final class ShortsEmbedPauseControlsUITests: XCTestCase {
 
         // Now watch closely: does a spurious "paused" notification fire within 1.5s?
         let spuriousPause = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.shortsplayer.paused")
+            notificationName: "com.bdi.ourtube.shortsplayer.paused")
         let result = XCTWaiter().wait(for: [spuriousPause], timeout: 1.5)
         XCTAssertNotEqual(
             result, .completed,
@@ -240,7 +240,7 @@ final class ShortsEmbedPauseControlsUITests: XCTestCase {
     // playback to ensure the debounce/sequencing fix holds near video start too.
     func testCenterTapResumeAtVideoStartDoesNotSelfPauseDiagnostic() throws {
         let playing1 = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.shortsplayer.playing")
+            notificationName: "com.bdi.ourtube.shortsplayer.playing")
         try openFirstShort()
         guard XCTWaiter().wait(for: [playing1], timeout: 30) == .completed else {
             throw XCTSkip("playing notification never fired — embed failed to load")
@@ -250,7 +250,7 @@ final class ShortsEmbedPauseControlsUITests: XCTestCase {
         // Pause as fast as possible after playing starts — minimal sleep so t stays
         // near 0 when the pause lands.
         let paused = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.shortsplayer.paused")
+            notificationName: "com.bdi.ourtube.shortsplayer.paused")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         guard XCTWaiter().wait(for: [paused], timeout: 8) == .completed else {
             throw XCTSkip("paused notification never fired")
@@ -258,14 +258,14 @@ final class ShortsEmbedPauseControlsUITests: XCTestCase {
 
         // Resume immediately (no extra sleep) so t is still ~0 on the resume tap.
         let resumed = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.shortsplayer.playing")
+            notificationName: "com.bdi.ourtube.shortsplayer.playing")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertEqual(
             XCTWaiter().wait(for: [resumed], timeout: 5), .completed,
             "playing notification never fired after near-t0 center-tap resume")
 
         let spuriousPause = XCTDarwinNotificationExpectation(
-            notificationName: "com.void.smarttube.shortsplayer.paused")
+            notificationName: "com.bdi.ourtube.shortsplayer.paused")
         let result = XCTWaiter().wait(for: [spuriousPause], timeout: 1.5)
         XCTAssertNotEqual(
             result, .completed,

@@ -64,7 +64,7 @@ public actor TokenManager {
     // MARK: - Init
 
     public init(
-        keychainService: String = "com.smarttube.auth",
+        keychainService: String = "com.ourtube.auth",
         store: any KeychainStore = SystemKeychainStore()
     ) {
         service = keychainService

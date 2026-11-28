@@ -26,7 +26,7 @@ public final class LocalWatchHistoryStore {
     public static let shared = LocalWatchHistoryStore()
 
     public static let maxEntries = 300
-    private static let defaultsKey = "com.smarttube.localWatchHistory"
+    private static let defaultsKey = "com.ourtube.localWatchHistory"
 
     /// Most recent first, unique by video id.
     public private(set) var entries: [LocalWatchHistoryEntry] = []

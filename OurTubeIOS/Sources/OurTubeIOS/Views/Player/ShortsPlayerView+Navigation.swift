@@ -6,7 +6,7 @@ import os
 import UIKit
 #endif
 
-private let shortsLog = Logger(subsystem: "com.void.smarttube.app", category: "ShortsPlayer")
+private let shortsLog = Logger(subsystem: "com.bdi.ourtube.app", category: "ShortsPlayer")
 
 extension ShortsPlayerView {
 

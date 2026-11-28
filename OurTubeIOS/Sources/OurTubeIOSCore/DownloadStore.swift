@@ -7,7 +7,7 @@ private let downloadStoreLog = Logger(subsystem: appSubsystem, category: "Downlo
 // MARK: - DownloadedVideo
 
 /// A record representing a video that has been (or is being) downloaded to the device's local storage.
-/// Persisted in `Documents/SmartTubeDownloads/manifest.json`.
+/// Persisted in `Documents/OurTubeDownloads/manifest.json`.
 ///
 /// The file is referenced by `fileName` relative to the store's downloads directory, never by an
 /// absolute URL: the app container path changes across reinstalls/updates.
@@ -131,7 +131,7 @@ public struct DownloadedVideo: Codable, Sendable, Identifiable {
 
 /// Persistent in-app registry of downloaded videos.
 ///
-/// Downloaded MP4s are stored under `Documents/SmartTubeDownloads/<videoId>.mp4`.
+/// Downloaded MP4s are stored under `Documents/OurTubeDownloads/<videoId>.mp4`.
 /// A JSON manifest (`manifest.json` in the same directory) records metadata for
 /// each download so the `DownloadsView` can display title, thumbnail, and duration
 /// without opening each MP4.
@@ -153,11 +153,11 @@ public final class DownloadStore {
         downloadsDirectory.appendingPathComponent("manifest.json")
     }
 
-    /// `Documents/SmartTubeDownloads`. Nonisolated so the background `URLSession` delegate can
+    /// `Documents/OurTubeDownloads`. Nonisolated so the background `URLSession` delegate can
     /// compute the staging directory without hopping to the main actor.
     nonisolated public static var defaultDirectory: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("SmartTubeDownloads")
+            .appendingPathComponent("OurTubeDownloads")
     }
 
     private convenience init() {

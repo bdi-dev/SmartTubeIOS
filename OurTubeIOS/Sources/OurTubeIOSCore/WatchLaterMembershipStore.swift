@@ -20,7 +20,7 @@ import Observation
 public final class WatchLaterMembershipStore {
     public static let shared = WatchLaterMembershipStore()
 
-    private static let defaultsKey = "com.smarttube.watchLaterMembership"
+    private static let defaultsKey = "com.ourtube.watchLaterMembership"
 
     public private(set) var videoIds: Set<String> = []
 

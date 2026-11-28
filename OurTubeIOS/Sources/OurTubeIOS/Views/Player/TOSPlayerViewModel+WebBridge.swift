@@ -5,7 +5,7 @@ import WebKit
 import os
 import OurTubeIOSCore
 
-private let tosLog = Logger(subsystem: "com.void.smarttube.app", category: "TOSPlayer")
+private let tosLog = Logger(subsystem: "com.bdi.ourtube.app", category: "TOSPlayer")
 
 // MARK: - JS Message Handling
 //
@@ -41,7 +41,7 @@ extension TOSPlayerViewModel {
             tosLog.notice("[ytCallback] JS<->Swift bridge ping received")
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.void.smarttube.tosplayer.bridge" as CFString),
+                CFNotificationName("com.bdi.ourtube.tosplayer.bridge" as CFString),
                 nil, nil, true
             )
 
@@ -74,7 +74,7 @@ extension TOSPlayerViewModel {
             tosLog.notice("[ytCallback] ready — duration=\(self.duration, format: .fixed(precision: 1))s")
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.void.smarttube.tosplayer.ready" as CFString),
+                CFNotificationName("com.bdi.ourtube.tosplayer.ready" as CFString),
                 nil, nil, true
             )
             // play() is intentionally NOT called here. "ready" fires only after
@@ -113,7 +113,7 @@ extension TOSPlayerViewModel {
             if playerState == .playing {
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.void.smarttube.tosplayer.playing" as CFString),
+                    CFNotificationName("com.bdi.ourtube.tosplayer.playing" as CFString),
                     nil, nil, true
                 )
             } else if playerState == .ended {
@@ -147,7 +147,7 @@ extension TOSPlayerViewModel {
             tosLog.notice("[ytCallback] 📴 page hidden (app backgrounded)")
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.void.smarttube.tosplayer.pagehidden" as CFString),
+                CFNotificationName("com.bdi.ourtube.tosplayer.pagehidden" as CFString),
                 nil, nil, true
             )
 
@@ -156,7 +156,7 @@ extension TOSPlayerViewModel {
             tosLog.notice("[ytCallback] 📲 page visible (wasHidden=\(wasHidden, privacy: .public))")
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.void.smarttube.tosplayer.pagevisible" as CFString),
+                CFNotificationName("com.bdi.ourtube.tosplayer.pagevisible" as CFString),
                 nil, nil, true
             )
 
@@ -202,7 +202,7 @@ extension TOSPlayerViewModel {
                 tosLog.notice("[ytCallback] first tick — state=\(s) t=\(t, format: .fixed(precision: 2))s")
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.void.smarttube.tosplayer.tickstarted" as CFString),
+                    CFNotificationName("com.bdi.ourtube.tosplayer.tickstarted" as CFString),
                     nil, nil, true
                 )
             }
@@ -212,7 +212,7 @@ extension TOSPlayerViewModel {
                 tosLog.notice("[ytCallback] tick detected active playback (state=\(s)) — firing playing notification")
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.void.smarttube.tosplayer.playing" as CFString),
+                    CFNotificationName("com.bdi.ourtube.tosplayer.playing" as CFString),
                     nil, nil, true
                 )
             }
@@ -222,7 +222,7 @@ extension TOSPlayerViewModel {
                 )
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.void.smarttube.tosplayer.state.\(s)" as CFString),
+                    CFNotificationName("com.bdi.ourtube.tosplayer.state.\(s)" as CFString),
                     nil, nil, true
                 )
             }
@@ -245,7 +245,7 @@ extension TOSPlayerViewModel {
                 )
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.void.smarttube.tosplayer.timeadvanced" as CFString),
+                    CFNotificationName("com.bdi.ourtube.tosplayer.timeadvanced" as CFString),
                     nil, nil, true
                 )
             }
@@ -288,7 +288,7 @@ extension TOSPlayerViewModel {
             )
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.void.smarttube.tosplayer.error.\(code)" as CFString),
+                CFNotificationName("com.bdi.ourtube.tosplayer.error.\(code)" as CFString),
                 nil, nil, true
             )
 
@@ -308,7 +308,7 @@ extension TOSPlayerViewModel {
         guard !wasKnown else { return }
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(),
-            CFNotificationName("com.void.smarttube.tosplayer.durationknown" as CFString),
+            CFNotificationName("com.bdi.ourtube.tosplayer.durationknown" as CFString),
             nil, nil, true
         )
     }
@@ -324,7 +324,7 @@ extension TOSPlayerViewModel {
     /// resulting PNG shows the actual video frame.
     ///
     /// Posted as a Darwin notification response so the test can `wait(for:)`
-    /// the file to land: `com.void.smarttube.tosplayer.snapshot.taken`.
+    /// the file to land: `com.bdi.ourtube.tosplayer.snapshot.taken`.
     /// `success=false` in the completion closure is also signalled by the
     /// notification firing (the test should treat both outcomes as "snapshot
     /// ready" and just check whether the file exists / has nonzero size).
@@ -340,7 +340,7 @@ extension TOSPlayerViewModel {
                 completion?(false)
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.void.smarttube.tosplayer.snapshot.taken" as CFString),
+                    CFNotificationName("com.bdi.ourtube.tosplayer.snapshot.taken" as CFString),
                     nil, nil, true
                 )
                 return
@@ -350,7 +350,7 @@ extension TOSPlayerViewModel {
                 completion?(false)
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.void.smarttube.tosplayer.snapshot.taken" as CFString),
+                    CFNotificationName("com.bdi.ourtube.tosplayer.snapshot.taken" as CFString),
                     nil, nil, true
                 )
                 return
@@ -360,7 +360,7 @@ extension TOSPlayerViewModel {
                 completion?(false)
                 CFNotificationCenterPostNotification(
                     CFNotificationCenterGetDarwinNotifyCenter(),
-                    CFNotificationName("com.void.smarttube.tosplayer.snapshot.taken" as CFString),
+                    CFNotificationName("com.bdi.ourtube.tosplayer.snapshot.taken" as CFString),
                     nil, nil, true
                 )
                 return
@@ -375,7 +375,7 @@ extension TOSPlayerViewModel {
             }
             CFNotificationCenterPostNotification(
                 CFNotificationCenterGetDarwinNotifyCenter(),
-                CFNotificationName("com.void.smarttube.tosplayer.snapshot.taken" as CFString),
+                CFNotificationName("com.bdi.ourtube.tosplayer.snapshot.taken" as CFString),
                 nil, nil, true
             )
         }

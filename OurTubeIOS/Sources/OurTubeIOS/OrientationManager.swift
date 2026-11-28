@@ -3,7 +3,7 @@ import Foundation
 import UIKit
 import OSLog
 
-private let orientationLog = Logger(subsystem: "com.void.smarttube.app", category: "Orientation")
+private let orientationLog = Logger(subsystem: "com.bdi.ourtube.app", category: "Orientation")
 
 /// File-scope handler passed to `UIWindowScene.requestGeometryUpdate(_:errorHandler:)`.
 /// Must live outside any `@MainActor` class so it does NOT inherit actor isolation.

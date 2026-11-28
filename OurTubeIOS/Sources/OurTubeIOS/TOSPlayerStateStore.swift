@@ -4,7 +4,7 @@ import SwiftUI
 import OurTubeIOSCore
 import os
 
-private let tosStoreLog = Logger(subsystem: "com.void.smarttube.app", category: "TOSPlayerStateStore")
+private let tosStoreLog = Logger(subsystem: "com.bdi.ourtube.app", category: "TOSPlayerStateStore")
 
 // MARK: - TOSPlayerStateStore
 //
@@ -94,8 +94,8 @@ public final class TOSPlayerStateStore {
         // so `XCUIScreen.main.screenshot()` returns a black image.
         // `webView.takeSnapshot` bypasses view visibility — it captures
         // the actual rendered web content. The test posts
-        // `com.void.smarttube.tosplayer.takesnapshot`, waits for
-        // `com.void.smarttube.tosplayer.snapshot.taken` (posted by
+        // `com.bdi.ourtube.tosplayer.takesnapshot`, waits for
+        // `com.bdi.ourtube.tosplayer.snapshot.taken` (posted by
         // `TOSPlayerViewModel.takeSnapshot`), then reads the file.
         Self.installSnapshotListener()
     }
@@ -124,12 +124,12 @@ public final class TOSPlayerStateStore {
                         "[snapshot] takesnapshot received but no active vm — posting snapshot.taken anyway")
                     CFNotificationCenterPostNotification(
                         CFNotificationCenterGetDarwinNotifyCenter(),
-                        CFNotificationName("com.void.smarttube.tosplayer.snapshot.taken" as CFString),
+                        CFNotificationName("com.bdi.ourtube.tosplayer.snapshot.taken" as CFString),
                         nil, nil, true
                     )
                 }
             },
-            "com.void.smarttube.tosplayer.takesnapshot" as CFString,
+            "com.bdi.ourtube.tosplayer.takesnapshot" as CFString,
             nil,
             .deliverImmediately
         )
