@@ -16,7 +16,7 @@ so iOS trusts it with no profile install.
 ## Steps
 1. In the Tailscale admin console, enable **MagicDNS** and **HTTPS Certificates** for the tailnet.
 2. Put Tailscale on the NAS. Preferred: a `tailscale` sidecar service in the `smarttube-ytdlp`
-   Portainer stack (`TS_AUTHKEY` as a stack environment value, persistent state volume, `TS_SERVE_CONFIG`
+   Portainer stack (the live deployment's stack name; not renamed, see the OurTube rename plan) (`TS_AUTHKEY` as a stack environment value, persistent state volume, `TS_SERVE_CONFIG`
    proxying `https:443` to `http://ytdlp:8787`). Alternative: the NAS's own Tailscale app and
    `tailscale serve --bg --https=443 http://127.0.0.1:8790`.
 3. Verify from the iPhone (Tailscale app connected): `https://<name>.<tailnet>.ts.net/v1/health`

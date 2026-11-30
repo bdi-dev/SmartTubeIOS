@@ -1,7 +1,7 @@
 # Roadmap — personal build
 
 - **Date:** 2026-11-21
-- **Context:** SmartTube is a personal, sideloaded app (never on the App Store). Downloads are
+- **Context:** OurTube is a personal, sideloaded app (never on the App Store). Downloads are
   always on ([ADR-0012](../adr/0012-personal-downloads.md)).
 
 ## Constraints
@@ -55,3 +55,4 @@ Also done: `scripts/free-account.sh` switches the paid-only iCloud entitlement o
 - [NAS status and usage](../superpowers/plans/2026-11-25-nas-status-usage.md): info icon and a Settings sub page.
 - [NAS multiple users](../superpowers/plans/2026-11-25-nas-multi-user.md): personal tokens, an admin role and a web admin page, per-user lists with files stored once.
 - [NAS HTTPS over Tailscale](../superpowers/plans/2026-11-25-nas-https-tailscale.md): TLS via Tailscale Serve, close the plain HTTP port.
+- [Rename to OurTube](../superpowers/plans/2026-11-28-rename-ourtube.md): display name only; keeps the bundle ID, app group and NAS data.

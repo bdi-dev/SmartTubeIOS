@@ -11,8 +11,8 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 files=(
-  "SmartTubeApp/SmartTubeApp/SmartTubeApp.entitlements"
-  "SmartTubeApp/SmartTubeApp/SmartTubeApp-macOS.entitlements"
+  "OurTubeApp/OurTubeApp/OurTubeApp.entitlements"
+  "OurTubeApp/OurTubeApp/OurTubeApp-macOS.entitlements"
 )
 # Keys that need a paid Apple Developer Program membership.
 paid_keys=("com.apple.developer.ubiquity-kvstore-identifier")

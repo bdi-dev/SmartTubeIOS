@@ -15,7 +15,7 @@ does not apply, and an offline library is wanted.
 
 Remove the `ENABLE_DOWNLOADS` gates. `VideoDownloadService` is a FIFO queue (max
 `DownloadTuning.maxConcurrent` running) that writes MP4s to app storage only
-(`Documents/SmartTubeDownloads`, excluded from backup); there is no Photos export. `DownloadStore`
+(`Documents/OurTubeDownloads`, excluded from backup); there is no Photos export. `DownloadStore`
 keys metadata by YouTube `videoId`, stores a relative `fileName` plus a status, and reconciles
 interrupted or missing files at launch. Downloaded files always play through the AVPlayer pipeline
 via `Video.localFileURL`, never the web player.

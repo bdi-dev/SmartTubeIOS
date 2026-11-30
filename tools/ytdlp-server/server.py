@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""SmartTube yt-dlp companion server.
+"""OurTube yt-dlp companion server.
 
-A small, dependency-free HTTP service that runs yt-dlp for SmartTube. The app asks for a video by
+A small, dependency-free HTTP service that runs yt-dlp for OurTube. The app asks for a video by
 ID, polls until it is ready, then downloads the finished MP4 (with Range support). Several people
 can share one server: each has a personal token, their own list, keep flags and unkept cap, and each
 video is stored once on disk. See README.md for the API and the limits.
@@ -943,7 +943,7 @@ ADMIN_PAGE = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>SmartTube NAS admin</title>
+<title>OurTube NAS admin</title>
 <style>
 :root { color-scheme: light dark; --bg:#f5f5f7; --fg:#1d1d1f; --muted:#6e6e73; --card:#ffffff; --line:#d2d2d7; --accent:#0a68d6; --bad:#c0392b; --ok:#1e8e3e; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#000000; --fg:#f5f5f7; --muted:#a1a1a6; --card:#1c1c1e; --line:#3a3a3c; --accent:#4da3ff; --bad:#ff6b5e; --ok:#32d74b; } }
@@ -970,7 +970,7 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break:
 </style>
 </head>
 <body>
-<h1>SmartTube NAS admin</h1>
+<h1>OurTube NAS admin</h1>
 
 <div class="card" id="signin">
   <h2>Admin token</h2>
@@ -1084,7 +1084,7 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break:
   }
 
   function inviteLink(token) {
-    return "smarttube://nas?url=" + encodeURIComponent(location.origin) + "&token=" + encodeURIComponent(token);
+    return "ourtube://nas?url=" + encodeURIComponent(location.origin) + "&token=" + encodeURIComponent(token);
   }
   // navigator.clipboard only exists on secure pages (HTTPS or localhost), and this page is usually
   // plain HTTP on a LAN address, so fall back to a hidden textarea and execCommand, and finally to
@@ -1301,7 +1301,7 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break:
 
 def make_handler(config, manager):
     class Handler(BaseHTTPRequestHandler):
-        server_version = "SmartTubeYtDlp/0"
+        server_version = "OurTubeYtDlp/0"
 
         def log_message(self, fmt, *args):  # log ids and status only, never headers/tokens
             sys.stderr.write("%s %s\n" % (self.command, self.path.split("?")[0]))
@@ -1620,7 +1620,7 @@ def run_cli(config, argv):
     """add-user, revoke-user and reissue-user. Prints tokens once, to the operator's terminal."""
     import argparse
 
-    parser = argparse.ArgumentParser(prog="server.py", description="Manage SmartTube NAS profiles.")
+    parser = argparse.ArgumentParser(prog="server.py", description="Manage OurTube NAS profiles.")
     sub = parser.add_subparsers(dest="command", required=True)
     add = sub.add_parser("add-user", help="create a profile and print its token once")
     add.add_argument("name")
@@ -1644,7 +1644,7 @@ def run_cli(config, argv):
             print("Token (shown once): %s" % token)
             if config.public_url:
                 print(
-                    "Invite link: smarttube://nas?url=%s&token=%s"
+                    "Invite link: ourtube://nas?url=%s&token=%s"
                     % (quote(config.public_url, safe=""), quote(token, safe=""))
                 )
         elif args.command == "revoke-user":
@@ -1669,7 +1669,7 @@ def main(argv=None):
         sys.exit("YTDLP_TOKEN is required (a long random string; it becomes the admin token on first start).")
     server = build_server(config)
     threading.Thread(target=server.manager.backfill_metadata, daemon=True).start()
-    sys.stderr.write("SmartTube yt-dlp server on %s:%d, data in %s\n" % (config.host, config.port, config.data_dir))
+    sys.stderr.write("OurTube yt-dlp server on %s:%d, data in %s\n" % (config.host, config.port, config.data_dir))
     try:
         server.serve_forever()
     except KeyboardInterrupt:

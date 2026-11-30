@@ -33,8 +33,8 @@ that list.
 ## Rules (from AGENTS.md — follow exactly)
 - Swift 6 strict concurrency. `@MainActor @Observable` view models. No Combine / `@Published` /
   `DispatchQueue` / completion handlers in new code.
-- `SmartTubeIOSCore` is Foundation-only. Platform code (SwiftUI, URLSession background) stays in
-  `SmartTubeIOS`.
+- `OurTubeIOSCore` is Foundation-only. Platform code (SwiftUI, URLSession background) stays in
+  `OurTubeIOS`.
 - Logging via `os.Logger`; never `print`. Server logs: stderr only, never tokens.
 - No `Task.sleep` in tests; no live network in tests. Fakes at protocol seams
   (`YtDlpServerClient`).
@@ -57,11 +57,11 @@ records that `just test-unit` / `swift test` currently fail to build on macOS (p
 `just ci` fails only for that known reason, run the unit tests through Xcode instead and say so in
 the commit body:
 ```bash
-xcodebuild test -workspace SmartTube.xcworkspace -scheme SmartTube \
+xcodebuild test -workspace OurTube.xcworkspace -scheme OurTube \
   -destination "platform=iOS Simulator,name=iPhone 17" CODE_SIGNING_ALLOWED=NO \
-  -only-testing:SmartTubeIOSTests/<SuiteName>
+  -only-testing:OurTubeIOSTests/<SuiteName>
 ```
-Run `xcodebuild -list -workspace SmartTube.xcworkspace` if the scheme or suite name differs.
+Run `xcodebuild -list -workspace OurTube.xcworkspace` if the scheme or suite name differs.
 Server tests:
 ```bash
 cd tools/ytdlp-server && python3 -m unittest discover -s tests -v
@@ -177,7 +177,7 @@ cd tools/ytdlp-server && python3 -m unittest discover -s tests -v
 
 ## Phase 2 — App client
 
-All client types below live in `SmartTubeIOS/Sources/SmartTubeIOS/Services/YtDlpServerFetcher.swift`
+All client types below live in `OurTubeIOS/Sources/OurTubeIOS/Services/YtDlpServerFetcher.swift`
 alongside `YtDlpJobState` (not in Core).
 
 ### Task 2.1 — Library client calls

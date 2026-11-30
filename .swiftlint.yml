@@ -1,11 +1,11 @@
 included:
-  - SmartTubeIOS/Sources
-  - SmartTubeIOS/Tests
-  - SmartTubeApp/Sources
-  - SmartTubeApp/UITests
-  - SmartTubeApp/Smart Tube
+  - OurTubeIOS/Sources
+  - OurTubeIOS/Tests
+  - OurTubeApp/Sources
+  - OurTubeApp/UITests
+  - OurTubeApp/OurTubeTV
 excluded:
-  - SmartTubeIOS/.build
+  - OurTubeIOS/.build
   - "**/Resources"
 strict: true
 disabled_rules:            # owned by swift-format
@@ -70,13 +70,13 @@ custom_rules:
     severity: warning
   print_in_sources:
     name: "print() in production code"
-    included: "SmartTubeIOS/Sources/.*\\.swift"
+    included: "OurTubeIOS/Sources/.*\\.swift"
     regex: '(^|\s)print\('
     message: "Use os.Logger"
     severity: warning
   task_sleep_in_tests:
     name: "Task.sleep in unit tests"
-    included: "SmartTubeIOS/Tests/.*\\.swift"
+    included: "OurTubeIOS/Tests/.*\\.swift"
     regex: 'Task\.sleep'
     message: "Use confirmation/continuations or fakes; tests must be time-independent"
     severity: warning

@@ -4,7 +4,7 @@
 In the player controls, press Up from a transport button into the timeline (scrubber), then press Down. Focus visibly lands on **+30 (skip forward)** and then **always jumps to Pause/Play**. Required: focus returns to **the exact button the user left** (previous, −10, play, +30, next, and also the right-side menus: captions, speed, quality, audio, chapters if they are in the same row).
 
 ## Where the code is
-`SmartTubeIOS/Sources/SmartTubeIOS/Views/Player/MPV/MPVPlayerView.swift`
+`OurTubeIOS/Sources/OurTubeIOS/Views/Player/MPV/MPVPlayerView.swift`
 - `controlsOverlay` — scrubber and transport row are each `.focusSection()`; `.defaultFocus($focus, .playPause)`.
 - `scrubber(_:)` — `.onMoveCommand`: `.down` calls `vm.commitScrub()` then `focus = .playPause` (hard-coded).
 - `body` `.onChange(of: focus)` — logs `[focus] old → new` at debug level (category `mpvViewLog`) and calls `vm.showControls()` on any non-nil, non-surface change.

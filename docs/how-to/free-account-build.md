@@ -1,6 +1,6 @@
 # Building with a free Apple ID
 
-A free personal team cannot sign apps that carry paid-only capabilities. SmartTube keeps those
+A free personal team cannot sign apps that carry paid-only capabilities. OurTube keeps those
 capabilities **switchable, not removed**: the committed entitlements always contain the full set,
 and a script turns the paid ones off in your working tree.
 
@@ -14,7 +14,7 @@ Not paid-only: Live Activities (an Info.plist key, no entitlement), background a
 notifications, background app refresh. New features are designed to stay in this group (for
 example new-upload alerts use *local* notifications, never push).
 
-Watch item: the app uses an App Group (`group.com.void.smarttube`) to share data with the Share
+Watch item: the app uses an App Group (`group.com.bdi.ourtube`) to share data with the Share
 extension and the Download widget. Apple's capability table for personal teams should allow it,
 but this has not been verified on a free account here. If signing fails on the group, the Share
 extension and widget lose shared data; the main app is unaffected.
@@ -32,12 +32,12 @@ on them. Do not commit while `on` is active.
 
 ## When the bundle IDs belong to another team
 
-Bundle IDs and App Groups are unique across all Apple teams. If `com.void.smarttube.*` is
+Bundle IDs and App Groups are unique across all Apple teams. If `com.bdi.ourtube.*` is
 registered to a different team, a free personal team cannot sign the app. Swap to your own prefix in
 the working tree:
 
 ```bash
-scripts/personal-bundle-id.sh on com.yourname.smarttube   # rewrite IDs, App Group, background task id
+scripts/personal-bundle-id.sh on com.yourname.ourtube   # rewrite IDs, App Group, background task id
 scripts/personal-bundle-id.sh status
 scripts/personal-bundle-id.sh off                          # git checkout the touched files
 ```

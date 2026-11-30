@@ -38,7 +38,7 @@ and nothing is fetched again. An **admin** manages users from a **web page** ser
 ## Setup flow
 1. Admin opens `https://<nas>/admin` (see Web admin page), pastes the admin token, taps **Add
    user**, types a name. The server creates the profile and shows a **one-time token** and an
-   invite link `smarttube://nas?url=<server url>&token=<token>` with a copy button.
+   invite link `ourtube://nas?url=<server url>&token=<token>` with a copy button.
 2. The user opens the link on their device (or pastes URL and token into Settings > NAS). The app
    calls `GET /v1/me`, which returns `{id, name, role}`, and shows "Signed in as Sam".
 3. Lost device: admin taps **Revoke token** and then **New token**; the user's list is untouched.
@@ -81,7 +81,7 @@ and nothing is fetched again. An **admin** manages users from a **web page** ser
 
 ## App work
 1. Settings > NAS: token field (Keychain, not `UserDefaults`), invite-link handler for the
-   `smarttube://nas` URL, "Signed in as" row from `GET /v1/me`, a read-only cap and usage line, sign-out. An
+   `ourtube://nas` URL, "Signed in as" row from `GET /v1/me`, a read-only cap and usage line, sign-out. An
    invalid token shows a clear "token revoked or wrong" message instead of an empty list.
 2. `YtDlpLibraryClient` and the fetcher send the personal token (the setting that exists today).
 3. Changing the token reloads the NAS list (the `serverIdentity` hash already includes the token).

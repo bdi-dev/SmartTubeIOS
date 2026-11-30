@@ -9,7 +9,7 @@ jobs:
     # Settings > Actions > Runners before flipping this on). Until one exists,
     # this job is disabled and Live UI runs stay manual — see docs/running-tests.md.
     if: false
-    runs-on: [self-hosted, macOS, smarttube]
+    runs-on: [self-hosted, macOS, ourtube]
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -19,4 +19,4 @@ jobs:
         if: always()
         with:
           name: live-xcresult
-          path: ~/DevTemp/smarttube/logs/smarttube-live.xcresult
+          path: ~/DevTemp/ourtube/logs/ourtube-live.xcresult

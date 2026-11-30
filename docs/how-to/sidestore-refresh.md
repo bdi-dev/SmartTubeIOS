@@ -24,12 +24,12 @@ stopgap until the paid developer account is approved (1-year profiles, TestFligh
 ## Building the app for SideStore
 
 ```bash
-scripts/build-sidestore-ipa.sh      # -> build/sidestore/SmartTube.ipa (unsigned)
+scripts/build-sidestore-ipa.sh      # -> build/sidestore/OurTube.ipa (unsigned)
 ```
 
 The script switches the paid-only iCloud entitlement off and the bundle IDs to the personal prefix
 for the build, then restores the committed files (it refuses to start if you have uncommitted changes
-under `SmartTubeApp/` or `SmartTubeIOS/Sources/`). `DEVELOPER_DIR` must point at Xcode if
+under `OurTubeApp/` or `OurTubeIOS/Sources/`). `DEVELOPER_DIR` must point at Xcode if
 `xcode-select` points at the Command Line Tools.
 
 AirDrop or copy the `.ipa` to the phone, then in SideStore: **My Apps → +** and choose the file.
@@ -38,15 +38,15 @@ SideStore signs it with the secondary ID, rewriting the bundle ID.
 ## Updating in place (keeping your data)
 
 Installing a newer IPA over the installed app keeps its data **only if the bundle ID is unchanged**.
-Every SideStore build uses `com.bdi.smarttube.app` (prefix `com.bdi.smarttube`, applied by the
+Every SideStore build uses `com.bdi.ourtube.app` (prefix `com.bdi.ourtube`, applied by the
 script); it fails if the built ID is anything else. A different ID installs as a second app, which
 uses one of the free account's three app slots and starts empty.
 
 - Do not delete the installed app before updating; choose the new `.ipa` under **My Apps → +**.
 - Never switch the prefix once you have data you want to keep. If you must (`SIDESTORE_BUNDLE_PREFIX`),
   expect a fresh install and delete the old app afterwards.
-- A `com.void.smarttube.app` build (the committed default, e.g. from an earlier export) is a
-  different app: delete it once, then install the `com.bdi` one.
+- A build made before the OurTube rename (it had a different bundle ID) is a different app: delete
+  it once, then install the `com.bdi.ourtube.app` one. Its data, settings and Keychain do not carry over.
 
 ## Things that behave differently
 

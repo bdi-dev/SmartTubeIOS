@@ -1,6 +1,6 @@
 # tvOS styling guide
 
-Scope: the tvOS UI in `SmartTubeIOS/Sources/SmartTubeIOS/Views`. For every topic the Apple rule
+Scope: the tvOS UI in `OurTubeIOS/Sources/OurTubeIOS/Views`. For every topic the Apple rule
 (tvOS Human Interface Guidelines, standard SwiftUI/tvOS behaviour) comes first and the app value
 second. Apple wins wherever a number here disagrees with the system: prefer system components,
 focus effects, semantic fonts, materials and safe areas, and add a custom value only where the
