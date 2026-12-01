@@ -34,8 +34,8 @@ Inspired by the original [SmartTube Android app](https://github.com/yuliskov/Sma
 - DASH adaptive quality switching via `AVMutableComposition` — no black frames, audio preserved on every switch
 - Audio-only playback mode
 - Landscape playback with one-tap orientation lock (iPhone)
-- Picture-in-Picture (iOS)
-- Mini-player with background audio
+- Picture-in-Picture on supported iOS devices with the native AVPlayer path
+- In-app mini-player; background audio depends on the player
 - Adjustable playback speed, seek interval, and sleep timer
 - Previous / next video navigation
 - Now Playing metadata on lock screen and Dynamic Island
@@ -70,6 +70,31 @@ Inspired by the original [SmartTube Android app](https://github.com/yuliskov/Sma
 - **iPhone & iPad** — iOS 17+
 - **macOS** — Mac Catalyst, macOS 14+ (Sonoma)
 - **Apple TV** — tvOS 17+, full Siri Remote / d-pad navigation
+
+### Platform and player availability
+
+This table describes the implemented paths, not a guarantee of live-device verification.
+Stream availability and individual video features depend on YouTube and the selected player.
+
+| Capability | iPhone / iPad | Mac Catalyst | Apple TV |
+|---|---|---|---|
+| Personal downloads and offline playback | Downloads tab; local files use AVPlayer | iOS/Catalyst code path; verify on device | No Downloads tab |
+| NAS library | Optional server in Downloads | iOS/Catalyst code path; verify on device | No NAS library tab |
+| Google sign-in | Device-code flow | Device-code flow | Device-code flow |
+| Captions | Player-dependent; track availability varies | Player-dependent | Standard and opt-in mpv players; track availability varies |
+| PiP and background audio | Native AVPlayer path, device-dependent; default web player does not support system PiP or reliable background audio | Verify on device | Not offered as iOS PiP |
+
+The iOS web player is the default for online videos. It can continue in the in-app mini-player,
+but that is not the same as system PiP or reliable playback after the app backgrounds. Downloads
+always open in the native player. Apple TV defaults to the standard player, with mpv available as
+an opt-in alternative. See [player decisions](docs/adr/README.md) for engine limitations.
+
+On iPhone, iPad, and Catalyst, use **Settings > Player > YouTube Web Player** to select the
+default online player, or **Play in Native Player** in the web player's menu for one video.
+On Apple TV, **Settings > mpv Player** selects the alternative engine. Set up the optional NAS
+server under **Settings > Downloads**; it is not shown as a library on Apple TV. Sign-in requires
+the Google device-code flow and network access. PiP, background audio, and other device-dependent
+features should be checked on the actual device; simulator results do not establish support.
 
 ---
 

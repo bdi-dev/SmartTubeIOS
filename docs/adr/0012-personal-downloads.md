@@ -40,16 +40,19 @@ Downloads therefore continue while the app is suspended and finish while it is n
 5. `application(_:handleEventsForBackgroundURLSession:)` stashes the system completion handler; it
    is invoked once the `urlSessionDidFinishEvents` marker has travelled through the same ordered
    stream, i.e. after post-processing has taken its background task.
-6. On launch `DownloadStore.reconcile()` no longer fails in-flight entries. The service calls
-   `getAllTasks` and decides per entry: live task -> stay `downloading`; all parts staged ->
-   resume post-processing; neither -> `failed("Interrupted")`. Cancel/remove cancels the tasks and
-   deletes staging.
+6. On launch `DownloadStore.reconcile()` checks completed files and finalization receipts. The
+   service calls `getAllTasks` and decides per entry: live task -> stay `downloading`; all parts
+   staged -> resume post-processing; an unstarted queued entry -> restore its original queue
+   intent; otherwise -> `failed("Interrupted")`. Cancel/remove cancels the tasks and deletes staging.
 
 Resolved CDN URLs expire (about 6 hours). A transfer that fails (HTTP 403/410 or otherwise) marks the
 entry failed with an explanatory message; Retry re-resolves. There is no automatic retry loop.
-Items still waiting in the in-memory queue (not yet started) do not survive a relaunch and are failed
-as interrupted. A single shared `VideoDownloadService` (from the environment) is the only consumer of
-the session's event stream.
+Unstarted queue entries and their audio-only and server choices are persisted without stream URLs;
+they are resolved again when network policy allows them to start. A receipt records an in-progress
+finalization so an interrupted manifest write can be recovered without deleting media. Failed
+manifest operations are surfaced in Downloads rather than replacing an unreadable library. A single
+shared `VideoDownloadService` (from the environment) is the only consumer of the session's event
+stream.
 
 ## Consequences
 

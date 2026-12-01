@@ -11,7 +11,7 @@ import Testing
 // All calls record themselves in `calls` for assertion.
 
 @MainActor
-final class MockInnerTubeAPI: InnerTubeAPIProtocol {
+class MockInnerTubeAPI: InnerTubeAPIProtocol {
 
     // MARK: - Call recorder
 

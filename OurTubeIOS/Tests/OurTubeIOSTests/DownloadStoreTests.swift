@@ -124,8 +124,8 @@ struct DownloadStoreLifecycleTests {
         #expect(second.entry(for: "gone")?.status == .failed)
     }
 
-    @Test("reconcile leaves in-flight entries alone and deletes stray .partial files")
-    func reconcileKeepsInFlightAndDeletesPartial() throws {
+    @Test("reconcile leaves in-flight entries and partial files alone")
+    func reconcileKeepsInFlightAndPartial() throws {
         let dir = makeTempDirectory()
         let first = DownloadStore(directory: dir)
         for (id, status) in [
@@ -142,7 +142,7 @@ struct DownloadStoreLifecycleTests {
         #expect(second.entry(for: "d")?.status == .downloading)
         #expect(second.entry(for: "m")?.status == .merging)
         #expect(second.entry(for: "d")?.errorMessage == nil)
-        #expect(!FileManager.default.fileExists(atPath: partial.path))
+        #expect(FileManager.default.fileExists(atPath: partial.path))
     }
 
     @Test("remove deletes the entry's staging directory")
@@ -154,6 +154,218 @@ struct DownloadStoreLifecycleTests {
         #expect(FileManager.default.fileExists(atPath: store.staging.directory(for: "st").path))
         store.remove(videoId: "st")
         #expect(!FileManager.default.fileExists(atPath: store.staging.directory(for: "st").path))
+    }
+}
+
+@Suite("DownloadStore persistence failures")
+@MainActor
+struct DownloadStorePersistenceTests {
+    private let failure = NSError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError)
+
+    @Test("Corrupt manifests and media are preserved until the manifest is repaired")
+    func corruptManifest() throws {
+        let dir = makeTempDirectory()
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let manifest = dir.appendingPathComponent("manifest.json")
+        let original = Data("corrupt".utf8)
+        try original.write(to: manifest)
+        let media = dir.appendingPathComponent("existing.mp4")
+        try Data("media".utf8).write(to: media)
+        let store = DownloadStore(directory: dir)
+        #expect(!store.manifestReadable)
+        #expect(store.persistenceError != nil)
+        #expect(!store.upsert(makeEntry("new")))
+        store.retryPersistence()
+        #expect(try Data(contentsOf: manifest) == original)
+        #expect(try Data(contentsOf: media) == Data("media".utf8))
+        try JSONEncoder().encode([makeEntry("existing", status: .complete)]).write(to: manifest)
+        store.retryPersistence()
+        #expect(store.manifestReadable)
+        #expect(store.persistenceError == nil)
+        #expect(store.entry(for: "existing")?.status == .complete)
+    }
+
+    @Test("Read failures do not replace the original manifest")
+    func readFailure() throws {
+        let dir = makeTempDirectory()
+        let original = DownloadStore(directory: dir)
+        original.upsert(makeEntry("existing"))
+        let manifest = dir.appendingPathComponent("manifest.json")
+        let bytes = try Data(contentsOf: manifest)
+        var operations = DownloadStore.FileOperations()
+        let failure = failure
+        operations.read = { _ in throw failure }
+        let store = DownloadStore(directory: dir, fileOperations: operations)
+        #expect(!store.manifestReadable)
+        #expect(store.persistenceError != nil)
+        #expect(!store.upsert(makeEntry("new")))
+        #expect(try Data(contentsOf: manifest) == bytes)
+    }
+
+    @Test("A missing-file read error cannot overwrite a manifest that still exists")
+    func falseMissingError() throws {
+        let dir = makeTempDirectory()
+        let original = DownloadStore(directory: dir)
+        original.upsert(makeEntry("existing"))
+        let manifest = dir.appendingPathComponent("manifest.json")
+        let bytes = try Data(contentsOf: manifest)
+        var operations = DownloadStore.FileOperations()
+        operations.read = { _ in throw NSError(domain: NSCocoaErrorDomain, code: NSFileReadNoSuchFileError) }
+        let store = DownloadStore(directory: dir, fileOperations: operations)
+        #expect(!store.manifestReadable)
+        #expect(!store.upsert(makeEntry("new")))
+        #expect(try Data(contentsOf: manifest) == bytes)
+    }
+
+    @Test("A failed write leaves the previous manifest and entry intact across relaunch")
+    func writeFailure() throws {
+        let dir = makeTempDirectory()
+        let original = DownloadStore(directory: dir)
+        original.upsert(makeEntry("existing"))
+        let manifest = dir.appendingPathComponent("manifest.json")
+        let bytes = try Data(contentsOf: manifest)
+        var operations = DownloadStore.FileOperations()
+        let failure = failure
+        operations.write = { _, _ in throw failure }
+        let store = DownloadStore(directory: dir, fileOperations: operations)
+        #expect(!store.upsert(makeEntry("new")))
+        #expect(store.persistenceError != nil)
+        #expect(store.entry(for: "new") == nil)
+        #expect(try Data(contentsOf: manifest) == bytes)
+        #expect(DownloadStore(directory: dir).entry(for: "existing") != nil)
+    }
+
+    @Test("A failed deletion retains the record and file across relaunch")
+    func deleteFailure() throws {
+        let dir = makeTempDirectory()
+        let original = DownloadStore(directory: dir)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data("media".utf8).write(to: dir.appendingPathComponent("existing.mp4"))
+        original.upsert(makeEntry("existing", status: .complete))
+        var operations = DownloadStore.FileOperations()
+        let failure = failure
+        operations.remove = { _ in throw failure }
+        let store = DownloadStore(directory: dir, fileOperations: operations)
+        #expect(!store.remove(videoId: "existing"))
+        #expect(store.persistenceError != nil)
+        #expect(store.entry(for: "existing") != nil)
+        #expect(DownloadStore(directory: dir).entry(for: "existing")?.status == .complete)
+    }
+
+    @Test("A failed completion write keeps the finished file and old manifest")
+    func completionWriteFailure() throws {
+        let dir = makeTempDirectory()
+        let original = DownloadStore(directory: dir)
+        original.upsert(makeEntry("existing", status: .merging))
+        let manifest = dir.appendingPathComponent("manifest.json")
+        let bytes = try Data(contentsOf: manifest)
+        let source = dir.appendingPathComponent("finished.tmp")
+        try Data("media".utf8).write(to: source)
+        var operations = DownloadStore.FileOperations()
+        let failure = failure
+        operations.write = { _, _ in throw failure }
+        let store = DownloadStore(directory: dir, fileOperations: operations)
+        #expect(!store.finalize(videoId: "existing", from: source))
+        #expect(store.persistenceError != nil)
+        #expect(store.entry(for: "existing")?.status == .complete)
+        #expect(try Data(contentsOf: manifest) == bytes)
+        #expect(try Data(contentsOf: dir.appendingPathComponent("existing.mp4")) == Data("media".utf8))
+        let failingRelaunch = DownloadStore(directory: dir, fileOperations: operations)
+        #expect(failingRelaunch.entry(for: "existing")?.status == .complete)
+        #expect(failingRelaunch.persistenceError != nil)
+        #expect(try Data(contentsOf: manifest) == bytes)
+        let relaunched = DownloadStore(directory: dir)
+        #expect(relaunched.persistenceError == nil)
+        #expect(relaunched.entry(for: "existing")?.status == .complete)
+        #expect(DownloadStore(directory: dir).entry(for: "existing")?.status == .complete)
+    }
+
+    @Test("An interrupted final move is completed from its durable receipt")
+    func interruptedFinalMove() throws {
+        let dir = makeTempDirectory()
+        let original = DownloadStore(directory: dir)
+        original.upsert(makeEntry("existing", status: .merging))
+        let source = dir.appendingPathComponent("finished.tmp")
+        try Data("media".utf8).write(to: source)
+        var operations = DownloadStore.FileOperations()
+        let failure = failure
+        operations.moveFinal = { _, _ in throw failure }
+        let store = DownloadStore(directory: dir, fileOperations: operations)
+        #expect(!store.finalize(videoId: "existing", from: source))
+        #expect(store.persistenceError != nil)
+        let relaunched = DownloadStore(directory: dir)
+        #expect(relaunched.entry(for: "existing")?.status == .complete)
+        #expect(try Data(contentsOf: dir.appendingPathComponent("existing.mp4")) == Data("media".utf8))
+    }
+
+    @Test("A failed receipt write preserves the staged job for a later retry")
+    func failedReceiptWrite() throws {
+        let dir = makeTempDirectory()
+        let original = DownloadStore(directory: dir)
+        original.upsert(makeEntry("existing", status: .merging))
+        let plan = DownloadPlan(parts: [
+            .init(part: .muxed, url: URL(string: "https://x.test/video")!, userAgent: "UA")
+        ])
+        try original.staging.save(DownloadJob(videoId: "existing", plan: plan))
+        try Data("staged".utf8).write(to: original.staging.stagedFile(videoId: "existing", part: .muxed))
+        let source = dir.appendingPathComponent("finished.tmp")
+        try Data("media".utf8).write(to: source)
+        var operations = DownloadStore.FileOperations()
+        let failure = failure
+        operations.writeReceipt = { _, _ in throw failure }
+        let store = DownloadStore(directory: dir, fileOperations: operations)
+        #expect(!store.finalize(videoId: "existing", from: source))
+        #expect(store.persistenceError != nil)
+        let relaunched = DownloadStore(directory: dir)
+        #expect(relaunched.entry(for: "existing")?.status == .merging)
+        #expect(relaunched.staging.load(videoId: "existing")?.isComplete == true)
+        let partial = try #require(
+            FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
+                .first { $0.pathExtension == "partial" })
+        #expect(try Data(contentsOf: partial) == Data("media".utf8))
+    }
+
+    @Test("A conflicting file is never mistaken for a finalized download")
+    func conflictingFinalFile() throws {
+        let dir = makeTempDirectory()
+        let original = DownloadStore(directory: dir)
+        original.upsert(makeEntry("existing", status: .merging))
+        let source = dir.appendingPathComponent("finished.tmp")
+        try Data("new".utf8).write(to: source)
+        var operations = DownloadStore.FileOperations()
+        let failure = failure
+        operations.moveFinal = { _, _ in throw failure }
+        let store = DownloadStore(directory: dir, fileOperations: operations)
+        #expect(!store.finalize(videoId: "existing", from: source))
+        let destination = dir.appendingPathComponent("existing.mp4")
+        try Data("old".utf8).write(to: destination)
+        let relaunched = DownloadStore(directory: dir)
+        #expect(relaunched.persistenceError != nil)
+        #expect(relaunched.entry(for: "existing")?.status == .merging)
+        #expect(try Data(contentsOf: destination) == Data("old".utf8))
+        let partial = try #require(
+            FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
+                .first { $0.pathExtension == "partial" })
+        #expect(try Data(contentsOf: partial) == Data("new".utf8))
+        relaunched.retryPersistence()
+        #expect(relaunched.persistenceError != nil)
+    }
+
+    @Test("Finalization never replaces an existing media file")
+    func finalizePreservesExistingMedia() throws {
+        let dir = makeTempDirectory()
+        let store = DownloadStore(directory: dir)
+        store.upsert(makeEntry("existing", status: .merging))
+        let destination = dir.appendingPathComponent("existing.mp4")
+        try Data("old".utf8).write(to: destination)
+        let source = dir.appendingPathComponent("finished.tmp")
+        try Data("new".utf8).write(to: source)
+        #expect(!store.finalize(videoId: "existing", from: source))
+        #expect(try Data(contentsOf: destination) == Data("old".utf8))
+        let partial = try #require(
+            FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
+                .first { $0.pathExtension == "partial" })
+        #expect(try Data(contentsOf: partial) == Data("new".utf8))
     }
 }
 

@@ -30,6 +30,8 @@ public struct DownloadedVideo: Codable, Sendable, Identifiable {
     public var progress: Double
     /// `true` for a download that saved only the audio track (smaller; plays as audio).
     public let isAudioOnly: Bool
+    /// Preserve the user's source choice when an unstarted request is restored.
+    public let forceServer: Bool
     /// `true` while a running download is suspended by the user. Only meaningful for `.downloading`.
     public var isPaused: Bool
     /// Live transfer figures for the row (not persisted; zero when unknown or not downloading).
@@ -49,7 +51,8 @@ public struct DownloadedVideo: Codable, Sendable, Identifiable {
         errorMessage: String? = nil,
         progress: Double = 0,
         isAudioOnly: Bool = false,
-        isPaused: Bool = false
+        isPaused: Bool = false,
+        forceServer: Bool = false
     ) {
         self.videoId = videoId
         self.title = title
@@ -63,11 +66,12 @@ public struct DownloadedVideo: Codable, Sendable, Identifiable {
         self.progress = progress
         self.isAudioOnly = isAudioOnly
         self.isPaused = isPaused
+        self.forceServer = forceServer
     }
 
     private enum CodingKeys: String, CodingKey {
         case videoId, title, channelTitle, thumbnailURL, duration, fileName, downloadedAt
-        case status, errorMessage, progress, isAudioOnly, isPaused
+        case status, errorMessage, progress, isAudioOnly, isPaused, forceServer
         /// Legacy manifests stored an absolute `fileURL` and had no `status`.
         case fileURL
     }
@@ -84,6 +88,7 @@ public struct DownloadedVideo: Codable, Sendable, Identifiable {
         progress = try container.decodeIfPresent(Double.self, forKey: .progress) ?? 0
         isAudioOnly = try container.decodeIfPresent(Bool.self, forKey: .isAudioOnly) ?? false
         isPaused = try container.decodeIfPresent(Bool.self, forKey: .isPaused) ?? false
+        forceServer = try container.decodeIfPresent(Bool.self, forKey: .forceServer) ?? false
         if let name = try container.decodeIfPresent(String.self, forKey: .fileName) {
             fileName = name
             status = try container.decodeIfPresent(Status.self, forKey: .status) ?? .complete
@@ -109,6 +114,7 @@ public struct DownloadedVideo: Codable, Sendable, Identifiable {
         try container.encode(progress, forKey: .progress)
         try container.encode(isAudioOnly, forKey: .isAudioOnly)
         try container.encode(isPaused, forKey: .isPaused)
+        try container.encode(forceServer, forKey: .forceServer)
     }
 
     /// Synthesises a `Video` with `localFileURL` resolved against `directory`, suitable for
@@ -146,6 +152,26 @@ public final class DownloadStore {
     public static let shared = DownloadStore()
 
     public private(set) var entries: [DownloadedVideo] = []
+    public private(set) var persistenceError: String?
+    public private(set) var manifestReadable = true
+
+    struct FileOperations {
+        var read: (URL) throws -> Data = { try Data(contentsOf: $0) }
+        var write: (Data, URL) throws -> Void = { try $0.write(to: $1, options: .atomic) }
+        var writeReceipt: (Data, URL) throws -> Void = { try $0.write(to: $1, options: .atomic) }
+        var moveFinal: (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) }
+        var remove: (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
+    }
+
+    /// Written before the final rename; file identity distinguishes our media from a conflicting file.
+    private struct FinalizationReceipt: Codable {
+        let fileName: String
+        let partialName: String
+        let fileNumber: UInt64
+        let systemNumber: UInt64
+    }
+
+    @ObservationIgnored private let fileOperations: FileOperations
 
     public let downloadsDirectory: URL
 
@@ -173,10 +199,15 @@ public final class DownloadStore {
     }
 
     /// Creates a store rooted at `directory` (tests inject a temp directory).
-    public init(directory: URL) {
+    public convenience init(directory: URL) {
+        self.init(directory: directory, fileOperations: FileOperations())
+    }
+
+    init(directory: URL, fileOperations: FileOperations) {
         downloadsDirectory = directory
+        self.fileOperations = fileOperations
         loadManifest()
-        reconcile()
+        if manifestReadable { reconcile() }
     }
 
     // MARK: - Public API
@@ -211,13 +242,25 @@ public final class DownloadStore {
     }
 
     /// Adds or replaces a download record and persists the manifest.
-    public func upsert(_ entry: DownloadedVideo) {
+    @discardableResult
+    public func upsert(_ entry: DownloadedVideo) -> Bool {
+        guard manifestReadable else { return false }
+        let previous = entries
         if let index = entries.firstIndex(where: { $0.videoId == entry.videoId }) {
-            entries[index] = entry
+            if entry.status == .queued {
+                entries.remove(at: index)
+                entries.append(entry)
+            } else {
+                entries[index] = entry
+            }
         } else {
             entries.append(entry)
         }
-        saveManifest()
+        guard saveManifest() else {
+            entries = previous
+            return false
+        }
+        return true
     }
 
     /// Updates in-flight progress (0…1). Not persisted: progress is meaningless across launches.
@@ -236,16 +279,19 @@ public final class DownloadStore {
 
     /// Marks a running download as paused/resumed by the user and persists it.
     public func setPaused(videoId: String, _ paused: Bool) {
-        guard let index = entries.firstIndex(where: { $0.videoId == videoId }),
+        guard manifestReadable, let index = entries.firstIndex(where: { $0.videoId == videoId }),
             entries[index].status == .downloading
         else { return }
+        let previous = entries[index]
         entries[index].isPaused = paused
         if paused { entries[index].bytesPerSecond = 0 }
-        saveManifest()
+        if !saveManifest() { entries[index] = previous }
     }
 
-    public func setStatus(videoId: String, status: DownloadedVideo.Status, error: String? = nil) {
-        guard let index = entries.firstIndex(where: { $0.videoId == videoId }) else { return }
+    @discardableResult
+    public func setStatus(videoId: String, status: DownloadedVideo.Status, error: String? = nil) -> Bool {
+        guard manifestReadable, let index = entries.firstIndex(where: { $0.videoId == videoId }) else { return false }
+        let previous = entries[index]
         entries[index].status = status
         entries[index].errorMessage = error
         if status != .downloading {
@@ -253,55 +299,97 @@ public final class DownloadStore {
             entries[index].bytesPerSecond = 0
         }
         if status == .complete { entries[index].progress = 1 }
-        saveManifest()
+        guard saveManifest() else {
+            entries[index] = previous
+            return false
+        }
+        return true
     }
 
     /// Moves a finished temp file into the downloads directory and marks the entry complete.
     /// The status flips to `.complete` only after the final file is in place.
-    /// Returns `false` (and marks the entry failed) if any step fails.
+    /// Returns `false` on failure, preserving the media and recovery receipt where possible.
     @discardableResult
     public func finalize(videoId: String, from tempURL: URL) -> Bool {
         guard let entry = entry(for: videoId) else { return false }
         let fm = FileManager.default
         let finalURL = downloadsDirectory.appendingPathComponent(entry.fileName)
-        let partialURL = finalURL.deletingPathExtension().appendingPathExtension("partial")
+        let partialURL = downloadsDirectory.appendingPathComponent("\(UUID().uuidString).partial")
+        var preservingFinalization = false
         do {
             try ensureDirectory()
-            try? fm.removeItem(at: partialURL)
             try fm.moveItem(at: tempURL, to: partialURL)
             if fm.fileExists(atPath: finalURL.path) {
-                _ = try fm.replaceItemAt(finalURL, withItemAt: partialURL)
-            } else {
-                try fm.moveItem(at: partialURL, to: finalURL)
+                throw CocoaError(.fileWriteFileExists)
             }
+            preservingFinalization = true
+            let receiptURL = finalizationReceiptURL(videoId: videoId)
+            try fm.createDirectory(at: receiptURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            guard try fileIdentity(at: receiptURL) == nil,
+                let identity = try fileIdentity(at: partialURL)
+            else { throw CocoaError(.fileWriteFileExists) }
+            let receipt = FinalizationReceipt(
+                fileName: entry.fileName, partialName: partialURL.lastPathComponent,
+                fileNumber: identity.fileNumber, systemNumber: identity.systemNumber)
+            try fileOperations.writeReceipt(JSONEncoder().encode(receipt), receiptURL)
+            try fileOperations.moveFinal(partialURL, finalURL)
         } catch {
             downloadStoreLog.error(
                 "finalize failed for \(videoId, privacy: .public): \(error.localizedDescription, privacy: .public)")
-            try? fm.removeItem(at: partialURL)
-            setStatus(videoId: videoId, status: .failed, error: error.localizedDescription)
+            if preservingFinalization {
+                report(error, action: "finish the download")
+            } else {
+                setStatus(videoId: videoId, status: .failed, error: error.localizedDescription)
+            }
             return false
         }
-        setStatus(videoId: videoId, status: .complete)
-        return true
+        guard let index = entries.firstIndex(where: { $0.videoId == videoId }) else { return false }
+        entries[index].status = .complete
+        entries[index].errorMessage = nil
+        entries[index].isPaused = false
+        entries[index].bytesPerSecond = 0
+        entries[index].progress = 1
+        return saveManifest()
     }
 
     /// Deletes the MP4 file and removes the record from the manifest.
-    public func remove(videoId: String) {
-        if let entry = entry(for: videoId) {
-            try? FileManager.default.removeItem(at: fileURL(for: entry))
+    @discardableResult
+    public func remove(videoId: String) -> Bool {
+        guard manifestReadable, let entry = entry(for: videoId) else { return false }
+        do {
+            try removeIfPresent(fileURL(for: entry))
+            try removeIfPresent(staging.directory(for: videoId))
+        } catch {
+            report(error, action: "delete the download")
+            return false
         }
-        staging.remove(videoId: videoId)
+        let previous = entries
         entries.removeAll { $0.videoId == videoId }
-        saveManifest()
+        guard saveManifest() else {
+            entries = previous
+            return false
+        }
+        return true
+    }
+
+    private func removeIfPresent(_ url: URL) throws {
+        do {
+            try fileOperations.remove(url)
+        } catch {
+            let nsError = error as NSError
+            guard nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileNoSuchFileError else {
+                throw error
+            }
+        }
     }
 
     // MARK: - Reconcile
 
-    /// Repairs state left over from a previous launch: missing files and stray `.partial` files.
+    /// Repairs state left over from a previous launch without deleting recoverable media.
     /// Queued / downloading / merging entries are deliberately left alone: with a background
     /// `URLSession` they may still be running or fully staged. `VideoDownloadService` decides
     /// their fate after asking the session for its live tasks.
-    func reconcile() {
+    func reconcile(persist: Bool = true) {
         let fm = FileManager.default
         var changed = false
         for index in entries.indices {
@@ -313,33 +401,129 @@ public final class DownloadStore {
                     entries[index].errorMessage = "File missing"
                     changed = true
                 }
-            case .queued, .downloading, .merging, .failed:
+            case .queued, .downloading, .merging:
+                do {
+                    if try recoverFinalizedFile(for: entries[index]) {
+                        entries[index].status = .complete
+                        entries[index].errorMessage = nil
+                        entries[index].isPaused = false
+                        entries[index].progress = 1
+                        changed = true
+                    }
+                } catch {
+                    report(error, action: "recover the download library")
+                    return
+                }
+            case .failed:
                 break
             }
         }
-        if let names = try? fm.contentsOfDirectory(atPath: downloadsDirectory.path) {
-            for name in names where name.hasSuffix(".partial") {
-                try? fm.removeItem(at: downloadsDirectory.appendingPathComponent(name))
-            }
+        if changed && persist { saveManifest() }
+    }
+
+    private func finalizationReceiptURL(videoId: String) -> URL {
+        staging.directory(for: videoId).appendingPathComponent("finalization.json")
+    }
+
+    private func fileIdentity(at url: URL) throws -> (fileNumber: UInt64, systemNumber: UInt64)? {
+        let attributes: [FileAttributeKey: Any]
+        do {
+            attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+        } catch {
+            let nsError = error as NSError
+            if nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoSuchFileError { return nil }
+            throw error
         }
-        if changed { saveManifest() }
+        guard let file = attributes[.systemFileNumber] as? NSNumber,
+            let system = attributes[.systemNumber] as? NSNumber
+        else { throw CocoaError(.fileReadUnknown) }
+        return (file.uint64Value, system.uint64Value)
+    }
+
+    private func recoverFinalizedFile(for entry: DownloadedVideo) throws -> Bool {
+        let receiptURL = finalizationReceiptURL(videoId: entry.videoId)
+        guard try fileIdentity(at: receiptURL) != nil else { return false }
+        let receipt = try JSONDecoder().decode(FinalizationReceipt.self, from: Data(contentsOf: receiptURL))
+        guard receipt.fileName == entry.fileName,
+            receipt.partialName == URL(fileURLWithPath: receipt.partialName).lastPathComponent
+        else { throw CocoaError(.fileReadCorruptFile) }
+        let partial = downloadsDirectory.appendingPathComponent(receipt.partialName)
+        let final = fileURL(for: entry)
+        func matches(_ identity: (fileNumber: UInt64, systemNumber: UInt64)?) -> Bool {
+            identity?.fileNumber == receipt.fileNumber && identity?.systemNumber == receipt.systemNumber
+        }
+        if matches(try fileIdentity(at: final)) { return true }
+        guard try fileIdentity(at: final) == nil, matches(try fileIdentity(at: partial)) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        try fileOperations.moveFinal(partial, final)
+        return true
     }
 
     // MARK: - Persistence
 
-    private func loadManifest() {
-        guard let data = try? Data(contentsOf: manifestURL),
-            let decoded = try? JSONDecoder().decode([DownloadedVideo].self, from: data)
-        else {
-            return
+    private func loadManifest(allowMissing: Bool = true) {
+        do {
+            let data = try fileOperations.read(manifestURL)
+            entries = try JSONDecoder().decode([DownloadedVideo].self, from: data)
+            manifestReadable = true
+            persistenceError = nil
+        } catch {
+            let nsError = error as NSError
+            if allowMissing && nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoSuchFileError {
+                do {
+                    _ = try FileManager.default.attributesOfItem(atPath: manifestURL.path)
+                } catch {
+                    let attributesError = error as NSError
+                    if attributesError.domain == NSCocoaErrorDomain
+                        && attributesError.code == NSFileReadNoSuchFileError
+                    {
+                        manifestReadable = true
+                        persistenceError = nil
+                        return
+                    }
+                }
+            }
+            manifestReadable = false
+            report(error, action: "read the download library")
+            persistenceError =
+                "Could not read the download library: \(error.localizedDescription). "
+                + "Restore manifest.json from a backup in \(downloadsDirectory.path), then retry. "
+                + "Existing media files have been left in that folder."
         }
-        entries = decoded
     }
 
-    private func saveManifest() {
-        try? ensureDirectory()
-        guard let data = try? JSONEncoder().encode(entries) else { return }
-        try? data.write(to: manifestURL, options: .atomic)
+    @discardableResult
+    private func saveManifest() -> Bool {
+        guard manifestReadable else { return false }
+        do {
+            try ensureDirectory()
+            let data = try JSONEncoder().encode(entries)
+            try fileOperations.write(data, manifestURL)
+            persistenceError = nil
+            return true
+        } catch {
+            report(error, action: "save the download library")
+            return false
+        }
+    }
+
+    /// Retry after restoring access to the manifest; the original is never replaced on read failure.
+    public func retryPersistence() {
+        if !manifestReadable {
+            loadManifest(allowMissing: false)
+        }
+        guard manifestReadable else { return }
+        persistenceError = nil
+        reconcile(persist: false)
+        if persistenceError == nil { _ = saveManifest() }
+    }
+
+    private func report(_ error: Error, action: String) {
+        downloadStoreLog.error("Could not \(action, privacy: .public): \(error.localizedDescription, privacy: .public)")
+        persistenceError =
+            "Could not \(action): \(error.localizedDescription). Check device storage and try again. "
+            + "Existing files are kept where possible; check the Downloads folder before removing anything."
     }
 
     /// Creates the downloads directory and excludes it from iCloud/device backup.

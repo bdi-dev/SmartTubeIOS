@@ -65,6 +65,9 @@ final class PlayerControlsUITests: XCTestCase {
         guard playPauseButton.waitForExistence(timeout: 8) else {
             try captureAndSkip("player.playPauseButton not found — cannot verify tap target size", in: app)
         }
+        XCTAssertTrue(
+            ["Play", "Pause", "Replay"].contains(playPauseButton.label),
+            "The player must announce the current play, pause, or replay action")
         let frame = playPauseButton.frame
         XCTAssertGreaterThanOrEqual(
             frame.width, 44,

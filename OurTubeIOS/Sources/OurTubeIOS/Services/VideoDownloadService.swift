@@ -62,6 +62,7 @@ public final class VideoDownloadService {
     @ObservationIgnored private let workScope: any BackgroundWorkScope
     @ObservationIgnored private let maxConcurrent: Int
     @ObservationIgnored private let liveActivitiesEnabled: Bool
+    @ObservationIgnored private let holdReasonProvider: (@MainActor (Bool?) -> DownloadHoldReason?)?
     @ObservationIgnored private var pending: [Video] = []
     /// Queued videos that must be fetched from the yt-dlp server (set by `enqueue(forceServer:)`).
     @ObservationIgnored private var forcedServer: Set<String> = []
@@ -83,6 +84,7 @@ public final class VideoDownloadService {
     @ObservationIgnored private var leadVideoId: String?
     @ObservationIgnored private var eventTask: Task<Void, Never>?
     @ObservationIgnored private var recoveryTask: Task<Void, Never>?
+    @ObservationIgnored private var recoveryPending: Bool
 
     #if os(iOS)
     @available(iOS 16.1, *)
@@ -104,7 +106,8 @@ public final class VideoDownloadService {
         workScope: (any BackgroundWorkScope)? = nil,
         maxConcurrent: Int = DownloadTuning.maxConcurrent,
         liveActivitiesEnabled: Bool = true,
-        autoRecover: Bool = true
+        autoRecover: Bool = true,
+        holdReasonProvider: (@MainActor (Bool?) -> DownloadHoldReason?)? = nil
     ) {
         self.store = store
         self.fetcher = fetcher ?? ConfigurableDownloadFetcher(native: InnerTubeDownloadFetcher(api: api))
@@ -112,6 +115,8 @@ public final class VideoDownloadService {
         self.workScope = workScope ?? SystemBackgroundWorkScope()
         self.maxConcurrent = max(1, maxConcurrent)
         self.liveActivitiesEnabled = liveActivitiesEnabled
+        self.holdReasonProvider = holdReasonProvider
+        self.recoveryPending = autoRecover
 
         let events = self.transfer.events
         eventTask = Task { [weak self] in
@@ -145,18 +150,21 @@ public final class VideoDownloadService {
             }
         }
         // Set on every enqueue, so a stale flag from an earlier cancelled request cannot apply here.
+        guard
+            store.upsert(
+                DownloadedVideo(
+                    videoId: video.id,
+                    title: video.title,
+                    channelTitle: video.channelTitle,
+                    thumbnailURL: video.thumbnailURL,
+                    duration: video.duration ?? 0,
+                    fileName: store.fileName(for: video.id),
+                    downloadedAt: Date(),
+                    status: .queued,
+                    isAudioOnly: audioOnly,
+                    forceServer: forceServer))
+        else { return }
         if forceServer { forcedServer.insert(video.id) } else { forcedServer.remove(video.id) }
-        store.upsert(
-            DownloadedVideo(
-                videoId: video.id,
-                title: video.title,
-                channelTitle: video.channelTitle,
-                thumbnailURL: video.thumbnailURL,
-                duration: video.duration ?? 0,
-                fileName: store.fileName(for: video.id),
-                downloadedAt: Date(),
-                status: .queued,
-                isAudioOnly: audioOnly))
         pending.append(video)
         if !state.isActive { state = .fetching }
         pump()
@@ -188,6 +196,7 @@ public final class VideoDownloadService {
             jobs[videoId] != nil
         else { return }
         store.setPaused(videoId: videoId, true)
+        guard store.entry(for: videoId)?.isPaused == true else { return }
         speedTrackers[videoId]?.reset()
         Task { await transfer.pause(videoId: videoId) }
     }
@@ -196,6 +205,7 @@ public final class VideoDownloadService {
     public func resume(videoId: String) {
         guard let entry = store.entry(for: videoId), entry.status == .downloading, entry.isPaused else { return }
         store.setPaused(videoId: videoId, false)
+        guard store.entry(for: videoId)?.isPaused == false else { return }
         if currentHoldReason() != nil {
             // Still held by the settings: it will start when they allow it.
             policySuspended.insert(videoId)
@@ -208,6 +218,7 @@ public final class VideoDownloadService {
     // MARK: - Settings policy
 
     private func currentHoldReason(cellularOnly: Bool? = nil) -> DownloadHoldReason? {
+        if let holdReasonProvider { return holdReasonProvider(cellularOnly) }
         let settings = AppSettings.loadPersisted()
         return DownloadNetworkPolicy.holdReason(
             downloadsEnabled: settings.downloadsEnabled, allowCellular: settings.allowCellularDownloads,
@@ -233,7 +244,10 @@ public final class VideoDownloadService {
                 Task { await transfer.resume(videoId: id) }
             }
         }
-        if reason == nil { policySuspended = policySuspended.filter { id in running.contains(id) } }
+        if reason == nil {
+            policySuspended = policySuspended.filter { id in running.contains(id) }
+            pump()
+        }
     }
 
     /// Re-queues a failed download. The stream URLs are resolved again, so an expired link is fine.
@@ -246,7 +260,8 @@ public final class VideoDownloadService {
                 channelTitle: entry.channelTitle,
                 thumbnailURL: entry.thumbnailURL,
                 duration: entry.duration),
-            audioOnly: entry.isAudioOnly)
+            audioOnly: entry.isAudioOnly,
+            forceServer: entry.forceServer)
     }
 
     /// Clears a momentary `.done` / `.failed` result after the UI has shown it.
@@ -254,7 +269,11 @@ public final class VideoDownloadService {
         if !state.isActive { state = .idle }
     }
 
-    // MARK: - Recovery
+}
+
+// MARK: - Recovery and queue
+
+extension VideoDownloadService {
 
     /// Reconciles in-flight entries left over from a previous launch with what the background
     /// session actually still has:
@@ -262,17 +281,28 @@ public final class VideoDownloadService {
     /// - every part staged but nothing live: resume post-processing;
     /// - neither: `failed("Interrupted")`.
     public func recoverInterruptedDownloads() async {
+        guard store.manifestReadable, store.persistenceError == nil else { return }
         let live = await transfer.liveTransfers()
         for entry in store.entries where Self.isInFlight(entry.status) {
+            guard store.persistenceError == nil else { break }
             let id = entry.videoId
             if active.contains(id) || pending.contains(where: { $0.id == id }) { continue }
             guard let job = staging.load(videoId: id) else {
+                if entry.status == .queued {
+                    if entry.forceServer { forcedServer.insert(id) }
+                    pending.append(
+                        Video(
+                            id: id, title: entry.title, channelTitle: entry.channelTitle,
+                            thumbnailURL: entry.thumbnailURL, duration: entry.duration))
+                    continue
+                }
                 failInterrupted(videoId: id)
                 continue
             }
             let hasLiveTransfer = live.contains { $0.videoId == id }
             if hasLiveTransfer {
                 adopt(job, status: .downloading)
+                if entry.isPaused { await transfer.pause(videoId: id) }
                 refreshAggregate()
             } else if job.isComplete {
                 adopt(job, status: .merging)
@@ -281,14 +311,14 @@ public final class VideoDownloadService {
                 failInterrupted(videoId: id)
             }
         }
-        // Staging left behind by entries that no longer exist or are no longer in flight.
-        if let names = try? FileManager.default.contentsOfDirectory(atPath: staging.root.path) {
-            for name in names {
-                let inFlight = store.entry(for: name).map { Self.isInFlight($0.status) } ?? false
-                if !inFlight && !active.contains(name) { staging.remove(videoId: name) }
-            }
+        var order: [String: Int] = [:]
+        for (index, entry) in store.entries.enumerated() where order[entry.videoId] == nil {
+            order[entry.videoId] = index
         }
-        pump()
+        pending.sort { (order[$0.id] ?? .max) < (order[$1.id] ?? .max) }
+        recoveryPending = false
+        refreshAggregate()
+        refreshPolicy()
     }
 
     private func adopt(_ job: DownloadJob, status: DownloadedVideo.Status) {
@@ -301,8 +331,8 @@ public final class VideoDownloadService {
     }
 
     private func failInterrupted(videoId: String) {
+        guard store.setStatus(videoId: videoId, status: .failed, error: Self.interruptedMessage) else { return }
         staging.remove(videoId: videoId)
-        store.setStatus(videoId: videoId, status: .failed, error: Self.interruptedMessage)
         store.setProgress(videoId: videoId, progress: 0)
         refreshAggregate()
     }
@@ -320,6 +350,11 @@ public final class VideoDownloadService {
     }
 
     private func pump() {
+        guard !recoveryPending, store.manifestReadable, store.persistenceError == nil, holdReason == nil else { return }
+        if let reason = currentHoldReason() {
+            holdReason = reason
+            return
+        }
         while active.count < maxConcurrent, !pending.isEmpty {
             let video = pending.removeFirst()
             guard store.entry(for: video.id)?.status == .queued else { continue }
@@ -333,7 +368,12 @@ public final class VideoDownloadService {
     /// Resolves the streams, persists the job record, and hands each part to the transfer layer.
     private func begin(_ video: Video) async {
         let id = video.id
-        store.setStatus(videoId: id, status: .downloading)
+        guard store.setStatus(videoId: id, status: .downloading) else {
+            active.remove(id)
+            starting[id] = nil
+            pending.insert(video, at: 0)
+            return
+        }
         store.setProgress(videoId: id, progress: 0)
         promoteLead(id, title: video.title)
         refreshAggregate()
@@ -370,7 +410,11 @@ public final class VideoDownloadService {
         }
     }
 
-    // MARK: - Transfer events
+}
+
+// MARK: - Transfer events and completion
+
+extension VideoDownloadService {
 
     private func handle(_ event: BackgroundTransferEvent) {
         switch event {
@@ -400,6 +444,7 @@ public final class VideoDownloadService {
     /// The job for an in-flight video: the in-memory one, or (events can arrive before
     /// `recoverInterruptedDownloads` has run after a relaunch) the one persisted on disk.
     private func trackedJob(_ videoId: String) -> DownloadJob? {
+        guard store.persistenceError == nil else { return nil }
         if let job = jobs[videoId] { return job }
         guard let entry = store.entry(for: videoId), Self.isInFlight(entry.status),
             !pending.contains(where: { $0.id == videoId }),
@@ -411,6 +456,7 @@ public final class VideoDownloadService {
 
     private func handleStaged(_ id: DownloadTransferID) {
         let videoId = id.videoId
+        guard store.manifestReadable, store.persistenceError == nil else { return }
         guard var job = trackedJob(videoId), store.entry(for: videoId) != nil else {
             // Late event for something cancelled or removed: drop its bytes.
             if !active.contains(videoId) { staging.remove(videoId: videoId) }
@@ -458,7 +504,11 @@ public final class VideoDownloadService {
 
     private func startPostProcessing(videoId id: String) {
         guard postProcessing[id] == nil, let job = jobs[id] else { return }
-        store.setStatus(videoId: id, status: .merging)
+        guard store.setStatus(videoId: id, status: .merging) else {
+            active.remove(id)
+            jobs[id] = nil
+            return
+        }
         if id == leadVideoId {
             refreshAggregate()
             #if os(iOS)
@@ -491,6 +541,10 @@ public final class VideoDownloadService {
             }
             if store.finalize(videoId: id, from: tempURL) {
                 succeed(videoId: id)
+            } else if store.persistenceError != nil {
+                postProcessing[id] = nil
+                active.remove(id)
+                refreshAggregate()
             } else {
                 try? FileManager.default.removeItem(at: tempURL)
                 fail(
@@ -527,14 +581,15 @@ public final class VideoDownloadService {
         postProcessing[id] = nil
         let transfer = self.transfer
         cancelling[id] = Task { await transfer.cancel(videoId: id) }
-        staging.remove(videoId: id)
         jobs[id] = nil
         fractions[id] = nil
         partBytes[id] = nil
         speedTrackers[id] = nil
         pending.removeAll { $0.id == id }
         let wasActive = active.remove(id) != nil
-        store.setStatus(videoId: id, status: .failed, error: message)
+        if store.setStatus(videoId: id, status: .failed, error: message) {
+            staging.remove(videoId: id)
+        }
         store.setProgress(videoId: id, progress: 0)
         if wasActive {
             finish(videoId: id, failure: message)

@@ -4,6 +4,29 @@ import Testing
 @testable import OurTubeIOS
 @testable import OurTubeIOSCore
 
+private actor NASHealthGate {
+    private var started = false
+    private var startWaiter: CheckedContinuation<Void, Never>?
+    private var releaseWaiter: CheckedContinuation<Void, Never>?
+
+    func wait() async {
+        started = true
+        startWaiter?.resume()
+        startWaiter = nil
+        await withCheckedContinuation { releaseWaiter = $0 }
+    }
+
+    func waitUntilStarted() async {
+        if started { return }
+        await withCheckedContinuation { startWaiter = $0 }
+    }
+
+    func release() {
+        releaseWaiter?.resume()
+        releaseWaiter = nil
+    }
+}
+
 /// Scripted stand-in for the yt-dlp server. Pages are served in order; failures are set per test.
 private final class NASFakeClient: YtDlpServerClient, @unchecked Sendable {
     var healthResult: Result<YtDlpHealth, Error> = .success(YtDlpHealth(ok: true, ytdlpVersion: "x", apiVersion: 2))
@@ -11,6 +34,7 @@ private final class NASFakeClient: YtDlpServerClient, @unchecked Sendable {
     var libraryFailure: Error?
     var setKeepFailure: Error?
     var deleteFailure: Error?
+    var healthGate: NASHealthGate?
     private(set) var healthCalls = 0
     private(set) var cursors: [String?] = []
     private(set) var keepCalls: [(videoId: String, keep: Bool)] = []
@@ -18,8 +42,9 @@ private final class NASFakeClient: YtDlpServerClient, @unchecked Sendable {
 
     init(pages: [YtDlpLibraryPage] = []) { self.pages = pages }
 
-    func health() throws -> YtDlpHealth {
+    func health() async throws -> YtDlpHealth {
         healthCalls += 1
+        await healthGate?.wait()
         return try healthResult.get()
     }
 
@@ -153,27 +178,58 @@ struct NASLibraryViewModelPagingTests {
         #expect(vm.available.map(\.videoId) == ["p0", "p1"])
     }
 
-    @Test("an API version below 2 or missing keeps the section hidden", arguments: [1, nil] as [Int?])
-    func oldServerHidden(apiVersion: Int?) async {
+    @Test("an API version below 2 or missing shows an incompatible message", arguments: [1, nil] as [Int?])
+    func oldServerIncompatible(apiVersion: Int?) async {
         let client = NASFakeClient(pages: [YtDlpLibraryPage(items: [item("p0")], nextCursor: nil)])
         client.healthResult = .success(YtDlpHealth(ok: true, ytdlpVersion: "x", apiVersion: apiVersion))
         let vm = NASLibraryViewModel(client: client, store: makeStore())
 
         await vm.appear()
 
-        #expect(vm.gate == .hidden)
+        #expect(vm.gate == .visible)
+        #expect(vm.message == "NAS server version is incompatible")
         #expect(client.cursors.isEmpty)
     }
 
-    @Test("an unreachable server keeps the section hidden")
-    func unreachableHidden() async {
+    @Test("retry recovers after an incompatible server is upgraded")
+    func upgradedServer() async {
+        let client = NASFakeClient()
+        client.healthResult = .success(YtDlpHealth(ok: true, ytdlpVersion: "x", apiVersion: 1))
+        let vm = NASLibraryViewModel(client: client, store: makeStore())
+        await vm.appear()
+
+        client.healthResult = .success(YtDlpHealth(ok: true, ytdlpVersion: "x", apiVersion: 2))
+        await vm.refresh()
+
+        #expect(vm.hasLoadedPage)
+        #expect(vm.message == nil)
+        #expect(client.healthCalls == 2)
+    }
+
+    @Test("an unreachable server shows an error")
+    func unreachable() async {
         let client = NASFakeClient(pages: [YtDlpLibraryPage(items: [item("p0")], nextCursor: nil)])
         client.healthResult = .failure(YtDlpServerError(message: "offline", status: nil))
         let vm = NASLibraryViewModel(client: client, store: makeStore())
 
         await vm.appear()
 
-        #expect(vm.gate == .hidden)
+        #expect(vm.gate == .visible)
+        #expect(vm.message == "NAS unreachable")
+        #expect(client.cursors.isEmpty)
+    }
+
+    @Test("a failed health check distinguishes unauthorized and unhealthy servers")
+    func healthFailures() async {
+        let client = NASFakeClient()
+        client.healthResult = .failure(YtDlpServerError(message: "rejected", status: 401))
+        let vm = NASLibraryViewModel(client: client, store: makeStore())
+        await vm.appear()
+        #expect(vm.message == "Token revoked or wrong")
+
+        client.healthResult = .success(YtDlpHealth(ok: false, ytdlpVersion: "x", apiVersion: 2))
+        await vm.refresh()
+        #expect(vm.message == "NAS unreachable")
         #expect(client.cursors.isEmpty)
     }
 
@@ -283,16 +339,52 @@ struct NASLibraryViewModelActionTests {
 @MainActor
 @Suite("NASLibraryViewModel offline and refresh")
 struct NASLibraryViewModelRefreshTests {
-    @Test("a server that is unreachable before any load keeps the section hidden")
-    func unreachableBeforeLoadStaysHidden() async {
+    @Test("a page failure before any load remains visible and can be retried")
+    func firstPageFailureCanRetry() async {
         let client = NASFakeClient(pages: [YtDlpLibraryPage(items: [item("p0")], nextCursor: nil)])
         client.libraryFailure = YtDlpServerError(message: "offline", status: nil)
         let vm = NASLibraryViewModel(client: client, store: makeStore())
 
         await vm.appear()
 
-        #expect(vm.gate == .hidden)
+        #expect(vm.gate == .visible)
+        #expect(vm.message == "NAS unreachable")
+        #expect(!vm.hasLoadedPage)
         #expect(vm.items.isEmpty)
+
+        client.libraryFailure = nil
+        await vm.refresh()
+        #expect(vm.message == nil)
+        #expect(vm.hasLoadedPage)
+        #expect(vm.items.map(\.videoId) == ["p0"])
+    }
+
+    @Test("a successful empty page is distinguishable from failure")
+    func emptyPage() async {
+        let vm = NASLibraryViewModel(client: NASFakeClient(), store: makeStore())
+        await vm.appear()
+        #expect(vm.isVisible)
+        #expect(vm.hasLoadedPage)
+        #expect(vm.available.isEmpty)
+        #expect(vm.message == nil)
+    }
+
+    @Test("the configured section shows loading during the first health check")
+    func loadingHealth() async {
+        let client = NASFakeClient()
+        let gate = NASHealthGate()
+        client.healthGate = gate
+        let vm = NASLibraryViewModel(client: client, store: makeStore())
+        let loading = Task { await vm.appear() }
+        await gate.waitUntilStarted()
+        #expect(vm.isVisible)
+        #expect(vm.isLoading)
+        #expect(!vm.hasLoadedPage)
+        #expect(vm.message == nil)
+        await gate.release()
+        await loading.value
+        #expect(!vm.isLoading)
+        #expect(vm.hasLoadedPage)
     }
 
     @Test("refresh reloads page 1 and replaces the rows")
@@ -350,18 +442,23 @@ struct NASLibraryViewModelRefreshTests {
         #expect(vm.gate == .visible)
     }
 
-    @Test("refresh checks the gate again when the section was hidden")
-    func refreshRechecksHiddenGate() async {
+    @Test("retry checks health again and recovers without disturbing local downloads")
+    func retryRechecksHealth() async {
         let client = NASFakeClient(pages: [YtDlpLibraryPage(items: [item("p0")], nextCursor: nil)])
         client.healthResult = .failure(YtDlpServerError(message: "offline", status: nil))
-        let vm = NASLibraryViewModel(client: client, store: makeStore())
+        let store = makeStore([("local", .complete)])
+        let vm = NASLibraryViewModel(client: client, store: store)
         await vm.appear()
-        #expect(vm.gate == .hidden)
+        #expect(vm.gate == .visible)
+        #expect(store.video(for: store.entries[0]) != nil)
 
         client.healthResult = .success(YtDlpHealth(ok: true, ytdlpVersion: "x", apiVersion: 2))
         await vm.refresh()
 
         #expect(vm.gate == .visible)
+        #expect(vm.message == nil)
+        #expect(client.healthCalls == 2)
         #expect(vm.items.map(\.videoId) == ["p0"])
+        #expect(store.entries.map(\.videoId) == ["local"])
     }
 }

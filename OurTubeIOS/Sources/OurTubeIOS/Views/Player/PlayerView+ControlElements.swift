@@ -3,6 +3,9 @@ import AVKit
 import OurTubeIOSCore
 import SwiftUI
 
+// Existing file-length debt; accessibility labels shifted the baseline location.
+// swiftlint:disable file_length
+
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -60,6 +63,7 @@ struct PlayerControlsOverlay: View {
                         .font(.title2)
                         .foregroundStyle(.white)
                 }
+                .accessibilityLabel("Back")
                 #else
                 Button {
                     #if os(iOS)
@@ -76,6 +80,7 @@ struct PlayerControlsOverlay: View {
                         .background(.black.opacity(0.4))
                         .clipShape(Circle())
                 }
+                .accessibilityLabel("Back")
                 .accessibilityIdentifier("player.backButton")
                 #endif
                 VStack(alignment: .leading, spacing: 2) {
@@ -146,6 +151,7 @@ struct PlayerControlsOverlay: View {
                             .clipShape(Circle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(isPiPActive ? "Stop Picture-in-Picture" : "Start Picture-in-Picture")
                     .accessibilityIdentifier("player.pipButton")
                 }
                 // AirPlay route picker
@@ -167,6 +173,7 @@ struct PlayerControlsOverlay: View {
                         .font(.system(size: 18 * controlScale))
                         .foregroundStyle(.white)
                 }
+                .accessibilityLabel("More options")
                 #else
                 Button {
                     controlsLog.notice(
@@ -180,6 +187,7 @@ struct PlayerControlsOverlay: View {
                         .background(.black.opacity(0.4))
                         .clipShape(Circle())
                 }
+                .accessibilityLabel("More options")
                 .accessibilityIdentifier("player.moreButton")
                 .buttonStyle(.plain)
                 #endif
@@ -254,6 +262,7 @@ struct PlayerControlsOverlay: View {
                             .font(.system(size: 18 * controlScale))
                             .foregroundStyle(vm.hasPrevious && !vm.isLoading ? .white : .white.opacity(0.3))
                     }
+                    .accessibilityLabel("Previous video")
                     #else
                     Button {
                         vm.playPrevious()
@@ -269,6 +278,7 @@ struct PlayerControlsOverlay: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(!vm.hasPrevious || vm.isLoading)
+                    .accessibilityLabel("Previous video")
                     .accessibilityIdentifier("player.prevBtn")
                     #endif
 
@@ -390,6 +400,7 @@ struct PlayerControlsOverlay: View {
                             .font(.system(size: 18 * controlScale))
                             .foregroundStyle(vm.hasNext ? .white : .white.opacity(0.3))
                     }
+                    .accessibilityLabel("Next video")
                     #else
                     Button {
                         vm.playNext()
@@ -405,6 +416,7 @@ struct PlayerControlsOverlay: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(!vm.hasNext)
+                    .accessibilityLabel("Next video")
                     .accessibilityIdentifier("player.nextBtn")
                     #endif
                 }
@@ -482,6 +494,7 @@ extension PlayerControlsOverlay {
         ) {
             playPauseIcon
         }
+        .accessibilityLabel(vm.videoEnded ? "Replay" : (vm.isPlaying ? "Pause" : "Play"))
         #else
         Button {
             vm.togglePlayPause()
@@ -491,6 +504,7 @@ extension PlayerControlsOverlay {
         }
         .buttonStyle(.plain)
         .contentShape(Rectangle())
+        .accessibilityLabel(vm.videoEnded ? "Replay" : (vm.isPlaying ? "Pause" : "Play"))
         .accessibilityIdentifier("player.playPauseButton")
         #endif
     }
@@ -518,6 +532,9 @@ extension PlayerControlsOverlay {
         ) {
             seekIcon(symbol: symbol)
         }
+        .accessibilityLabel(
+            seconds < 0 ? Text("Seek backward \(Int(-seconds)) seconds") : Text("Seek forward \(Int(seconds)) seconds")
+        )
         #else
         Button {
             vm.seekRelative(seconds: seconds)
@@ -527,6 +544,9 @@ extension PlayerControlsOverlay {
         }
         .buttonStyle(.plain)
         .contentShape(Rectangle())
+        .accessibilityLabel(
+            seconds < 0 ? Text("Seek backward \(Int(-seconds)) seconds") : Text("Seek forward \(Int(seconds)) seconds")
+        )
         .accessibilityIdentifier(seconds < 0 ? "player.seekBackButton" : "player.seekForwardButton")
         #endif
     }

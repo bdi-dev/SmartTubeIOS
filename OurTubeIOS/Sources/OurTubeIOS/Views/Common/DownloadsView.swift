@@ -62,22 +62,36 @@ struct DownloadsView: View {
 
             downloadToggles
 
-            if downloadStore.entries.isEmpty && !(nasLibrary?.isVisible ?? false) {
+            if let error = downloadStore.persistenceError {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(error)
+                    Button("Retry library access") {
+                        downloadStore.retryPersistence()
+                        Task { await downloadService.recoverInterruptedDownloads() }
+                    }
+                }
+                .padding()
+            }
+
+            if downloadStore.entries.isEmpty && downloadStore.persistenceError == nil
+                && !(nasLibrary?.isVisible ?? false)
+            {
                 emptyState
             } else {
                 List {
                     ForEach(downloadStore.entries.sorted { $0.downloadedAt > $1.downloadedAt }) { entry in
-                        DownloadedVideoRow(
-                            entry: entry,
-                            holdReason: downloadService.holdReason,
-                            onRetry: { downloadService.retry(videoId: entry.videoId) },
-                            onPause: { downloadService.pause(videoId: entry.videoId) },
-                            onResume: { downloadService.resume(videoId: entry.videoId) }
-                        )
-                        .contentShape(Rectangle())
-                        .onTapGesture {
+                        Group {
                             if let video = downloadStore.video(for: entry) {
-                                playerRouter.openLocal(video: video)
+                                Button {
+                                    playerRouter.openLocal(video: video)
+                                } label: {
+                                    downloadedRow(entry)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(Text("Play \(entry.title)"))
+                            } else {
+                                downloadedRow(entry)
                             }
                         }
                         .contextMenu {
@@ -137,6 +151,16 @@ struct DownloadsView: View {
         } message: {
             Text("This video will be removed from your device. You can re-download it from the player.")
         }
+    }
+
+    private func downloadedRow(_ entry: DownloadedVideo) -> some View {
+        DownloadedVideoRow(
+            entry: entry,
+            holdReason: downloadService.holdReason,
+            onRetry: { downloadService.retry(videoId: entry.videoId) },
+            onPause: { downloadService.pause(videoId: entry.videoId) },
+            onResume: { downloadService.resume(videoId: entry.videoId) }
+        )
     }
 
     /// Changes whenever the server URL or token does (the token only as a hash, so it is not kept
@@ -213,10 +237,21 @@ struct DownloadsView: View {
                 .accessibilityIdentifier(AccessibilityID.Downloads.nasRow(item.videoId))
             }
             if let message = nas.message {
-                Text(message)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .accessibilityIdentifier(AccessibilityID.Downloads.nasMessage)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(message)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .accessibilityIdentifier(AccessibilityID.Downloads.nasMessage)
+                    Button("Retry") { Task { await nas.refresh() } }
+                        .accessibilityLabel("Retry NAS library")
+                        .disabled(nas.isLoading)
+                }
+            } else if nas.hasLoadedPage && nas.available.isEmpty && !nas.isLoading {
+                Text("No videos available on NAS")
+                    .foregroundStyle(.secondary)
+            }
+            if nas.isLoading || (!nas.hasLoadedPage && nas.message == nil) {
+                ProgressView("Loading NAS library")
             }
         } header: {
             HStack {

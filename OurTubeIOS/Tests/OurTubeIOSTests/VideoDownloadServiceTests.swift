@@ -2,6 +2,8 @@ import Foundation
 import Testing
 import os
 
+// Keep the queue, recovery and policy tests alongside their shared transfer fakes.
+// swiftlint:disable file_length
 @testable import InnerTubeKit
 @testable import OurTubeIOS
 @testable import OurTubeIOSCore
@@ -22,6 +24,7 @@ private final class FakeFetcher: DownloadFetching, @unchecked Sendable {
         var resolved: [String] = []
         var assembled: [(videoId: String, parts: Set<DownloadPart>)] = []
         var audioOnlyRequests: [String: Bool] = [:]
+        var forcedRequests: [String: Bool] = [:]
     }
 
     private let state = OSAllocatedUnfairLock(initialState: State())
@@ -31,6 +34,12 @@ private final class FakeFetcher: DownloadFetching, @unchecked Sendable {
     var assembled: [(videoId: String, parts: Set<DownloadPart>)] { state.withLock { $0.assembled } }
 
     var audioOnlyRequests: [String: Bool] { state.withLock { $0.audioOnlyRequests } }
+    var forcedRequests: [String: Bool] { state.withLock { $0.forcedRequests } }
+
+    func resolve(video: Video, audioOnly: Bool, forceServer: Bool) async throws -> DownloadPlan {
+        state.withLock { $0.forcedRequests[video.id] = forceServer }
+        return try await resolve(video: video, audioOnly: audioOnly)
+    }
 
     func resolve(video: Video, audioOnly: Bool) async throws -> DownloadPlan {
         state.withLock { $0.audioOnlyRequests[video.id] = audioOnly }
@@ -205,14 +214,16 @@ private struct Harness {
 @MainActor
 private func makeHarness(
     store existing: DownloadStore? = nil, fetcher: FakeFetcher = FakeFetcher(),
-    maxConcurrent: Int = DownloadTuning.maxConcurrent
+    maxConcurrent: Int = DownloadTuning.maxConcurrent,
+    holdReasonProvider: (@MainActor (Bool?) -> DownloadHoldReason?)? = nil,
+    autoRecover: Bool = false
 ) -> Harness {
     let store = existing ?? DownloadStore(directory: makeTempDirectory("VideoDownloadServiceTests"))
     let transfer = FakeTransfer(staging: store.staging)
     let scope = FakeWorkScope()
     let service = VideoDownloadService(
         store: store, fetcher: fetcher, transfer: transfer, workScope: scope, maxConcurrent: maxConcurrent,
-        liveActivitiesEnabled: false, autoRecover: false)
+        liveActivitiesEnabled: false, autoRecover: autoRecover, holdReasonProvider: holdReasonProvider)
     return Harness(service: service, store: store, transfer: transfer, fetcher: fetcher, scope: scope)
 }
 
@@ -506,11 +517,13 @@ struct VideoDownloadServiceRecoveryTests {
         #expect(harness.store.entry(for: "gone")?.errorMessage == "Interrupted")
     }
 
-    @Test("A queued entry from the previous launch fails as Interrupted")
-    func queuedFails() async throws {
+    @Test("A queued entry from the previous launch is restored")
+    func queuedRestored() async throws {
         let harness = try relaunch(videoId: "q", status: .queued, plan: nil)
         await harness.service.recoverInterruptedDownloads()
-        #expect(harness.store.entry(for: "q")?.errorMessage == "Interrupted")
+        #expect(await waitUntil { harness.transfer.startedVideoIds == ["q"] })
+        await harness.service.recoverInterruptedDownloads()
+        #expect(harness.transfer.startedVideoIds == ["q"])
     }
 
     @Test("Partial staging without a live task fails and is cleaned up")
@@ -522,12 +535,148 @@ struct VideoDownloadServiceRecoveryTests {
         #expect(!FileManager.default.fileExists(atPath: harness.store.staging.directory(for: "half").path))
     }
 
-    @Test("Orphaned staging directories are removed")
-    func orphanStagingRemoved() async throws {
+    @Test("An interrupted transfer keeps staging if its failure cannot be saved")
+    func interruptedFailureWritePreservesStaging() async throws {
+        let dir = makeTempDirectory("InterruptedWriteFailure")
+        let original = DownloadStore(directory: dir)
+        original.upsert(
+            DownloadedVideo(
+                videoId: "half", title: "T", channelTitle: "C", thumbnailURL: nil, duration: 5,
+                fileName: original.fileName(for: "half"), downloadedAt: Date(), status: .downloading))
+        try original.staging.save(DownloadJob(videoId: "half", plan: plan("half", [.video, .audio])))
+        try Data("staged".utf8).write(to: original.staging.stagedFile(videoId: "half", part: .video))
+        var operations = DownloadStore.FileOperations()
+        operations.write = { data, url in
+            let entries = try JSONDecoder().decode([DownloadedVideo].self, from: data)
+            if entries.contains(where: { $0.status == .failed }) {
+                throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError)
+            }
+            try data.write(to: url, options: .atomic)
+        }
+        let harness = makeHarness(store: DownloadStore(directory: dir, fileOperations: operations))
+        await harness.service.recoverInterruptedDownloads()
+        #expect(harness.store.persistenceError != nil)
+        #expect(harness.store.entry(for: "half")?.status == .downloading)
+        #expect(harness.store.staging.hasStagedFile(videoId: "half", part: .video))
+    }
+
+    @Test("Orphaned staging directories are preserved for recovery")
+    func orphanStagingPreserved() async throws {
         let harness = try relaunch(videoId: "keep", status: .complete, plan: nil)
         try harness.store.staging.save(DownloadJob(videoId: "orphan", plan: plan("orphan", [.muxed])))
         await harness.service.recoverInterruptedDownloads()
-        #expect(!FileManager.default.fileExists(atPath: harness.store.staging.directory(for: "orphan").path))
+        #expect(FileManager.default.fileExists(atPath: harness.store.staging.directory(for: "orphan").path))
+    }
+
+    @Test("A staged event cannot delete media while the manifest is unreadable")
+    func unreadableManifestPreservesStaging() async throws {
+        let dir = makeTempDirectory("UnreadableRecovery")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data("corrupt".utf8).write(to: dir.appendingPathComponent("manifest.json"))
+        let harness = makeHarness(store: DownloadStore(directory: dir))
+        try harness.store.staging.save(DownloadJob(videoId: "kept", plan: plan("kept", [.muxed])))
+        try harness.transfer.finish(tid("kept", .muxed))
+        harness.transfer.emit(.sessionEventsFinished)
+        #expect(await waitUntil { harness.transfer.eventsFinished == 1 })
+        await harness.service.recoverInterruptedDownloads()
+        #expect(harness.store.persistenceError != nil)
+        #expect(harness.store.staging.hasStagedFile(videoId: "kept", part: .muxed))
+    }
+
+    @Test("Restoring an unreadable manifest releases the auto-recovery queue")
+    func unreadableManifestRetryStartsQueue() async throws {
+        let dir = makeTempDirectory("UnreadableQueue")
+        let original = DownloadStore(directory: dir)
+        original.upsert(
+            DownloadedVideo(
+                videoId: "queued", title: "T", channelTitle: "C", thumbnailURL: nil, duration: 5,
+                fileName: original.fileName(for: "queued"), downloadedAt: Date()))
+        let manifest = dir.appendingPathComponent("manifest.json")
+        let saved = try Data(contentsOf: manifest)
+        try Data("corrupt".utf8).write(to: manifest)
+        let harness = makeHarness(store: DownloadStore(directory: dir), autoRecover: true)
+        await harness.service.recoverInterruptedDownloads()
+        #expect(harness.transfer.started.isEmpty)
+        try saved.write(to: manifest)
+        harness.store.retryPersistence()
+        await harness.service.recoverInterruptedDownloads()
+        #expect(await waitUntil { harness.transfer.startedVideoIds == ["queued"] })
+        await harness.service.recoverInterruptedDownloads()
+        #expect(harness.transfer.startedVideoIds == ["queued"])
+    }
+
+    @Test("A failed completion write relaunches as complete without another download")
+    func finalizedManifestFailureRelaunch() async throws {
+        let dir = makeTempDirectory("FinalizedRecovery")
+        var operations = DownloadStore.FileOperations()
+        operations.write = { data, url in
+            let entries = try JSONDecoder().decode([DownloadedVideo].self, from: data)
+            if entries.contains(where: { $0.status == .complete }) {
+                throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError)
+            }
+            try data.write(to: url, options: .atomic)
+        }
+        let harness = makeHarness(store: DownloadStore(directory: dir, fileOperations: operations))
+        harness.service.enqueue(video: makeVideo("finished"))
+        #expect(await waitUntil { harness.transfer.startedVideoIds == ["finished"] })
+        try harness.transfer.finish(tid("finished", .muxed))
+        #expect(await waitUntil { harness.store.persistenceError != nil })
+        let relaunched = makeHarness(store: DownloadStore(directory: dir))
+        await relaunched.service.recoverInterruptedDownloads()
+        #expect(relaunched.store.entry(for: "finished")?.status == .complete)
+        #expect(relaunched.store.video(for: try #require(relaunched.store.entry(for: "finished"))) != nil)
+        #expect(relaunched.transfer.started.isEmpty)
+        #expect(relaunched.fetcher.assembled.isEmpty)
+    }
+
+    @Test("Held queued requests retain FIFO, audio and server choices across repeated recovery")
+    func heldQueueRestoresIntent() async throws {
+        let dir = makeTempDirectory("HeldQueue")
+        let original = DownloadStore(directory: dir)
+        for id in ["first", "second"] {
+            original.upsert(
+                DownloadedVideo(
+                    videoId: id, title: id, channelTitle: "C", thumbnailURL: nil, duration: 5,
+                    fileName: original.fileName(for: id), downloadedAt: Date(),
+                    isAudioOnly: id == "first", forceServer: id == "first"))
+        }
+        let policy = TestDownloadPolicy()
+        let firstLaunch = makeHarness(
+            store: DownloadStore(directory: dir), maxConcurrent: 1, holdReasonProvider: { _ in policy.reason })
+        await firstLaunch.service.recoverInterruptedDownloads()
+        #expect(firstLaunch.transfer.started.isEmpty)
+        let harness = makeHarness(
+            store: DownloadStore(directory: dir), maxConcurrent: 1, holdReasonProvider: { _ in policy.reason })
+        await harness.service.recoverInterruptedDownloads()
+        await harness.service.recoverInterruptedDownloads()
+        #expect(harness.transfer.started.isEmpty)
+        #expect(harness.service.holdReason == .waitingForWiFi)
+        policy.reason = nil
+        harness.service.refreshPolicy()
+        #expect(await waitUntil { harness.transfer.startedVideoIds == ["first"] })
+        #expect(harness.fetcher.audioOnlyRequests["first"] == true)
+        #expect(harness.fetcher.forcedRequests["first"] == true)
+        try harness.transfer.finish(tid("first", .audio))
+        #expect(await waitUntil { harness.transfer.startedVideoIds == ["first", "second"] })
+        await harness.service.recoverInterruptedDownloads()
+        #expect(harness.transfer.startedVideoIds == ["first", "second"])
+    }
+
+    @MainActor
+    private final class TestDownloadPolicy {
+        var reason: DownloadHoldReason? = .waitingForWiFi
+    }
+
+    @Test("A user-paused live transfer remains paused on recovery")
+    func pausedLiveTransfer() async throws {
+        let harness = try relaunch(
+            videoId: "paused", status: .downloading, plan: plan("paused", [.muxed]),
+            live: [tid("paused", .muxed)])
+        harness.store.setPaused(videoId: "paused", true)
+        await harness.service.recoverInterruptedDownloads()
+        #expect(harness.store.entry(for: "paused")?.isPaused == true)
+        #expect(harness.transfer.paused == ["paused"])
+        #expect(harness.transfer.resumed.isEmpty)
     }
 
     @Test("A staged event arriving before recovery runs is attached to its persisted job")

@@ -46,6 +46,9 @@ public struct YtDlpServerConfig: Sendable, Equatable {
     public static func current(
         defaults: UserDefaults = .standard, keychain: any KeychainStore = SystemKeychainStore()
     ) -> YtDlpServerConfig {
+        if UITestLaunchConfiguration.smokeFixtureEnabled {
+            return YtDlpServerConfig(mode: .off, baseURL: nil, token: nil)
+        }
         let settings = AppSettings.loadPersisted(defaults: defaults)
         var token = keychain.get(service: keychainService, key: keychainKey)
         #if targetEnvironment(simulator)

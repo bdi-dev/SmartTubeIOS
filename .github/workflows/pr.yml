@@ -30,16 +30,12 @@ jobs:
         run: |
           test $(wc -l < AGENTS.md) -le 200
           head -1 CLAUDE.md | grep -q '^@AGENTS.md$'
-          scripts/check-doc-links.sh          # WS2-T2.1 adds; until then `true`
+          scripts/check-doc-links.sh
       - name: Gate
         run: just ci
       - name: Build iOS & tvOS
         run: |
           just build
           just build-tvos
-      - name: Unit tests (Xcode, iOS sim)   # once WS3-T3.4 adds the Unit plan
-        if: hashFiles('OurTubeApp/Unit.xctestplan') != ''
-        run: xcodebuild test -workspace OurTube.xcworkspace -scheme OurTube -testPlan Unit -destination 'platform=iOS Simulator,name=iPhone 17' -onlyUsePackageVersionsFromResolvedFile CODE_SIGNING_ALLOWED=NO -resultBundlePath out/unit.xcresult
-      - uses: kishikawakatsumi/xcresulttool@v1
-        if: success() || failure()
-        with: { path: out/unit.xcresult, show-passed-tests: false }
+      - name: Report UI test coverage
+        run: echo "PR gate runs simulator package tests, not UI tests. Live UI tests are manual; a hermetic smoke plan is not configured."

@@ -11,6 +11,8 @@ import CoreSpotlight
 
 /// Unified entry point for iOS, iPadOS and macOS.
 @main
+// Existing type length debt; this change adds fixture dependency injection.
+// swiftlint:disable:next type_body_length
 struct AppEntry: App {
     #if os(iOS)
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
@@ -34,6 +36,7 @@ struct AppEntry: App {
     @State private var queueInjectConsumed = false
     /// Shared download service for video cards. See OurTubeIOS/RootView.swift.
     @State private var cardDownloadService: VideoDownloadService
+    @State private var downloadStore: DownloadStore
     #if os(iOS)
     @State private var watchLaterAutoDownloader: WatchLaterAutoDownloader
     @State private var newUploadNotifier: NewUploadNotifier
@@ -48,6 +51,7 @@ struct AppEntry: App {
     private static let pendingRSSFeedKey = "pendingRSSFeedURL"
 
     init() {
+        let isSmokeFixture = UITestLaunchConfiguration.smokeFixtureEnabled
         // #92: read the setting before configuring Firebase (and before constructing
         // anything below that might log through CrashlyticsLogger) so that when
         // analytics are disabled, FirebaseApp.configure() is never called at all —
@@ -55,13 +59,15 @@ struct AppEntry: App {
         // domains are DNS-blocked. CrashlyticsLogger.isEnabled must be set first so its
         // methods know to skip Crashlytics.crashlytics() instead of hitting the fatal
         // "default app not configured" error.
-        let settingsStore = SettingsStore()
+        let settingsStore = SettingsStore(ephemeral: isSmokeFixture)
+        if isSmokeFixture { settingsStore.settings.historyState = .disabled }
         CrashlyticsLogger.isEnabled =
-            CrashlyticsLogger.hasUsableFirebaseConfig && !settingsStore.settings.disableAnalytics
+            CrashlyticsLogger.hasUsableFirebaseConfig && !settingsStore.settings.disableAnalytics && !isSmokeFixture
         if CrashlyticsLogger.isEnabled {
             FirebaseApp.configure()
         }
         let poTokenProvider: (any PoTokenProvider)? = {
+            if isSmokeFixture { return nil }
             if let url = settingsStore.settings.poTokenServiceURL {
                 return ServerPoTokenProvider(serviceURL: url)
             }
@@ -69,12 +75,18 @@ struct AppEntry: App {
         }()
         let api = InnerTubeAPI(authToken: nil, poTokenProvider: poTokenProvider)
         _api = State(initialValue: api)
-        _authService = State(initialValue: AuthService())
-        let browseViewModel = BrowseViewModel(api: api)
+        _authService = State(initialValue: AuthService(loadStoredSession: !isSmokeFixture))
+        #if DEBUG && os(iOS)
+        let browseAPI: any InnerTubeAPIProtocol = isSmokeFixture ? SmokeFixture.api : api
+        #else
+        let browseAPI: any InnerTubeAPIProtocol = api
+        #endif
+        let browseViewModel = BrowseViewModel(api: browseAPI)
         _browseViewModel = State(initialValue: browseViewModel)
         _settingsStore = State(initialValue: settingsStore)
         #if os(iOS)
         let playerStateStore = PlayerStateStore(api: api)
+        if isSmokeFixture { playerStateStore.vm.settings = settingsStore.settings }
         let tosPlayerStateStore = TOSPlayerStateStore()
         _playerStateStore = State(initialValue: playerStateStore)
         _tosPlayerStateStore = State(initialValue: tosPlayerStateStore)
@@ -85,17 +97,28 @@ struct AppEntry: App {
                 settingsStore: settingsStore
             ))
         #endif
-        _cardDownloadService = State(initialValue: VideoDownloadService(api: api))
+        #if DEBUG && os(iOS)
+        let downloads = isSmokeFixture ? SmokeFixture.makeDownloadStore() : DownloadStore.shared
+        let downloadService =
+            isSmokeFixture
+            ? SmokeFixture.makeDownloadService(api: api, store: downloads)
+            : VideoDownloadService(api: api, store: downloads)
+        #else
+        let downloads = DownloadStore.shared
+        let downloadService = VideoDownloadService(api: api, store: downloads)
+        #endif
+        _downloadStore = State(initialValue: downloads)
+        _cardDownloadService = State(initialValue: downloadService)
         #if os(iOS)
         _watchLaterAutoDownloader = State(
             initialValue: WatchLaterAutoDownloader(
-                source: api, network: SystemNetworkConditions(), store: .shared,
+                source: api, network: SystemNetworkConditions(), store: downloads,
                 service: _cardDownloadService.wrappedValue))
         _newUploadNotifier = State(initialValue: NewUploadNotifier(api: api))
         #endif
         #if os(iOS)
         // Task #353: keep the Home Screen widget's snapshot in step with the Home page.
-        HomeWidgetPublisher.attach(to: browseViewModel)
+        if !isSmokeFixture { HomeWidgetPublisher.attach(to: browseViewModel) }
         // Player-control App Intents (play/pause, skip, next) act on these stores.
         PlayerRemote.attach(playerState: playerStateStore, tosState: tosPlayerStateStore)
         #endif
@@ -240,7 +263,7 @@ struct AppEntry: App {
                     .environment(playerStateStore)
                     .environment(cardDownloadService)
             } else {
-                RootView()
+                RootView(downloadStore: downloadStore)
                     .environment(authService)
                     .environment(browseViewModel)
                     .environment(settingsStore)
@@ -291,18 +314,25 @@ struct AppEntry: App {
                 // Spotlight: recently watched videos (removed when history is off or cleared)
                 // and subscribed channels (removed on sign-out).
                 .onChange(of: LocalWatchHistoryStore.shared.entries.map(\.video.id), initial: true) { _, _ in
+                    guard !UITestLaunchConfiguration.smokeFixtureEnabled else { return }
                     syncSpotlightHistory()
                 }
-                .onChange(of: settingsStore.settings.historyState) { _, _ in syncSpotlightHistory() }
+                .onChange(of: settingsStore.settings.historyState) { _, _ in
+                    guard !UITestLaunchConfiguration.smokeFixtureEnabled else { return }
+                    syncSpotlightHistory()
+                }
                 .onChange(of: browseViewModel.subscribedChannels) { _, channels in
+                    guard !UITestLaunchConfiguration.smokeFixtureEnabled else { return }
                     if !channels.isEmpty { SpotlightIndexer.shared.syncChannels(channels) }
                 }
                 .onChange(of: authService.isSignedIn) { _, signedIn in
+                    guard !UITestLaunchConfiguration.smokeFixtureEnabled else { return }
                     if !signedIn { SpotlightIndexer.shared.syncChannels([]) }
                 }
                 #endif
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     if phase == .active {
+                        guard !UITestLaunchConfiguration.smokeFixtureEnabled else { return }
                         consumePendingVideoID()
                         consumePendingVideoFromLaunchArgs()
                         consumeDeepLinkFromLaunchArgs()

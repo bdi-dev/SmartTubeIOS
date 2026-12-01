@@ -1,4 +1,4 @@
-> status: current (2026-09-11)
+> status: current (2026-11-30)
 
 # How to run tests
 
@@ -9,27 +9,26 @@ All commands are `just` recipes (run `just` from the repo root to list them). Do
 
 ## Target simulator
 
-Single source of truth for the iOS/Catalyst target simulator — don't copy this UDID into other
-docs, link here instead.
-
-| Property | Value |
-|---|---|
-| Name | iPhone 17 |
-| UDID | `6CEE2FAC-7D50-4BD0-95E2-1361EDD7FAF6` |
-| OS | iOS 26.4.1 |
+The default iOS simulator is `iPhone 17`; override it with `just sim="<name>" <recipe>`.
+List locally available devices with `xcrun simctl list devices available`. If more than one device
+has the same name, select a unique name or UDID when running `xcodebuild` directly. tvOS builds
+use `just tv_sim="<name>" build-tvos` when the default is unavailable.
 
 ### One-time simulator setup
 
 Disable the crash dialog so a mid-test crash doesn't block subsequent tests (persists across
 reboots, reset if the simulator is erased):
 
+Use the selected simulator's UDID, not a machine-specific value from another checkout:
+
 ```bash
-xcrun simctl boot 6CEE2FAC-7D50-4BD0-95E2-1361EDD7FAF6 2>/dev/null; sleep 3
-xcrun simctl spawn 6CEE2FAC-7D50-4BD0-95E2-1361EDD7FAF6 \
-  defaults write com.apple.CrashReporter DialogType none
+xcrun simctl boot <UDID>
+xcrun simctl bootstatus <UDID> -b
+xcrun simctl spawn <UDID> defaults write com.apple.CrashReporter DialogType none
+xcrun simctl spawn <UDID> defaults read com.apple.CrashReporter DialogType
 ```
 
-Verify: `xcrun simctl spawn 6CEE2FAC-7D50-4BD0-95E2-1361EDD7FAF6 defaults read com.apple.CrashReporter DialogType` should print `none`.
+The last command should print `none`.
 
 ## Memory ceiling
 
@@ -40,13 +39,44 @@ it without more RAM.
 ## Commands
 
 - `just test-unit` — Swift Testing package tests, no simulator.
-- `just test-ui-legacy` — UI tests, 3 parallel workers. Temporary until WS3-T3.4 adds the
-  `Smoke`/`Live` test plans, at which point `just test-smoke`/`just test-ui` take over.
+- `just test-unit-filter <Name>` — a filtered package test run on the host.
+- `just test-unit-sim` — package tests on the iOS simulator, serially; used by `just ci`.
+- `just test-ui` — the existing `OurTube` UI plan, including live network-dependent tests, with
+  at most 3 workers. It is manual; the scheduled workflow is disabled.
+- `just test-ui-legacy` — UI-test target without a specific plan, at most 3 workers.
+- `just test-smoke` — currently fails explicitly: there is no hermetic Smoke plan yet.
 - `just test-ui-one <OurTubeUITests/Suite/testMethod>` — a single UI test.
 - Device/app log capture during a test run: `docs/how-to/device-logs.md`.
 
-## Known failure
+The debug-only `SmokeFixtureUITests` exercise search and download navigation using fixture data
+and local media. They can be selected with
+`just test-ui-one OurTubeUITests/SmokeFixtureUITests` on a disposable simulator. The fixture is
+not a network firewall: player stop and other app paths can still initiate network requests, so
+these tests are not a hermetic smoke gate and must not be used to claim offline isolation.
 
-`just test-unit` currently fails to build (pre-existing, not test-writing-related) — see
-`AGENTS.md`'s Gotchas. Native-macOS-only code in `TOSPlayerView.swift`/
-`TOSPlayerViewModel+WebBridge.swift` doesn't compile. Fixing it is WS4/WS5 scope.
+The UI recipes use fixed result-bundle paths. Move or remove the previous result bundle before
+rerunning a recipe; `xcodebuild` refuses to overwrite an existing bundle.
+
+## Test limitations
+
+The host package build is no longer blocked by the earlier native-macOS compilation errors.
+Simulator package tests run serially because some view-model suites are order-sensitive in parallel.
+The existing UI plan depends on live services and is not a hermetic PR smoke gate. Device-only
+behavior such as PiP and background refresh requires separate real-device verification.
+
+Simulator app builds also require `OurTubeApp/OurTubeApp/GoogleService-Info.plist`, even with
+signing disabled. For a build-only check without Firebase credentials, the checked-in
+`GoogleService-Info.plist.example` can be copied to that path temporarily. Do not overwrite an
+existing configuration; the example is not a usable Firebase configuration. Remove only the
+temporary copy after the check.
+
+## Manual accessibility checks
+
+On iPhone or iPad, turn on VoiceOver and exercise search suggestions and filters, local download
+playback and retry, player controls, and Settings. Check that controls announce their purpose and
+state, are individually operable, and that focus returns sensibly after dismissing a sheet.
+Repeat those journeys with an accessibility Dynamic Type size and check for clipped text and
+unreachable controls. On Apple TV, navigate Home, Search, Settings, and both player engines using
+only the Siri Remote; verify focus visibility, movement, activation, and return from overlays.
+Record device, OS, player engine, and any failures; simulator UI identifiers alone do not verify
+VoiceOver or remote usability.

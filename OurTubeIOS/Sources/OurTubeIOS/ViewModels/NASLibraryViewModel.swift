@@ -8,7 +8,7 @@ private let nasLog = Logger(subsystem: appSubsystem, category: "NASLibrary")
 
 /// The "Available on NAS" list: the yt-dlp server's finished downloads that this device does not
 /// hold. Pages load one at a time with the server's keyset cursor, so new downloads do not shift
-/// the pages. The section is hidden unless the server reports API version 2 or later.
+/// the pages. Only an unconfigured server hides the section.
 @MainActor
 @Observable
 final class NASLibraryViewModel {
@@ -23,9 +23,9 @@ final class NASLibraryViewModel {
     /// the list so a second tap cannot silently do nothing.
     static let localStatuses: Set<DownloadedVideo.Status> = [.queued, .downloading, .merging, .complete]
 
-    enum Gate: Equatable { case unchecked, hidden, visible }
+    enum Gate: Equatable { case hidden, visible }
 
-    private(set) var gate: Gate = .unchecked
+    private(set) var gate: Gate
     /// Every row loaded from the server, including ones this device already holds.
     private(set) var items: [YtDlpLibraryItem] = []
     private(set) var nextCursor: String?
@@ -36,12 +36,13 @@ final class NASLibraryViewModel {
     /// nil when no server is configured; the section then stays hidden.
     private let client: (any YtDlpServerClient)?
     private let store: DownloadStore
-    /// Set once a page has loaded. Until then a failed load hides the section.
-    private var hasLoadedPage = false
+    private(set) var hasLoadedPage = false
+    private var healthPassed = false
 
     init(client: (any YtDlpServerClient)?, store: DownloadStore) {
         self.client = client
         self.store = store
+        self.gate = client == nil ? .hidden : .visible
     }
 
     var isVisible: Bool { gate == .visible }
@@ -54,29 +55,35 @@ final class NASLibraryViewModel {
 
     // MARK: - Loading
 
-    /// Called when the screen appears. Checks the gate once, then loads the first page.
+    /// Called when the screen appears. Checks health once, then loads the first page.
     func appear() async {
-        if gate == .unchecked { gate = await evaluateGate() }
         guard isVisible, !hasLoadedPage else { return }
         await reload()
     }
 
-    /// Pull-to-refresh. Reloads page 1, and checks the gate again if the section was hidden.
+    /// Reloads page 1, checking health again if it has not yet passed.
     func refresh() async {
-        if gate != .visible { gate = await evaluateGate() }
         guard isVisible else { return }
         await reload()
     }
 
     /// Called when a row appears. The last visible row loads the next page.
     func loadMoreIfNeeded(after videoId: String) async {
-        guard videoId == available.last?.videoId, let cursor = nextCursor else { return }
+        guard !isLoading, videoId == available.last?.videoId, let cursor = nextCursor else { return }
+        isLoading = true
+        defer { isLoading = false }
         if await fetchPage(cursor: cursor) {
             await fillVisibleRows()
         }
     }
 
     private func reload() async {
+        guard !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
+        if !healthPassed {
+            guard await checkHealth() else { return }
+        }
         guard await fetchPage(cursor: nil) else { return }
         await fillVisibleRows()
     }
@@ -91,9 +98,7 @@ final class NASLibraryViewModel {
     /// Loads one page. A first page replaces the rows; a later page appends. Returns false when the
     /// page did not load. A failure keeps the rows already shown.
     private func fetchPage(cursor: String?) async -> Bool {
-        guard let client, !isLoading else { return false }
-        isLoading = true
-        defer { isLoading = false }
+        guard let client else { return false }
         do {
             let page = try await client.library(cursor: cursor, limit: Self.pageSize)
             if cursor == nil {
@@ -114,23 +119,33 @@ final class NASLibraryViewModel {
                 items = []
                 nextCursor = nil
                 message = Self.message(for: error)
-            } else if hasLoadedPage {
-                message = Self.message(for: error)
             } else {
-                gate = .hidden
+                message = Self.message(for: error)
             }
             return false
         }
     }
 
-    private func evaluateGate() async -> Gate {
-        guard let client else { return .hidden }
+    private func checkHealth() async -> Bool {
+        guard let client else { return false }
         do {
             let health = try await client.health()
-            let supported = health.ok && (health.apiVersion ?? 0) >= Self.minimumAPIVersion
-            return supported ? .visible : .hidden
+            guard health.ok else {
+                message = String(localized: "NAS unreachable", bundle: .module)
+                return false
+            }
+            guard (health.apiVersion ?? 0) >= Self.minimumAPIVersion else {
+                message = String(localized: "NAS server version is incompatible", bundle: .module)
+                return false
+            }
+            healthPassed = true
+            message = nil
+            return true
+        } catch is CancellationError {
+            return false
         } catch {
-            return .hidden
+            message = Self.message(for: error)
+            return false
         }
     }
 

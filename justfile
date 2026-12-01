@@ -56,18 +56,19 @@ test-unit-filter name:
 test-unit-sim:
     cd {{package}} && xcodebuild test -scheme OurTubeIOS-Package -destination "platform=iOS Simulator,name={{sim}}" CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO 2>&1 | grep -E "error:|✘|TEST (SUCCEEDED|FAILED)|Test run with" | tail -40
 
-# temporary until WS3-T3.4 adds the Smoke/Live test plans
+# Runs the UI-test target without a test-plan selection.
 test-ui-legacy:
     mkdir -p "$HOME/DevTemp/ourtube/logs"
     xcodebuild test -workspace {{workspace}} -scheme OurTube -destination "platform=iOS Simulator,name={{sim}}" -derivedDataPath {{derived}} -parallel-testing-enabled YES -maximum-parallel-testing-workers {{workers}} -only-testing:OurTubeUITests 2>&1 | tee $HOME/DevTemp/ourtube/logs/ourtube-parallel-test.log | grep -E "Test Case|TEST SUCCEEDED|TEST FAILED|error:" | tail -40
 
 test-smoke:
-    mkdir -p "$HOME/DevTemp/ourtube/logs"
-    xcodebuild test -workspace {{workspace}} -scheme OurTube -testPlan Smoke -destination "platform=iOS Simulator,name={{sim}}" -derivedDataPath {{derived}} -parallel-testing-enabled YES -maximum-parallel-testing-workers {{workers}} -resultBundlePath $HOME/DevTemp/ourtube/logs/ourtube-smoke.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee $HOME/DevTemp/ourtube/logs/ourtube-smoke.log | grep -E "Test Case|TEST SUCCEEDED|TEST FAILED|error:" | tail -40
+    @echo "No hermetic Smoke test plan is configured yet; see docs/how-to/run-tests.md." >&2
+    @exit 1
 
+# The existing OurTube plan includes live/network-dependent UI tests.
 test-ui:
     mkdir -p "$HOME/DevTemp/ourtube/logs"
-    xcodebuild test -workspace {{workspace}} -scheme OurTube -testPlan Live -destination "platform=iOS Simulator,name={{sim}}" -derivedDataPath {{derived}} -parallel-testing-enabled YES -maximum-parallel-testing-workers {{workers}} -resultBundlePath $HOME/DevTemp/ourtube/logs/ourtube-live.xcresult 2>&1 | tee $HOME/DevTemp/ourtube/logs/ourtube-live.log | grep -E "Test Case|TEST SUCCEEDED|TEST FAILED|error:" | tail -60
+    xcodebuild test -workspace {{workspace}} -scheme OurTube -testPlan OurTube -destination "platform=iOS Simulator,name={{sim}}" -derivedDataPath {{derived}} -parallel-testing-enabled YES -maximum-parallel-testing-workers {{workers}} -resultBundlePath $HOME/DevTemp/ourtube/logs/ourtube-live.xcresult 2>&1 | tee $HOME/DevTemp/ourtube/logs/ourtube-live.log | grep -E "Test Case|TEST SUCCEEDED|TEST FAILED|error:" | tail -60
 
 # run one UI test: `just test-ui-one OurTubeUITests/PlayerControlsUITests/testPlayPause`
 test-ui-one id:

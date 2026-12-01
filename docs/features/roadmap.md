@@ -13,7 +13,7 @@
   still builds and runs with a free personal team. Prefer local mechanisms (local notifications,
   background app refresh) over server-backed ones.
 
-## Review findings
+## Review findings (2026-11-21)
 
 - Playback has many fallback paths; one test video hit "Stream URLs require decryption" in the
   first client and the chain did not rescue it on the simulator. Matters only with the web player off.
@@ -22,6 +22,12 @@
   missing from the scheme; `swift test` fails to build on macOS; unit tests are order-sensitive
   when run in parallel.
 - Download caveats: queued-but-unstarted items are lost on relaunch; expired CDN URLs need Retry.
+
+**Update (2026-11-30):** Queued items now restore their persisted intent on relaunch; expired CDN
+URLs still need Retry. Host package tests build again, and the live UI recipe selects the existing
+test plan. Fixture-based navigation tests now exist but are not network-isolated; the hermetic
+Smoke plan and device accessibility checks remain open; see the
+[project review](../superpowers/plans/2026-11-30-project-review.md).
 
 ## Features, in priority order
 

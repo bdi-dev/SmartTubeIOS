@@ -37,6 +37,13 @@ public final class PlayerRouter {
     /// Plays a downloaded video (`video.localFileURL` set). Local files always use the AVPlayer
     /// pipeline, never the web player; any active web-player session is stopped first.
     public func openLocal(video: Video) {
+        #if DEBUG
+        if SmokeFixture.isEnabled {
+            guard video.id == SmokeFixture.videoID, video.localFileURL == SmokeFixture.mediaURL,
+                FileManager.default.fileExists(atPath: SmokeFixture.mediaURL.path)
+            else { return }
+        }
+        #endif
         if tosState.presentation != .hidden { tosState.stop() }
         playerState.play(video: video)
     }
@@ -44,6 +51,9 @@ public final class PlayerRouter {
     /// Plays `video` in the YouTube web player regardless of the setting. Used from the native
     /// player's error screen when a video can't be played natively (for example an encrypted stream).
     public func openInWebPlayer(video: Video, api: InnerTubeAPI) {
+        #if DEBUG
+        guard !SmokeFixture.isEnabled else { return }
+        #endif
         if playerState.presentation != .hidden { playerState.stop() }
         tosState.play(video: video, api: api, incognito: false)
     }
@@ -51,6 +61,12 @@ public final class PlayerRouter {
     /// Plays `video` in the native AVPlayer pipeline (adaptive streams, quality picker). Fails on
     /// encrypted streams, in which case its error screen offers the web player.
     public func openInNativePlayer(video: Video) {
+        #if DEBUG
+        if SmokeFixture.isEnabled {
+            openFixture(video: video)
+            return
+        }
+        #endif
         if tosState.presentation != .hidden { tosState.stop() }
         playerState.play(video: video)
     }
@@ -58,6 +74,9 @@ public final class PlayerRouter {
     /// `openInStreamPlayer` for button actions. When no plain stream exists and the yt-dlp server
     /// is set up, falls back to it; otherwise shows a toast.
     public func playStream(video: Video, api: InnerTubeAPI) {
+        #if DEBUG
+        guard !SmokeFixture.isEnabled else { return }
+        #endif
         Task { [self] in
             if await openInStreamPlayer(video: video, api: api) { return }
             if YtDlpServerConfig.current().isConfigured {
@@ -73,6 +92,9 @@ public final class PlayerRouter {
     /// Plays `video` from the user's yt-dlp server: the server fetches it, then the file streams to
     /// the custom player. Works for videos the app cannot decrypt; waits while the server prepares it.
     public func playFromServer(video: Video) {
+        #if DEBUG
+        guard !SmokeFixture.isEnabled else { return }
+        #endif
         Task { [self] in await playFromServer(video: video) }
     }
 
@@ -105,6 +127,9 @@ public final class PlayerRouter {
     /// stream is available.
     @discardableResult
     public func openInStreamPlayer(video: Video, api: InnerTubeAPI) async -> Bool {
+        #if DEBUG
+        guard !SmokeFixture.isEnabled else { return false }
+        #endif
         guard let stream = await InnerTubeDownloadFetcher.muxedStream(api: api, videoId: video.id) else {
             return false
         }
@@ -120,6 +145,12 @@ public final class PlayerRouter {
     /// position — currently only honored by the TOS pipeline (the iOS default);
     /// the legacy AVPlayer pipeline's history recording isn't wired to it yet.
     public func open(video: Video, api: InnerTubeAPI, incognito: Bool = false) {
+        #if DEBUG
+        if SmokeFixture.isEnabled {
+            openFixture(video: video)
+            return
+        }
+        #endif
         if settingsStore.useTOSPlayerOnIOS && tosState.fallbackVideoId != video.id {
             if playerState.presentation != .hidden { playerState.stop() }
             tosState.play(video: video, api: api, incognito: incognito)
@@ -128,5 +159,16 @@ public final class PlayerRouter {
         if tosState.presentation != .hidden { tosState.stop() }
         playerState.play(video: video)
     }
+
+    #if DEBUG
+    private func openFixture(video: Video) {
+        guard video.id == SmokeFixture.videoID else { return }
+        var local = video
+        local.localFileURL = SmokeFixture.mediaURL
+        local.playlistId = nil
+        local.playlistIndex = nil
+        openLocal(video: local)
+    }
+    #endif
 }
 #endif  // os(iOS)

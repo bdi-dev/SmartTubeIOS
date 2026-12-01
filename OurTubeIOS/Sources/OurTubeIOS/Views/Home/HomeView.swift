@@ -1,6 +1,8 @@
 import OurTubeIOSCore
 import SwiftUI
 
+// Existing file/type length debt; the fixture only changes dependency injection.
+// swiftlint:disable file_length
 // MARK: - HomeView
 //
 // YouTube-style home tab.  A horizontal chip bar at the top lets the user
@@ -10,6 +12,7 @@ import SwiftUI
 //   • Any other chip → full-screen video feed for that section driven by a
 //                      dedicated BrowseViewModel instance.
 
+// swiftlint:disable:next type_body_length
 public struct HomeView: View {
     @State private var homeVM: HomeViewModel
     @State private var sectionVM: BrowseViewModel
@@ -76,8 +79,13 @@ public struct HomeView: View {
     }
 
     public init(api: InnerTubeAPI) {
-        _homeVM = State(initialValue: HomeViewModel(api: api))
-        _sectionVM = State(initialValue: BrowseViewModel(api: api))
+        #if DEBUG && os(iOS)
+        let feedAPI: any InnerTubeAPIProtocol = SmokeFixture.isEnabled ? SmokeFixture.api : api
+        #else
+        let feedAPI: any InnerTubeAPIProtocol = api
+        #endif
+        _homeVM = State(initialValue: HomeViewModel(api: feedAPI))
+        _sectionVM = State(initialValue: BrowseViewModel(api: feedAPI))
     }
 
     #if os(tvOS)

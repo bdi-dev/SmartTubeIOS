@@ -19,6 +19,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        #if DEBUG
+        if SmokeFixture.isEnabled { return true }
+        #endif
         // New-upload alerts: the BGAppRefresh handler must be registered before launch finishes.
         NewUploadNotifier.registerBackgroundRefresh {
             // A background launch has no signed-in API yet: load the stored session, renew it if
@@ -84,6 +87,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         handleEventsForBackgroundURLSession identifier: String,
         completionHandler: @escaping () -> Void
     ) {
+        #if DEBUG
+        if SmokeFixture.isEnabled {
+            completionHandler()
+            return
+        }
+        #endif
         appDelegateLog.notice("[AppDelegate] handleEventsForBackgroundURLSession id=\(identifier, privacy: .public)")
         BackgroundDownloadSession.shared.handleEventsForBackgroundSession(
             identifier: identifier, completionHandler: completionHandler)

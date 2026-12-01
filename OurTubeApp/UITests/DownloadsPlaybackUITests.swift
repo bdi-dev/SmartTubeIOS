@@ -60,3 +60,41 @@ final class DownloadsPlaybackUITests: XCTestCase {
         throw XCTSkip(message)
     }
 }
+
+/// Uses real tabs, search and player routing with deterministic fixture inputs.
+/// The fixture is not a process-wide network firewall.
+final class SmokeFixtureUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "--uitesting-smoke-fixture", "--uitesting-reset-settings"]
+        app.launch()
+    }
+
+    override func tearDownWithError() throws {
+        app.terminate()
+        app = nil
+    }
+
+    func testSearchResultRoutesToLocalPlayer() {
+        UITestHelpers.tapTab(named: "Search", in: app)
+        let search = app.textFields["search.bar"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("fixture\n")
+        let result = app.staticTexts["Smoke fixture video"].firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 10))
+        result.tap()
+        XCTAssertTrue(app.staticTexts["player.titleLabel"].waitForExistence(timeout: 10))
+    }
+
+    func testDownloadRowRoutesToLocalPlayer() {
+        UITestHelpers.tapTab(named: "Downloads", in: app)
+        let row = app.buttons["downloads.videoRow.smoke-local-video"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        XCTAssertTrue(app.staticTexts["player.titleLabel"].waitForExistence(timeout: 10))
+    }
+}
