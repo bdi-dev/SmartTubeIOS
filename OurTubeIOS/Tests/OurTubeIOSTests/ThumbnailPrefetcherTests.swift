@@ -89,6 +89,14 @@ private func stubSession() -> URLSession {
 
 private func url(_ index: Int) -> URL { URL(string: "https://example.test/\(index).jpg") ?? URL(fileURLWithPath: "/") }
 
+/// A clock the test moves by hand.
+private final class PrefetchClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var current = Date(timeIntervalSince1970: 1_000)
+    var now: Date { lock.withLock { current } }
+    func advance(_ seconds: TimeInterval) { lock.withLock { current = current.addingTimeInterval(seconds) } }
+}
+
 @MainActor
 @Suite("ThumbnailPrefetcher", .serialized)
 struct ThumbnailPrefetcherTests {
@@ -132,22 +140,52 @@ struct ThumbnailPrefetcherTests {
         #expect(StubURLProtocol.startedURLs.count == 3)
     }
 
-    @Test("a URL that failed can be requested again")
-    func retryAfterFailure() async {
+    @Test("a URL that failed is not retried during the backoff, then can be requested again")
+    func retryAfterBackoff() async {
         StubURLProtocol.reset(failing: [url(1)])
-        let prefetcher = ThumbnailPrefetcher(session: stubSession())
+        let clock = PrefetchClock()
+        let prefetcher = ThumbnailPrefetcher(session: stubSession(), now: { clock.now })
 
         prefetcher.enqueue([url(1)])
         await StubURLProtocol.waitForStarted(1)
         StubURLProtocol.finishAll()
         await prefetcher.waitUntilIdle()
 
+        clock.advance(ThumbnailPrefetcher.failureBackoff - 1)
+        prefetcher.enqueue([url(1)])
+        #expect(prefetcher.pendingCount == 0)
+        #expect(StubURLProtocol.startedURLs == [url(1)])
+
+        clock.advance(2)
         prefetcher.enqueue([url(1)])
         await StubURLProtocol.waitForStarted(2)
         StubURLProtocol.finishAll()
         await prefetcher.waitUntilIdle()
 
         #expect(StubURLProtocol.startedURLs == [url(1), url(1)])
+    }
+
+    @Test("URLs dropped by the pending cap are forgotten, so they can be queued again")
+    func pendingCapForgetsDropped() async {
+        StubURLProtocol.reset()
+        let prefetcher = ThumbnailPrefetcher(session: stubSession())
+        let max = ThumbnailPrefetcher.maxInFlight
+        prefetcher.enqueue((0..<max).map(url))
+        await StubURLProtocol.waitForStarted(max)
+
+        // Nearest first: 1000 is nearest, so the farthest ones (the end of the batch) are dropped.
+        let batch = (1000..<(1000 + ThumbnailPrefetcher.maxPending + 5)).map(url)
+        prefetcher.enqueue(batch)
+        #expect(prefetcher.pendingCount == ThumbnailPrefetcher.maxPending)
+
+        let dropped = url(1000 + ThumbnailPrefetcher.maxPending + 4)
+        prefetcher.enqueue([dropped])
+        #expect(prefetcher.pendingCount == ThumbnailPrefetcher.maxPending)
+        StubURLProtocol.finishOldest()
+        await StubURLProtocol.waitForStarted(max + 1)
+        #expect(StubURLProtocol.startedURLs.last == dropped)
+
+        StubURLProtocol.reset()
     }
 
     @Test("the dedicated session refuses constrained networks and shares the URL cache")

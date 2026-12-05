@@ -556,3 +556,130 @@ struct NASLibraryViewModelGateTests {
         #expect(client.cursors == [nil, nil])
     }
 }
+
+
+/// A client that suspends in `health` or `library` until its task is cancelled, then reports how it
+/// ended. Lets a test cancel a task that is really suspended in the view model.
+private final class SuspendingClient: YtDlpServerClient, @unchecked Sendable {
+    enum Point { case health, library }
+    let point: Point
+    let entered: AsyncStream<Void>
+    private let enteredContinuation: AsyncStream<Void>.Continuation
+    private let never: AsyncStream<Void>
+
+    init(suspendAt point: Point) {
+        self.point = point
+        (entered, enteredContinuation) = AsyncStream.makeStream()
+        (never, _) = AsyncStream.makeStream()
+    }
+
+    private func suspend() async throws {
+        enteredContinuation.yield()
+        // Ends only when the surrounding task is cancelled.
+        for await _ in never {}
+        try Task.checkCancellation()
+    }
+
+    func health() async throws -> YtDlpHealth {
+        if point == .health { try await suspend() }
+        return YtDlpHealth(ok: true, ytdlpVersion: "x", apiVersion: 2)
+    }
+
+    func library(cursor: String?, limit: Int) async throws -> YtDlpLibraryPage {
+        if point == .library { try await suspend() }
+        return YtDlpLibraryPage(items: [], nextCursor: nil)
+    }
+
+    func setKeep(videoId: String, keep: Bool) throws {}
+    func deleteFromServer(videoId: String) throws {}
+    func me() throws -> YtDlpMe { throw YtDlpServerError(message: "unused") }
+    func status() throws -> YtDlpServerStatus { throw YtDlpServerError(message: "unused") }
+    func createJob(_ request: YtDlpJobRequest) throws -> YtDlpJobState {
+        throw YtDlpServerError(message: "unused")
+    }
+    func jobState(videoId: String) throws -> YtDlpJobState { throw YtDlpServerError(message: "unused") }
+}
+
+@MainActor
+@Suite("NASLibraryViewModel real cancellation")
+struct NASLibraryViewModelCancellationTests {
+    @Test("a task cancelled during the health check leaves the gate and the checking state as they were")
+    func cancelDuringHealth() async {
+        let client = SuspendingClient(suspendAt: .health)
+        let vm = NASLibraryViewModel(client: client, store: makeStore(), gateRetryDelay: .zero)
+        let task = Task { await vm.appear() }
+
+        for await _ in client.entered { break }
+        task.cancel()
+        await task.value
+
+        #expect(vm.gate == .unchecked)
+        #expect(vm.isChecking)
+    }
+
+    @Test("a task cancelled during the first page keeps the section visible and still checking")
+    func cancelDuringFirstPage() async {
+        let client = SuspendingClient(suspendAt: .library)
+        let vm = NASLibraryViewModel(client: client, store: makeStore())
+        let task = Task { await vm.appear() }
+
+        for await _ in client.entered { break }
+        task.cancel()
+        await task.value
+
+        #expect(vm.gate == .visible)
+        #expect(vm.isChecking)
+        #expect(vm.message == nil)
+    }
+
+    @Test("a keep or delete that is cancelled sets no message")
+    func cancelledActionsSetNoMessage() async {
+        let client = NASFakeClient(pages: [YtDlpLibraryPage(items: [item("p0")], nextCursor: nil)])
+        let vm = NASLibraryViewModel(client: client, store: makeStore())
+        await vm.appear()
+
+        client.setKeepFailure = CancellationError()
+        await vm.setKeep(videoId: "p0", keep: true)
+        client.deleteFailure = CancellationError()
+        await vm.deleteFromNAS(videoId: "p0")
+
+        #expect(vm.message == nil)
+        #expect(vm.items.map(\.videoId) == ["p0"])
+    }
+
+    @Test("scrolling to a further page does not reset the quiet-reload throttle")
+    func paginationKeepsThrottle() async {
+        let clock = TestClock()
+        let client = NASFakeClient(pages: [YtDlpLibraryPage(items: items("p", 20), nextCursor: "c1")])
+        let vm = NASLibraryViewModel(client: client, store: makeStore(), now: { clock.now })
+        await vm.appear()
+
+        clock.advance(NASLibraryViewModel.quietReloadInterval - 1)
+        client.pages = [YtDlpLibraryPage(items: [item("q0")], nextCursor: nil)]
+        await vm.loadMoreIfNeeded(after: "p19")
+        clock.advance(2)
+        client.pages = [YtDlpLibraryPage(items: items("r", 3), nextCursor: nil)]
+        await vm.appear()
+
+        #expect(client.cursors == [nil, "c1", nil])
+        #expect(vm.items.map(\.videoId) == ["r0", "r1", "r2"])
+    }
+
+    @Test("a quiet reload is skipped once the user has paged past the first page")
+    func quietReloadSkippedWhenPagedDeep() async {
+        let clock = TestClock()
+        let client = NASFakeClient(pages: [
+            YtDlpLibraryPage(items: items("p", NASLibraryViewModel.pageSize), nextCursor: "c1"),
+            YtDlpLibraryPage(items: [item("q0")], nextCursor: nil),
+        ])
+        let vm = NASLibraryViewModel(client: client, store: makeStore(), now: { clock.now })
+        await vm.appear()
+        await vm.loadMoreIfNeeded(after: "p\(NASLibraryViewModel.pageSize - 1)")
+
+        clock.advance(NASLibraryViewModel.quietReloadInterval + 1)
+        await vm.appear()
+
+        #expect(client.cursors == [nil, "c1"])
+        #expect(vm.items.count == NASLibraryViewModel.pageSize + 1)
+    }
+}

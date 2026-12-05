@@ -51,15 +51,26 @@ final class ThumbnailPrefetcher {
     /// otherwise, and it decides which thumbnail rung a card on an iPad loads.
     var gridCardPixelWidth: CGFloat = Video.hqPixelWidth
 
+    /// A URL that failed is not tried again for this long, so an offline feed does not re-request
+    /// every neighbouring thumbnail each time a card appears.
+    static let failureBackoff: TimeInterval = 30
+
     private let session: URLSession
+    private let now: @Sendable () -> Date
+    private var failedAt: [URL: Date] = [:]
+    private var inFlightURLs = Set<URL>()
     private var requested = Set<URL>()
     private var inFlight = 0
     /// Used as a stack: the last entry is fetched first.
     private var pending: [URL] = []
 
-    init(session: URLSession) {
+    init(session: URLSession, now: @escaping @Sendable () -> Date = { Date() }) {
         self.session = session
+        self.now = now
     }
+
+    /// Queued URLs that have not started yet.
+    var pendingCount: Int { pending.count }
 
     /// The card width, in pixels, that the prefetched URLs are chosen for.
     func requiredPixelWidth(compact: Bool, displayScale: CGFloat) -> CGFloat {
@@ -82,17 +93,32 @@ final class ThumbnailPrefetcher {
 
     /// Queues `urls`, nearest first, ahead of anything queued earlier.
     func enqueue(_ urls: [URL]) {
-        for url in urls.reversed() where requested.insert(url).inserted {
+        let current = now()
+        for url in urls.reversed() where !isBackingOff(url, at: current) && requested.insert(url).inserted {
             pending.append(url)
         }
-        if pending.count > Self.maxPending { pending.removeFirst(pending.count - Self.maxPending) }
-        if requested.count > Self.rememberLimit { requested.removeAll() }
+        if pending.count > Self.maxPending {
+            // Dropped URLs are forgotten too, so a later appearance can queue them again.
+            for dropped in pending.prefix(pending.count - Self.maxPending) { requested.remove(dropped) }
+            pending.removeFirst(pending.count - Self.maxPending)
+        }
+        if requested.count > Self.rememberLimit { requested = inFlightURLs.union(pending) }
         pump()
+    }
+
+    private func isBackingOff(_ url: URL, at date: Date) -> Bool {
+        guard let failed = failedAt[url] else { return false }
+        if date.timeIntervalSince(failed) >= Self.failureBackoff {
+            failedAt[url] = nil
+            return false
+        }
+        return true
     }
 
     private func pump() {
         while inFlight < Self.maxInFlight, let url = pending.popLast() {
             inFlight += 1
+            inFlightURLs.insert(url)
             Task(priority: .utility) { [session] in
                 var succeeded = true
                 do {
@@ -107,8 +133,14 @@ final class ThumbnailPrefetcher {
     }
 
     private func finished(_ url: URL, succeeded: Bool) {
-        // A failed URL may be asked for again the next time its card's neighbour appears.
-        if !succeeded { requested.remove(url) }
+        // A failed URL may be asked for again, but only after the backoff.
+        if succeeded {
+            failedAt[url] = nil
+        } else {
+            requested.remove(url)
+            failedAt[url] = now()
+        }
+        inFlightURLs.remove(url)
         inFlight -= 1
         pump()
         if inFlight == 0 && pending.isEmpty { idleWaiters.forEach { $0.resume() }; idleWaiters = [] }

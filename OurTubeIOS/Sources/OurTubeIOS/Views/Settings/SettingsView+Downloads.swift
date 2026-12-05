@@ -196,9 +196,13 @@ private struct YtDlpServerSettingsRows: View {
                 testResult = "Connected (\(version))."
             } catch let error as YtDlpServerError where error.message.contains("does not know") {
                 testResult = "Connected (\(version)); token accepted."
+            } catch is CancellationError {
+                return
             } catch {
                 testResult = error.localizedDescription
             }
+        } catch is CancellationError {
+            return
         } catch {
             testResult = error.localizedDescription
         }

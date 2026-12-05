@@ -85,7 +85,12 @@ final class NASLibraryViewModel {
         if isVisible {
             if !hasLoadedPage {
                 await reload()
-            } else if let last = lastLoadedAt, now().timeIntervalSince(last) >= Self.quietReloadInterval {
+            } else if let last = lastLoadedAt, now().timeIntervalSince(last) >= Self.quietReloadInterval,
+                items.count <= Self.pageSize
+            {
+                // A quiet reload replaces every loaded page with page 1, which would shorten the list
+                // under a user who has scrolled deeper. Past page 1 it is skipped; pull to refresh
+                // still reloads.
                 await reload()
             }
         }
@@ -144,7 +149,7 @@ final class NASLibraryViewModel {
             }
             nextCursor = page.nextCursor
             hasLoadedPage = true
-            lastLoadedAt = now()
+            if cursor == nil { lastLoadedAt = now() }
             message = nil
             return true
         } catch where Self.isCancellation(error) {
@@ -206,6 +211,8 @@ final class NASLibraryViewModel {
                 items[index].keep = keep
             }
             message = nil
+        } catch where Self.isCancellation(error) {
+            return
         } catch {
             message = Self.message(for: error)
         }
@@ -218,6 +225,8 @@ final class NASLibraryViewModel {
             try await client.deleteFromServer(videoId: videoId)
             items.removeAll { $0.videoId == videoId }
             message = nil
+        } catch where Self.isCancellation(error) {
+            return
         } catch let error as YtDlpServerError where error.status == 409 {
             message = String(localized: "Still downloading on the NAS", bundle: .module)
         } catch {
