@@ -176,6 +176,8 @@ public struct AppSettings: Codable {
     public var downloadsEnabled: Bool
     /// When off, downloads wait for Wi-Fi (or Ethernet) instead of using mobile data.
     public var allowCellularDownloads: Bool
+    /// Default quality for new downloads; a per-video choice can override it.
+    public var downloadQuality: DownloadQuality
 
     // MARK: yt-dlp companion server
     /// When the app asks the user's own yt-dlp server to fetch a download (see
@@ -353,6 +355,7 @@ public struct AppSettings: Codable {
         autoDownloadOnlyOnWiFi = true
         downloadsEnabled = true
         allowCellularDownloads = true
+        downloadQuality = .auto
         notifyNewUploads = false
         ytDlpMode = .off
         ytDlpServerURL = nil
@@ -442,7 +445,7 @@ extension AppSettings {
         case iCloudSyncEnabled
         case autoDownloadWatchLater
         case autoDownloadOnlyOnWiFi
-        case downloadsEnabled, allowCellularDownloads
+        case downloadsEnabled, allowCellularDownloads, downloadQuality
         case notifyNewUploads
         case ytDlpMode
         case ytDlpServerURL
@@ -520,6 +523,8 @@ extension AppSettings {
         downloadsEnabled = c.safeDecode(Bool.self, forKey: .downloadsEnabled, default: d.downloadsEnabled)
         allowCellularDownloads = c.safeDecode(
             Bool.self, forKey: .allowCellularDownloads, default: d.allowCellularDownloads)
+        downloadQuality = c.safeDecode(
+            DownloadQuality.self, forKey: .downloadQuality, default: d.downloadQuality)
         notifyNewUploads = c.safeDecode(Bool.self, forKey: .notifyNewUploads, default: d.notifyNewUploads)
         ytDlpMode = c.safeDecode(YtDlpMode.self, forKey: .ytDlpMode, default: d.ytDlpMode)
         ytDlpServerURL = c.safeDecode(URL?.self, forKey: .ytDlpServerURL, default: d.ytDlpServerURL)
