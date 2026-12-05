@@ -74,7 +74,7 @@ class ServerTests(unittest.TestCase):
         code, body, _ = self.call("GET", "/v1/health", token=None)
         self.assertEqual(code, 200)
         self.assertEqual(json.loads(body)["ytdlpVersion"], "2099.01.01")
-        self.assertEqual(json.loads(body)["apiVersion"], 5)
+        self.assertEqual(json.loads(body)["apiVersion"], 6)
         self.assertIs(json.loads(body)["ok"], True)
 
     def test_requires_token(self):
@@ -608,7 +608,7 @@ class MultiUserTests(unittest.TestCase):
     def test_me_reports_identity_without_the_token_hash(self):
         code, me = self.jcall("GET", "/v1/me")
         self.assertEqual((code, me["id"], me["name"], me["role"]), (200, "admin", "Admin", "admin"))
-        self.assertEqual(set(me), {"id", "name", "role", "capBytes"})
+        self.assertEqual(set(me), {"id", "name", "role", "capBytes", "defaults"})  # old keys intact, one additive key
         uid, token = self.make_user("Sam")
         code, me = self.jcall("GET", "/v1/me", token=token)
         self.assertEqual((code, me["id"], me["role"]), (200, uid, "user"))
@@ -816,6 +816,7 @@ class MultiUserTests(unittest.TestCase):
             token = re.findall(r"shown once\)?: (\S+)", text)[-1]
             self.assertIn("ourtube://nas?url=https%3A%2F%2Fnas.example.test&token=" + token, text)
             self.assertEqual(server.JobManager(cfg).authenticate(token)["name"], "Sam")
+            self.assertIn('Defaults: {"ytDlpMode": "always"}', text)
 
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(server.run_cli(cfg, ["revoke-user", "Sam"]), 0)
@@ -827,6 +828,132 @@ class MultiUserTests(unittest.TestCase):
             new = re.findall(r"shown once\)?: (\S+)", out.getvalue())[-1]
             self.assertIsNone(server.JobManager(cfg).authenticate(token))
             self.assertEqual(server.JobManager(cfg).authenticate(new)["name"], "Sam")
+
+
+class DefaultsTests(unittest.TestCase):
+    """Per-profile defaults (API 6): model, validation, admin-only editing, migration, admin page."""
+
+    setUp = MultiUserTests.setUp
+    call = MultiUserTests.call
+    jcall = MultiUserTests.jcall
+    make_user = MultiUserTests.make_user
+
+    def test_new_profile_gets_nas_mode_always(self):
+        uid, token = self.make_user("Ann")
+        code, me = self.jcall("GET", "/v1/me", token=token)
+        self.assertEqual(code, 200)
+        self.assertEqual(me["defaults"], {"ytDlpMode": "always"})
+        self.assertEqual(set(me), {"id", "name", "role", "capBytes", "defaults"})
+        code, me = self.jcall("GET", "/v1/me")  # the admin created at startup
+        self.assertEqual(me["defaults"], {"ytDlpMode": "always"})
+
+    def test_admin_patches_defaults_and_users_list_shows_them(self):
+        uid, token = self.make_user("Ann")
+        wanted = {"ytDlpMode": "fallback", "downloadMaxHeight": 720, "allowCellularDownloads": False,
+                  "downloadsEnabled": True, "autoDownloadWatchLater": True, "autoDownloadOnlyOnWiFi": True}
+        code, data = self.jcall("PATCH", "/v1/admin/users/" + uid, {"defaults": wanted})
+        self.assertEqual(code, 200)
+        self.assertEqual(data["user"]["defaults"], wanted)
+        self.assertEqual(self.jcall("GET", "/v1/me", token=token)[1]["defaults"], wanted)
+        rows = self.jcall("GET", "/v1/admin/users")[1]["users"]
+        self.assertEqual(next(r for r in rows if r["id"] == uid)["defaults"], wanted)
+        code, data = self.jcall("PATCH", "/v1/admin/users/" + uid, {"defaults": {"downloadMaxHeight": None}})
+        self.assertEqual(data["user"]["defaults"], {"downloadMaxHeight": None})  # replaces, not merges
+        code, data = self.jcall("PATCH", "/v1/admin/users/" + uid, {"defaults": None})
+        self.assertEqual(data["user"]["defaults"], {})
+        code, data = self.jcall("PATCH", "/v1/admin/users/" + uid, {"name": "Anna"})  # other patches keep it
+        self.assertEqual(data["user"]["defaults"], {})
+
+    def test_user_cannot_patch_defaults(self):
+        uid, token = self.make_user("Ann")
+        code, _ = self.jcall("PATCH", "/v1/admin/users/" + uid, {"defaults": {"ytDlpMode": "off"}}, token=token)
+        self.assertEqual(code, 403)
+        code, _ = self.jcall("PATCH", "/v1/me", {"defaults": {}}, token=token)
+        self.assertEqual(code, 404)
+        self.assertEqual(self.jcall("GET", "/v1/me", token=token)[1]["defaults"], {"ytDlpMode": "always"})
+
+    def test_bad_defaults_are_400_and_change_nothing(self):
+        uid, token = self.make_user("Ann")
+        bad = [
+            {"nope": 1}, {"ytDlpMode": "sometimes"}, {"ytDlpMode": True}, {"downloadMaxHeight": 100},
+            {"downloadMaxHeight": 5000}, {"downloadMaxHeight": "720"}, {"downloadMaxHeight": True},
+            {"downloadMaxHeight": 720.5}, {"allowCellularDownloads": "yes"}, {"downloadsEnabled": 1},
+            [], "x", 5,
+        ]
+        for defaults in bad:
+            code, body = self.jcall("PATCH", "/v1/admin/users/" + uid, {"defaults": defaults})
+            self.assertEqual((code, body), (400, {"error": "bad defaults"}), defaults)
+        for ok in (144, 4320):
+            self.assertEqual(self.jcall("PATCH", "/v1/admin/users/" + uid, {"defaults": {"downloadMaxHeight": ok}})[0], 200)
+        self.jcall("PATCH", "/v1/admin/users/" + uid, {"defaults": {"ytDlpMode": "off"}})
+        self.jcall("PATCH", "/v1/admin/users/" + uid, {"defaults": {"ytDlpMode": "bad"}})
+        self.assertEqual(self.jcall("GET", "/v1/me", token=token)[1]["defaults"], {"ytDlpMode": "off"})
+
+    def test_public_profile_never_leaks_the_token_hash(self):
+        uid, token = self.make_user("Ann")
+        for raw in (self.call("GET", "/v1/admin/users")[1], self.call("GET", "/v1/me", token=token)[1]):
+            self.assertNotIn(b"tokenHash", raw)
+            self.assertNotIn(server.token_hash(token).encode(), raw)
+
+    def test_revoked_token_and_last_admin_rules_still_hold(self):
+        uid, token = self.make_user("Ann")
+        self.assertEqual(self.call("DELETE", "/v1/admin/users/%s/token" % uid)[0], 200)
+        self.assertEqual(self.call("GET", "/v1/me", token=token)[0], 401)
+        code, _ = self.jcall("PATCH", "/v1/admin/users/admin", {"role": "user", "defaults": {}})
+        self.assertEqual(code, 409)
+
+    def test_migration_adds_defaults_only_when_absent_and_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as data:
+            cfg = server.Config({"YTDLP_TOKEN": "mig", "YTDLP_BIN": FAKE, "YTDLP_DATA_DIR": data})
+            old = {"id": "old-1", "name": "Old", "role": "user", "tokenHash": server.token_hash("t"),
+                   "createdAt": None, "lastSeen": None, "capBytes": 5}
+            custom = dict(old, id="old-2", name="Custom", defaults={"ytDlpMode": "off"})
+            with open(os.path.join(data, "profiles.json"), "w") as f:
+                json.dump({"version": 1, "ownershipMigrated": True, "profiles": [old, custom]}, f)
+            first = server.JobManager(cfg)
+            by_id = {p["id"]: p for p in first.profiles}
+            self.assertEqual(by_id["old-1"]["defaults"], {"ytDlpMode": "always"})
+            self.assertEqual(by_id["old-2"]["defaults"], {"ytDlpMode": "off"})
+            first.update_user("old-1", {"defaults": {}})  # an admin clears it; a restart must not refill it
+            again = server.JobManager(cfg)
+            self.assertEqual({p["id"]: p["defaults"] for p in again.profiles}["old-1"], {})
+            with open(os.path.join(data, "profiles.json")) as f:
+                saved = {p["id"]: p["defaults"] for p in json.load(f)["profiles"]}
+            self.assertEqual(saved["old-2"], {"ytDlpMode": "off"})
+
+    def test_corrupt_stored_defaults_become_empty(self):
+        with tempfile.TemporaryDirectory() as data:
+            cfg = server.Config({"YTDLP_TOKEN": "mig", "YTDLP_BIN": FAKE, "YTDLP_DATA_DIR": data})
+            p = {"id": "bad-1", "name": "Bad", "role": "user", "tokenHash": None, "capBytes": 5,
+                 "defaults": {"ytDlpMode": "wat"}}
+            with open(os.path.join(data, "profiles.json"), "w") as f:
+                json.dump({"version": 1, "ownershipMigrated": True, "profiles": [p]}, f)
+            self.assertEqual({q["id"]: q["defaults"] for q in server.JobManager(cfg).profiles}["bad-1"], {})
+
+    def test_admin_page_has_defaults_editor_without_innerhtml(self):
+        code, raw, _ = http(self.base, "GET", "/admin", None, None)
+        html = raw.decode()
+        for needle in ("buildDefaultsForm", "Save defaults", "Don't set", "downloadMaxHeight", "ytDlpMode",
+                       "autoDownloadOnlyOnWiFi", "allowCellularDownloads", "autoDownloadWatchLater",
+                       "downloadsEnabled", '{ defaults: out }'):
+            self.assertIn(needle, html)
+        self.assertNotIn("innerHTML", html)
+
+    def test_admin_page_script_parses(self):
+        import shutil
+        import subprocess
+
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node is not installed")
+        code, raw, _ = http(self.base, "GET", "/admin", None, None)
+        scripts = re.findall(r"<script>(.*?)</script>", raw.decode(), re.S)
+        self.assertTrue(scripts)
+        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
+            f.write("\n".join(scripts))
+        self.addCleanup(os.remove, f.name)
+        result = subprocess.run([node, "--check", f.name], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 class StatusTests(unittest.TestCase):
@@ -890,7 +1017,7 @@ class StatusTests(unittest.TestCase):
     def test_empty_store(self):
         _, user_token = self.make_user("Ann")
         admin, _ = self.status(TOKEN)
-        self.assertEqual(admin["apiVersion"], 5)
+        self.assertEqual(admin["apiVersion"], 6)
         self.assertEqual(admin["ytdlpVersion"], "2099.01.01")
         self.assertGreaterEqual(admin["uptimeSeconds"], 0)
         self.assertGreater(admin["disk"]["totalBytes"], 0)
@@ -1018,10 +1145,10 @@ class StatusTests(unittest.TestCase):
 
     def test_older_routes_are_unchanged(self):
         code, health, _ = self.jcall("GET", "/v1/health", token=None)
-        self.assertEqual((code, health["apiVersion"], health["ok"]), (200, 5, True))
+        self.assertEqual((code, health["apiVersion"], health["ok"]), (200, 6, True))
         _, ann = self.make_user("Ann")
         code, me, _ = self.jcall("GET", "/v1/me", token=ann)
-        self.assertEqual(set(me), {"id", "name", "role", "capBytes"})
+        self.assertEqual(set(me), {"id", "name", "role", "capBytes", "defaults"})  # old keys intact, one additive key
         code, library, _ = self.jcall("GET", "/v1/library", token=ann)
         self.assertEqual(set(library), {"items", "nextCursor"})
 
