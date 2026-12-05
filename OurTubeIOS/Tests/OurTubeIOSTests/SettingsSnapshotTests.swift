@@ -219,6 +219,116 @@ struct SettingsSnapshotTests {
     }
 }
 
+@Suite("SettingsSnapshot validation and tracker")
+struct SettingsSnapshotValidationTests {
+    private func entry(_ value: JSONValue) -> SettingsEntry { SettingsEntry(value: value, stamp: 100) }
+
+    @Test("Out-of-range or wrong-shaped numbers are rejected, in-range ones applied")
+    func ranges() {
+        let bad: [String: JSONValue] = [
+            "playbackSpeed": .number(50), "seekBackSeconds": .number(0), "seekForwardSeconds": .number(2.5),
+            "controlsHideTimeout": .number(-3), "hideWatchedThreshold": .number(1.5),
+            "sponsorBlockMinSegmentDuration": .number(-1),
+        ]
+        let rejected = SettingsSnapshot.apply(entries: bad.mapValues(entry), to: AppSettings())
+        #expect(rejected.appliedKeys.isEmpty)
+        #expect(rejected.rejectedKeys.sorted() == bad.keys.sorted())
+        let good: [String: JSONValue] = ["playbackSpeed": .number(0.5), "seekBackSeconds": .number(15)]
+        #expect(SettingsSnapshot.apply(entries: good.mapValues(entry), to: AppSettings()).rejectedKeys.isEmpty)
+    }
+
+    @Test("NaN does not stop stamping and never reaches a blob")
+    func nanIsContained() {
+        var settings = AppSettings()
+        settings.playbackSpeed = .nan
+        settings.hideShorts = true
+        let values = SettingsSnapshot.values(of: settings)
+        #expect(!values.isEmpty)
+        #expect(values["hideShorts"] == .bool(true))
+        let stamps = ["playbackSpeed": Int64(1), "hideShorts": 2]
+        let blob = SettingsSnapshot.blob(settings: settings, stamps: stamps, for: .nas)
+        #expect(Set(blob.entries.keys) == ["hideShorts"])
+        let tracker = SettingsChangeTracker(stamping: InMemoryStamping())
+        #expect(tracker.record(old: AppSettings(), new: settings).contains("hideShorts"))
+    }
+
+    @Test("Server addresses: applied when empty, pending when replacing, rejected when hostile or malformed")
+    func addresses() {
+        let nas = entry(.string("https://nas.example.com:8443"))
+        #expect(SettingsSnapshot.apply(entries: ["ytDlpServerURL": nas], to: AppSettings()).appliedKeys == ["ytDlpServerURL"])
+
+        var existing = AppSettings()
+        existing.ytDlpServerURL = URL(string: "http://192.168.1.5:8080")
+        let replace = SettingsSnapshot.apply(entries: ["ytDlpServerURL": nas], to: existing)
+        #expect(replace.pendingConfirmation == ["ytDlpServerURL"])
+        #expect(replace.appliedKeys.isEmpty)
+        #expect(replace.settings.ytDlpServerURL == existing.ytDlpServerURL)
+
+        let same = SettingsSnapshot.apply(
+            entries: ["ytDlpServerURL": entry(.string("http://192.168.1.5:8080"))], to: existing)
+        #expect(same.appliedKeys == ["ytDlpServerURL"] && same.pendingConfirmation.isEmpty)
+
+        let confirmed = SettingsSnapshot.apply(
+            entries: ["ytDlpServerURL": nas], to: existing, allowReplacing: ["ytDlpServerURL"])
+        #expect(confirmed.settings.ytDlpServerURL == URL(string: "https://nas.example.com:8443"))
+
+        for hostile in ["file:///etc/passwd", "javascript:alert(1)", "ftp://nas.example.com", "https://", "not a url", " https://x.com", ""] {
+            let result = SettingsSnapshot.apply(entries: ["poTokenServiceURL": entry(.string(hostile))], to: AppSettings())
+            #expect(result.rejectedKeys == ["poTokenServiceURL"], "\(hostile) should be rejected")
+        }
+        #expect(SettingsSnapshot.apply(entries: ["ytDlpServerURL": entry(.number(5))], to: AppSettings()).rejectedKeys == ["ytDlpServerURL"])
+    }
+
+    @Test("poTokenServiceURL follows the same replace rule")
+    func poTokenURL() {
+        var existing = AppSettings()
+        existing.poTokenServiceURL = URL(string: "https://po.example.com")
+        let result = SettingsSnapshot.apply(
+            entries: ["poTokenServiceURL": entry(.string("https://other.example.com"))], to: existing)
+        #expect(result.pendingConfirmation == ["poTokenServiceURL"])
+    }
+
+    @Test("Every optional tracked AppSettings property is listed in optionalKeys")
+    func optionalKeysComplete() {
+        let optional = Mirror(reflecting: AppSettings()).children.compactMap { child -> String? in
+            guard let label = child.label, Mirror(reflecting: child.value).displayStyle == .optional else { return nil }
+            return label
+        }
+        let missing = Set(optional).intersection(SettingsSyncPolicy.trackedKeys).subtracting(SettingsSnapshot.optionalKeys)
+        #expect(missing.isEmpty, "Add to SettingsSnapshot.optionalKeys: \(missing.sorted())")
+        #expect(SettingsSnapshot.optionalKeys.isSubset(of: Set(optional)))
+    }
+
+    @Test("record(from:to:) encodes once and returns the values to reuse")
+    func recordFromValues() {
+        let stamping = InMemoryStamping()
+        let tracker = SettingsChangeTracker(stamping: stamping)
+        var settings = AppSettings()
+        let first = tracker.record(from: SettingsSnapshot.values(of: settings), to: settings)
+        #expect(first.changedKeys.isEmpty)
+        settings.hideShorts = true
+        let second = tracker.record(from: first.values, to: settings)
+        #expect(second.changedKeys == ["hideShorts"])
+        #expect(tracker.record(from: second.values, to: settings).changedKeys.isEmpty)
+    }
+
+    @Test("Upgrade migration stamps customised keys once and leaves default-valued keys unstamped")
+    func migration() {
+        let stamping = InMemoryStamping(["themeName": 3], migrated: false)
+        let clock = SyncTestClock()
+        let tracker = SettingsChangeTracker(stamping: stamping, now: { clock.now })
+        var settings = AppSettings()
+        settings.hideShorts = true
+        settings.themeName = .dark  // already stamped: keeps its stamp
+        settings.gridColumnsPortrait = 3  // device-local: never stamped
+        #expect(tracker.migrateIfNeeded(settings: settings) == ["hideShorts"])
+        #expect(stamping.readStamps() == ["themeName": 3, "hideShorts": SettingsChangeTracker.milliseconds(clock.now)])
+        settings.playbackSpeed = 2
+        #expect(tracker.migrateIfNeeded(settings: settings).isEmpty)  // runs once
+        #expect(stamping.readStamps()["playbackSpeed"] == nil)
+    }
+}
+
 extension AppSettings {
     /// Every stored property label (equal to its JSON key).
     fileprivate var allStoredKeys: [String] { Mirror(reflecting: self).children.compactMap(\.label) }

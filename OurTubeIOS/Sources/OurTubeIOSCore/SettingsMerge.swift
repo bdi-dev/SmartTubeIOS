@@ -8,6 +8,8 @@ public struct SettingsMergeResult: Equatable, Sendable {
     public var toApplyLocally: [String: SettingsEntry]
     /// `merged` differs from the remote copy, so the remote should be updated.
     public var remoteIsStale: Bool
+    /// Keys where either side carried a stamp beyond the skew allowance (clamped).
+    public var clampedKeys: Set<String>
 }
 
 /// Per-key newest-wins merge. Commutative, associative and idempotent on `merged`.
@@ -26,6 +28,7 @@ public enum SettingsMerge {
 
         var entries: [String: SettingsEntry] = [:]
         var apply: [String: SettingsEntry] = [:]
+        let clampedKeys = SettingsMerge.keysBeyond(ceiling, local).union(SettingsMerge.keysBeyond(ceiling, remote))
         for key in Set(mine.entries.keys).union(theirs.entries.keys) {
             switch (mine.entries[key], theirs.entries[key]) {
             case (let ours?, nil):
@@ -46,11 +49,15 @@ public enum SettingsMerge {
             entries: entries,
             extras: mine.extras.merging(theirs.extras) { ours, other in
                 ours.canonicalString >= other.canonicalString ? ours : other
-            })
+            },
+            malformedEntries: mine.malformedEntries.merging(theirs.malformedEntries) { ours, other in
+                ours.canonicalString >= other.canonicalString ? ours : other
+            }.filter { entries[$0.key] == nil })
         return SettingsMergeResult(
             merged: merged,
             toApplyLocally: apply,
-            remoteIsStale: !merged.hasSameContent(as: remote) && !(remote.isEmpty && merged.isEmpty))
+            remoteIsStale: !merged.hasSameContent(as: remote) && !(remote.isEmpty && merged.isEmpty),
+            clampedKeys: clampedKeys)
     }
 
     /// Total order: stamp, then canonical value, then device tag (only so the merged bytes are
@@ -60,6 +67,10 @@ public enum SettingsMerge {
         let (firstText, secondText) = (first.value.canonicalString, second.value.canonicalString)
         if firstText != secondText { return firstText > secondText ? first : second }
         return (first.device ?? "") >= (second.device ?? "") ? first : second
+    }
+
+    private static func keysBeyond(_ ceiling: Int64, _ blob: SettingsBlob) -> Set<String> {
+        Set(blob.entries.filter { $0.value.stamp > ceiling }.keys)
     }
 
     private static func clamped(_ blob: SettingsBlob, ceiling: Int64) -> SettingsBlob {

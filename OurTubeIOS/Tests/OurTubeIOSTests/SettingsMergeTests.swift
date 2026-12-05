@@ -122,6 +122,24 @@ struct SettingsMergeTests {
         #expect(SettingsMerge.merge(local: new, remote: old, now: now).remoteIsStale)
     }
 
+    @Test("Malformed entries merge deterministically and yield to a valid entry for the same key")
+    func malformed() {
+        var first = blob(["a": (.number(1), 1)])
+        first.malformedEntries = ["a": .string("junk"), "b": .number(1)]
+        var second = SettingsBlob()
+        second.malformedEntries = ["b": .number(2)]
+        let result = SettingsMerge.merge(local: first, remote: second, now: now)
+        #expect(result.merged.malformedEntries == ["b": .number(2)])
+        #expect(result.merged == SettingsMerge.merge(local: second, remote: first, now: now).merged)
+    }
+
+    @Test("Keys with a stamp beyond the skew allowance are reported as clamped")
+    func clampedKeys() {
+        let skewed = blob(["a": (.number(1), nowMs + 3_600_000), "b": (.number(2), 5)])
+        let result = SettingsMerge.merge(local: SettingsBlob(), remote: skewed, now: now)
+        #expect(result.clampedKeys == ["a"])
+    }
+
     // MARK: Properties (seeded, deterministic)
 
     private struct SplitMix64: RandomNumberGenerator {

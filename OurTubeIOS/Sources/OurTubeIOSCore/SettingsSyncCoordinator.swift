@@ -23,18 +23,62 @@ public protocol SettingsSyncHost: AnyObject {
     func applyRemoteSettings(_ settings: AppSettings)
 }
 
+/// What the coordinator knows about one store after reading it.
+private struct StoreCopy {
+    enum State { case absent, readable, unreadable }
+
+    var state: State
+    /// The blob as read (empty when absent or unreadable).
+    var raw: SettingsBlob
+    /// Tracked entries this store may carry; the only part that is merged.
+    var known: SettingsBlob
+    /// What stays in this store only: unknown keys from a newer app, unknown top-level fields.
+    var passthrough: SettingsBlob
+    /// Tracked keys whose entry was malformed.
+    var rejected: [String]
+
+    var isReadOnly: Bool { raw.isFromNewerSchema }
+
+    init(state: State, raw: SettingsBlob, destination: SettingsSyncDestination) {
+        self.state = state
+        self.raw = raw
+        var known = SettingsBlob()
+        var passthrough = SettingsBlob(extras: raw.extras)
+        for (key, entry) in raw.entries {
+            if SettingsSyncPolicy.classification(of: key) == nil {
+                passthrough.entries[key] = entry
+            } else if SettingsSyncPolicy.trackedKeys.contains(key), SettingsSyncPolicy.allows(key, in: destination) {
+                known.entries[key] = entry
+            }
+        }
+        self.known = known
+        self.passthrough = passthrough
+        rejected = raw.malformedEntries.keys.filter { SettingsSyncPolicy.trackedKeys.contains($0) }.sorted()
+    }
+}
+
 /// Keeps settings in step between the device, iCloud and the NAS (newest change wins per key).
+///
+/// Only tracked keys are merged between stores. Unknown keys (written by a newer app) and unknown
+/// top-level fields stay in the store they came from and are never copied to the other one. A store
+/// whose schema is newer than this app's, or that cannot be read, is never written.
 @MainActor @Observable
 public final class SettingsSyncCoordinator {
-    /// Seconds a local change waits before it is pushed.
+    /// Seconds a change waits before it is synced.
     public static let debounceSeconds: TimeInterval = 3
     /// Push attempts per sync when the NAS answers 409.
     public static let maxConflictRetries = 3
+    private static let newerMessage = "This copy is from a newer app or unreadable; not updating it"
 
     public private(set) var cloudStatus: SettingsSyncStatus = .off
     public private(set) var remoteStatus: SettingsSyncStatus = .off
     /// Keys applied by the most recent sync that changed something (for a "restored" toast).
     public private(set) var lastAppliedKeys: [String] = []
+    /// Keys the last sync refused (wrong type, out of range, malformed entry).
+    public private(set) var lastRejectedKeys: [String] = []
+    /// Server-address keys from iCloud that would replace a different local address. The app layer
+    /// asks the user, then calls `confirmReplacing(keys:)`.
+    public private(set) var pendingConfirmation: [String] = []
 
     @ObservationIgnored private let host: any SettingsSyncHost
     @ObservationIgnored private let tracker: SettingsChangeTracker
@@ -50,9 +94,13 @@ public final class SettingsSyncCoordinator {
     @ObservationIgnored private var isSyncing = false
     @ObservationIgnored private var resyncRequested = false
     @ObservationIgnored private var resyncNeedsFetch = false
+    @ObservationIgnored private var waiters: [CheckedContinuation<Void, Never>] = []
+    @ObservationIgnored private var clampWritten: Set<String> = []
+    @ObservationIgnored private var pendingEntries: [String: SettingsEntry] = [:]
     @ObservationIgnored var pendingPush: Task<Void, Never>?
     @ObservationIgnored var cloudObservation: Task<Void, Never>?
     @ObservationIgnored var startupSync: Task<Void, Never>?
+    @ObservationIgnored var enableTask: Task<Void, Never>?
 
     public init(
         host: any SettingsSyncHost,
@@ -84,28 +132,45 @@ public final class SettingsSyncCoordinator {
             cloudObservation = Task { [weak self] in
                 for await _ in changes {
                     guard let self else { return }
-                    await self.syncNow(fetchRemote: false)
+                    self.scheduleDebouncedSync()
                 }
             }
         }
         startupSync = Task { [weak self] in await self?.syncNow() }
     }
 
-    /// A setting changed locally (already stamped). Pushes after the debounce; further changes in
-    /// the window coalesce into one push.
+    /// Stops observing and cancels pending work. Safe to call more than once.
+    public func stop() {
+        cloudObservation?.cancel()
+        cloudObservation = nil
+        pendingPush?.cancel()
+        pendingPush = nil
+        enableTask?.cancel()
+        enableTask = nil
+    }
+
+    /// A setting changed locally (already stamped). Syncs after the debounce; further changes in the
+    /// window coalesce into one sync.
     public func localDidChange(keys: [String]) {
         guard host.isSyncEnabled, !keys.isEmpty else { return }
+        scheduleDebouncedSync()
+    }
+
+    /// Cancels only the waiting part of an earlier request; a sync already running is never cancelled.
+    private func scheduleDebouncedSync() {
+        guard host.isSyncEnabled else { return }
         pendingPush?.cancel()
         let delay = Self.debounceSeconds
         pendingPush = Task { [weak self] in
             guard let self else { return }
             do { try await self.sleep(delay) } catch { return }
             guard !Task.isCancelled else { return }
-            await self.syncNow(fetchRemote: false)
+            // Unstructured, so cancelling this debounce task cannot cancel the sync itself.
+            await Task { await self.syncNow(fetchRemote: false) }.value
         }
     }
 
-    /// Waits for a pending debounced push (and the sync it triggers).
+    /// Waits for a pending debounced sync.
     public func flushPendingPush() async {
         await pendingPush?.value
     }
@@ -116,11 +181,14 @@ public final class SettingsSyncCoordinator {
     }
 
     /// The person signed in to the NAS: pull their settings first, then let server defaults fill gaps.
+    /// Defaults are applied only after a successful pull and only to keys that have no stamp.
     public func remoteSignedIn() async {
         remoteUnavailable = false
         cachedRemote = nil
         await syncNow(fetchRemote: true)
-        if host.isSyncEnabled { await serverDefaults?.applyServerDefaults() }
+        guard host.isSyncEnabled, case .idle = remoteStatus, let serverDefaults else { return }
+        let unstamped = SettingsSyncPolicy.trackedKeys.subtracting(tracker.stamps.keys)
+        await serverDefaults.applyServerDefaults(onlyForKeys: unstamped)
     }
 
     /// Deletes the NAS copy. Local settings and iCloud are untouched.
@@ -134,11 +202,23 @@ public final class SettingsSyncCoordinator {
         }
     }
 
+    /// The person agreed to replace the existing server address(es) with the one from iCloud.
+    public func confirmReplacing(keys: [String]) {
+        let chosen = pendingEntries.filter { keys.contains($0.key) }
+        guard !chosen.isEmpty else { return }
+        let result = tracker.applyRemote(entries: chosen, to: host.currentSettings, allowReplacing: Set(chosen.keys))
+        if !result.appliedKeys.isEmpty { host.applyRemoteSettings(result.settings) }
+        for key in chosen.keys { pendingEntries[key] = nil }
+        pendingConfirmation = pendingConfirmation.filter { pendingEntries[$0] != nil }
+        scheduleDebouncedSync()
+    }
+
     /// The "Sync settings" switch changed.
     public func syncEnabledDidChange() {
+        enableTask?.cancel()
         if host.isSyncEnabled {
             refreshIdleStatuses()
-            Task { [weak self] in await self?.syncNow() }
+            enableTask = Task { [weak self] in await self?.syncNow() }
         } else {
             pendingPush?.cancel()
             cloudStatus = .off
@@ -146,7 +226,15 @@ public final class SettingsSyncCoordinator {
         }
     }
 
-    // MARK: Sync
+    // MARK: Statuses
+
+    private func setCloud(_ status: SettingsSyncStatus) {
+        cloudStatus = host.isSyncEnabled ? status : .off
+    }
+
+    private func setRemote(_ status: SettingsSyncStatus) {
+        remoteStatus = host.isSyncEnabled ? status : .off
+    }
 
     private func refreshIdleStatuses() {
         guard host.isSyncEnabled else {
@@ -158,6 +246,8 @@ public final class SettingsSyncCoordinator {
         remoteStatus = remote.isConfigured ? .idle(lastSync: nil) : .off
     }
 
+    // MARK: Sync loop
+
     private func syncNow(fetchRemote: Bool) async {
         guard host.isSyncEnabled else {
             refreshIdleStatuses()
@@ -166,6 +256,7 @@ public final class SettingsSyncCoordinator {
         if isSyncing {
             resyncRequested = true
             resyncNeedsFetch = resyncNeedsFetch || fetchRemote
+            await withCheckedContinuation { waiters.append($0) }
             return
         }
         isSyncing = true
@@ -177,133 +268,230 @@ public final class SettingsSyncCoordinator {
             fetch = resyncNeedsFetch
         } while resyncRequested
         isSyncing = false
+        let pending = waiters
+        waiters = []
+        for waiter in pending { waiter.resume() }
+    }
+
+    private func readCloud() -> StoreCopy {
+        guard let data = cloud.read(), !data.isEmpty else {
+            return StoreCopy(state: .absent, raw: SettingsBlob(), destination: .iCloud)
+        }
+        guard let blob = try? SettingsBlobCodec.decode(data) else {
+            return StoreCopy(state: .unreadable, raw: SettingsBlob(), destination: .iCloud)
+        }
+        return StoreCopy(state: .readable, raw: blob, destination: .iCloud)
     }
 
     private func performSync(fetchRemote: Bool) async {
-        var local = tracker.blob(for: host.currentSettings, destination: .iCloud, device: deviceTag)
-        var merged = local
-
-        // iCloud (a synchronous local store). Never touched while unavailable.
-        var cloudBlob: SettingsBlob?
-        if cloud.isAvailable {
-            cloudStatus = .syncing
-            cloudBlob = cloud.read()
-                .flatMap { try? SettingsBlobCodec.decode($0) }
-                .map { SettingsSyncPolicy.projection(of: $0, for: .iCloud) }
-            merged = SettingsMerge.merge(local: merged, remote: cloudBlob ?? SettingsBlob(), now: now()).merged
-        } else {
-            cloudStatus = .unavailable(cloud.unavailableReason)
+        guard host.isSyncEnabled else {
+            refreshIdleStatuses()
+            return
         }
+        tracker.migrateIfNeeded(settings: host.currentSettings)
+        setCloud(cloud.isAvailable ? .syncing : .unavailable(cloud.unavailableReason))
 
-        // NAS fetch.
-        var remoteSnapshot: SettingsRemoteSnapshot?
-        let useRemote = remote.isConfigured && !remoteUnavailable
-        if useRemote {
-            remoteStatus = .syncing
+        // Phase 1: the only await before local state is read. Everything the merge needs from the
+        // device and from iCloud is read after it, so an edit made while the NAS was answering wins.
+        var snapshot: SettingsRemoteSnapshot?
+        if remote.isConfigured, !remoteUnavailable {
+            setRemote(.syncing)
             if let cached = cachedRemote, !fetchRemote {
-                remoteSnapshot = cached
+                snapshot = cached
             } else {
-                do {
-                    remoteSnapshot = try await remote.fetch()
-                } catch {
-                    handleRemoteFailure(error)
-                }
+                do { snapshot = try await remote.fetch() } catch { handleRemoteFailure(error) }
             }
         } else if !remote.isConfigured {
-            remoteStatus = .off
+            setRemote(.off)
         }
-        if let snapshot = remoteSnapshot {
-            let theirs = SettingsSyncPolicy.projection(of: snapshot.blob ?? SettingsBlob(), for: .nas)
-            merged = SettingsMerge.merge(local: merged, remote: theirs, now: now()).merged
+        guard host.isSyncEnabled else {
+            refreshIdleStatuses()
+            return
         }
 
-        // Apply whatever beat the local copy.
-        local = SettingsSyncPolicy.projection(of: local, for: .iCloud)
+        // Phase 2: synchronous. Read, merge, apply and write iCloud with no suspension point.
+        let local = tracker.blob(for: host.currentSettings, destination: .iCloud, device: deviceTag)
+        var merged = local
+        var clamped: Set<String> = []
+        var rejected: [String] = []
+        var cloudCopy: StoreCopy?
+        if cloud.isAvailable {
+            let copy = readCloud()
+            cloudCopy = copy
+            rejected += copy.rejected
+            if copy.state != .unreadable {
+                let result = SettingsMerge.merge(local: merged, remote: copy.known, now: now())
+                merged = result.merged
+                clamped.formUnion(result.clampedKeys)
+            }
+        }
+        var remoteCopy: StoreCopy?
+        if let snapshot {
+            let copy = StoreCopy(state: .readable, raw: snapshot.blob ?? SettingsBlob(), destination: .nas)
+            remoteCopy = copy
+            rejected += copy.rejected
+            let result = SettingsMerge.merge(local: merged, remote: copy.known, now: now())
+            merged = result.merged
+            clamped.formUnion(result.clampedKeys)
+        }
+
+        applyWinners(merged: &merged, local: local, rejected: &rejected)
+        lastRejectedKeys = Array(Set(rejected)).sorted()
+
+        if let copy = cloudCopy { writeCloud(copy, merged: merged, clamped: clamped) }
+        if let snapshot, let copy = remoteCopy {
+            await finishRemote(merged: merged, snapshot: snapshot, firstCopy: copy, clamped: clamped)
+        }
+    }
+
+    /// Applies what beat the local copy. Rejected keys keep the local entry; address keys that would
+    /// replace a different address wait for confirmation.
+    private func applyWinners(merged: inout SettingsBlob, local: SettingsBlob, rejected: inout [String]) {
         let winners = merged.entries.filter { key, entry in
             guard let mine = local.entries[key] else { return true }
             return !mine.hasSameContent(as: entry)
         }
-        if !winners.isEmpty {
-            let result = tracker.applyRemote(entries: winners, to: host.currentSettings)
-            if !result.appliedKeys.isEmpty {
-                host.applyRemoteSettings(result.settings)
-                lastAppliedKeys = result.appliedKeys
-            }
-            if !result.rejectedKeys.isEmpty {
-                syncLog.notice("rejected \(result.rejectedKeys.count) remote settings keys")
-            }
-            for key in result.rejectedKeys { merged.entries[key] = local.entries[key] }
+        pendingEntries = [:]
+        guard !winners.isEmpty else {
+            pendingConfirmation = []
+            return
         }
-
-        // Push iCloud.
-        if cloud.isAvailable {
-            let wanted = SettingsSyncPolicy.projection(of: merged, for: .iCloud)
-            let stale = !(cloudBlob.map { wanted.hasSameContent(as: $0) } ?? wanted.isEmpty)
-            if stale {
-                do { cloud.write(try SettingsBlobCodec.encodeForUpload(wanted).data) } catch {
-                    cloudStatus = .failed(Self.message(for: error))
-                    return await finishRemote(merged: merged, snapshot: remoteSnapshot)
-                }
-            }
-            cloudStatus = .idle(lastSync: now())
+        let result = tracker.applyRemote(entries: winners, to: host.currentSettings)
+        if !result.appliedKeys.isEmpty {
+            host.applyRemoteSettings(result.settings)
+            lastAppliedKeys = result.appliedKeys
         }
-        await finishRemote(merged: merged, snapshot: remoteSnapshot)
+        if !result.rejectedKeys.isEmpty { syncLog.notice("rejected \(result.rejectedKeys.count) remote settings keys") }
+        for key in result.rejectedKeys { merged.entries[key] = local.entries[key] }
+        rejected += result.rejectedKeys
+        for key in result.pendingConfirmation { pendingEntries[key] = winners[key] }
+        pendingConfirmation = result.pendingConfirmation
     }
 
-    /// Pushes the merged blob to the NAS, merging and retrying on 409.
-    private func finishRemote(merged: SettingsBlob, snapshot: SettingsRemoteSnapshot?) async {
-        guard var current = snapshot else { return }
-        var blob = SettingsSyncPolicy.projection(of: merged, for: .nas)
+    // MARK: Writing
+
+    /// The blob to store: merged tracked entries for `destination`, plus what already lives only in
+    /// this store (unknown keys, unknown fields, malformed entries), with this app's schema.
+    private func target(for copy: StoreCopy, merged: SettingsBlob, destination: SettingsSyncDestination)
+        -> SettingsBlob
+    {
+        var blob = SettingsSyncPolicy.projection(of: merged, for: destination)
+        blob.schema = SettingsBlob.currentSchema
+        blob.extras = copy.passthrough.extras
+        for (key, entry) in copy.passthrough.entries { blob.entries[key] = entry }
+        blob.malformedEntries = copy.raw.malformedEntries.filter { blob.entries[$0.key] == nil }
+        return blob
+    }
+
+    /// A stamp clamped for clock skew is written back at most once per key per session, so two
+    /// devices whose clocks differ by more than the allowance cannot rewrite the same value forever.
+    private func applyClampGuard(_ blob: inout SettingsBlob, existing: SettingsBlob, clamped: Set<String>) {
+        for key in clamped where clampWritten.contains(key) {
+            if let have = existing.entries[key], let want = blob.entries[key], have.value == want.value {
+                blob.entries[key] = have
+            }
+        }
+    }
+
+    /// The target as it will be stored, trimmed to the size cap, with the bytes to send.
+    private func prepared(_ target: SettingsBlob) throws -> (blob: SettingsBlob, data: Data) {
+        let upload = try SettingsBlobCodec.encodeForUpload(target)
+        return (try SettingsBlobCodec.decode(upload.data), upload.data)
+    }
+
+    private func writeCloud(_ copy: StoreCopy, merged: SettingsBlob, clamped: Set<String>) {
+        guard copy.state != .unreadable, !copy.isReadOnly else {
+            setCloud(.failed(Self.newerMessage))
+            return
+        }
+        var wanted = target(for: copy, merged: merged, destination: .iCloud)
+        applyClampGuard(&wanted, existing: copy.raw, clamped: clamped)
+        do {
+            let ready = try prepared(wanted)
+            if !ready.blob.hasSameContent(as: copy.raw) {
+                cloud.write(ready.data)
+                clampWritten.formUnion(clamped.intersection(ready.blob.entries.keys))
+            }
+            setCloud(.idle(lastSync: now()))
+        } catch {
+            setCloud(.failed(Self.message(for: error)))
+        }
+    }
+
+    /// Pushes to the NAS, merging the server's copy and retrying on 409.
+    private func finishRemote(
+        merged: SettingsBlob, snapshot: SettingsRemoteSnapshot, firstCopy: StoreCopy, clamped: Set<String>
+    ) async {
+        var current = snapshot
+        var copy = firstCopy
+        var wanted = merged
         var attempts = 0
-        while true {
-            let raw = current.blob ?? SettingsBlob()
-            let theirs = SettingsSyncPolicy.projection(of: raw, for: .nas)
-            let result = SettingsMerge.merge(local: blob, remote: theirs, now: now())
-            blob = result.merged
-            // A copy holding keys the NAS must not carry is also stale: rewriting it removes them.
-            let carriesForeignKeys = theirs.entries.count != raw.entries.count
-            guard result.remoteIsStale || carriesForeignKeys else {
+        var conflicted = false
+        while host.isSyncEnabled {
+            if copy.isReadOnly {
+                cachedRemote = nil
+                setRemote(.failed(Self.newerMessage))
+                return
+            }
+            wanted = SettingsMerge.merge(local: wanted, remote: copy.known, now: now()).merged
+            var blob = target(for: copy, merged: wanted, destination: .nas)
+            applyClampGuard(&blob, existing: copy.raw, clamped: clamped)
+            let ready: (blob: SettingsBlob, data: Data)
+            do { ready = try prepared(blob) } catch {
+                setRemote(.failed(Self.message(for: error)))
+                return
+            }
+            guard !ready.blob.hasSameContent(as: copy.raw) else {
                 cachedRemote = current
-                remoteStatus = .idle(lastSync: now())
+                setRemote(.idle(lastSync: now()))
+                requestResyncIfNeeded(conflicted)
                 return
             }
             do {
-                let upload = try SettingsBlobCodec.encodeForUpload(blob)
-                let revision = try await remote.put(baseRevision: current.revision, blob: blob)
-                if !upload.droppedKeys.isEmpty { syncLog.notice("NAS upload dropped oversize keys") }
-                cachedRemote = SettingsRemoteSnapshot(revision: revision, blob: blob)
-                remoteStatus = .idle(lastSync: now())
+                let revision = try await remote.put(baseRevision: current.revision, blob: ready.blob)
+                cachedRemote = SettingsRemoteSnapshot(revision: revision, blob: ready.blob)
+                clampWritten.formUnion(clamped.intersection(ready.blob.entries.keys))
+                setRemote(.idle(lastSync: now()))
+                requestResyncIfNeeded(conflicted)
                 return
             } catch SettingsRemoteError.conflict(let latest) {
                 attempts += 1
+                conflicted = true
                 guard attempts < Self.maxConflictRetries else {
                     cachedRemote = nil
-                    remoteStatus = .failed("The NAS settings changed too often; try again")
+                    setRemote(.failed("The NAS settings changed too often; try again"))
                     return
                 }
-                current = SettingsRemoteSnapshot(
-                    revision: latest.revision,
-                    blob: latest.blob.map { SettingsSyncPolicy.projection(of: $0, for: .nas) })
+                current = latest
+                copy = StoreCopy(state: .readable, raw: latest.blob ?? SettingsBlob(), destination: .nas)
             } catch {
                 handleRemoteFailure(error)
                 return
             }
         }
+        refreshIdleStatuses()
+    }
+
+    /// After a conflict the server's newer entries are in what we pushed but not yet in the local
+    /// settings; one more pass (using the cached copy) applies them.
+    private func requestResyncIfNeeded(_ conflicted: Bool) {
+        if conflicted { resyncRequested = true }
     }
 
     private func handleRemoteFailure(_ error: Error) {
         cachedRemote = nil
         if case SettingsRemoteError.serverTooOld = error {
             remoteUnavailable = true
-            remoteStatus = .unavailable("This NAS server does not support settings sync yet")
+            setRemote(.unavailable("This NAS server does not support settings sync yet"))
         } else {
-            remoteStatus = .failed(Self.message(for: error))
+            setRemote(.failed(Self.message(for: error)))
         }
     }
 
     private static func message(for error: Error) -> String {
         switch error {
         case SettingsRemoteError.rejected: "The NAS did not accept the sign-in"
+        case SettingsRemoteError.unreadable: newerMessage
         case SettingsRemoteError.failed(let message): message
         case SettingsBlobError.tooLarge: "Settings are too large to sync"
         default: "Sync failed"

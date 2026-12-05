@@ -17,6 +17,8 @@ public enum SettingsRemoteError: Error, Equatable, Sendable {
     case conflict(SettingsRemoteSnapshot)
     /// The server has no settings route (HTTP 404): NAS sync is unavailable.
     case serverTooOld
+    /// The NAS returned a settings document this app cannot read at all. Never overwritten.
+    case unreadable
     /// The token was rejected (HTTP 401 or 403).
     case rejected
     /// Any other failure (network, 5xx, bad response), with a short message for the status line.
@@ -35,7 +37,8 @@ public protocol SettingsRemoteStore: Sendable {
 }
 
 /// Applies the NAS admin's per-profile defaults after sign-in (onboarding plan). The coordinator calls
-/// it only after the settings pull, so a person's own restored settings win over defaults.
+/// it only after a successful settings pull, and passes the tracked keys that have no stamp: the
+/// applier must touch only those, so a stamped (customised or restored) key is never overwritten.
 public protocol SettingsServerDefaultsApplying: Sendable {
-    func applyServerDefaults() async
+    func applyServerDefaults(onlyForKeys unstampedKeys: Set<String>) async
 }

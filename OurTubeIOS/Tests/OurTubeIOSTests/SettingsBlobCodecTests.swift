@@ -43,7 +43,7 @@ struct SettingsBlobCodecTests {
 
     @Test("Schema below 1, a missing schema or non-JSON is invalid")
     func invalid() {
-        for text in [#"{"schema":0,"entries":{}}"#, #"{"entries":{}}"#, "nope", #"{"schema":1,"entries":{"a":{"v":1}}}"#] {
+        for text in [#"{"schema":0,"entries":{}}"#, #"{"entries":{}}"#, "nope"] {
             #expect(throws: SettingsBlobError.invalid) { try SettingsBlobCodec.decode(Data(text.utf8)) }
         }
     }
@@ -92,5 +92,31 @@ struct SettingsBlobCodecTests {
         let base = try SettingsBlobCodec.encode(blob).count
         blob.entries["a"]?.value = .string(String(repeating: "x", count: SettingsBlob.maxBytes - base))
         #expect(try SettingsBlobCodec.encode(blob).count == SettingsBlob.maxBytes)
+    }
+
+    @Test("One malformed entry does not invalidate the blob; it round-trips untouched")
+    func malformedEntryTolerated() throws {
+        let json = #"{"schema":1,"entries":{"playbackSpeed":{"v":2,"t":9},"hideShorts":{"v":true},"odd":5}}"#
+        let blob = try SettingsBlobCodec.decode(Data(json.utf8))
+        #expect(blob.entries.keys.sorted() == ["playbackSpeed"])
+        #expect(blob.malformedEntries["hideShorts"] == .object(["v": .bool(true)]))
+        #expect(blob.malformedEntries["odd"] == .number(5))
+        let again = try SettingsBlobCodec.decode(SettingsBlobCodec.encode(blob))
+        #expect(again == blob)
+    }
+
+    @Test("Unknown fields inside an entry round-trip")
+    func entryExtras() throws {
+        let json = #"{"schema":1,"entries":{"playbackSpeed":{"v":2,"t":9,"d":"x","note":{"a":[1]}}}}"#
+        let blob = try SettingsBlobCodec.decode(Data(json.utf8))
+        #expect(blob.entries["playbackSpeed"]?.extras["note"] == .object(["a": .array([.number(1)])]))
+        let again = try SettingsBlobCodec.decode(SettingsBlobCodec.encode(blob))
+        #expect(again.entries["playbackSpeed"]?.extras == blob.entries["playbackSpeed"]?.extras)
+    }
+
+    @Test("A schema newer than the app is flagged so it is never written back")
+    func newerSchemaFlag() throws {
+        #expect(try SettingsBlobCodec.decode(Data(#"{"schema":2,"entries":{}}"#.utf8)).isFromNewerSchema)
+        #expect(try !SettingsBlobCodec.decode(Data(#"{"schema":1,"entries":{}}"#.utf8)).isFromNewerSchema)
     }
 }

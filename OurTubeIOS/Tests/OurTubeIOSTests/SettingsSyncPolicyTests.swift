@@ -65,4 +65,13 @@ struct SettingsSyncPolicyTests {
         #expect(nas.extras == ["x": .null])
         #expect(Set(SettingsSyncPolicy.projection(of: blob, for: .iCloud).entries.keys) == ["themeName", "ytDlpServerURL", "new"])
     }
+
+    @Test("No synced or iCloud key is named like a secret")
+    func noSecretNames() {
+        let pattern = /pin|token|secret|password|path|credential/.ignoresCase()
+        // poTokenServiceURL is the address of the PoToken service (iCloud only), not a token.
+        let offenders = SettingsSyncPolicy.trackedKeys.subtracting(["poTokenServiceURL"])
+            .filter { $0.firstMatch(of: pattern) != nil }
+        #expect(offenders.isEmpty, "Secret-looking synced keys: \(offenders.sorted())")
+    }
 }

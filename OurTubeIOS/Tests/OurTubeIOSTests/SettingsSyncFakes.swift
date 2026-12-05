@@ -6,11 +6,44 @@ import Foundation
 final class InMemoryStamping: SettingsStamping, @unchecked Sendable {
     private let lock = NSLock()
     private var table: [String: Int64]
+    private var migrated: Bool
 
-    init(_ initial: [String: Int64] = [:]) { table = initial }
+    /// `migrated` defaults to true so tests that are not about the upgrade step see no extra stamps.
+    init(_ initial: [String: Int64] = [:], migrated: Bool = true) {
+        table = initial
+        self.migrated = migrated
+    }
 
     func readStamps() -> [String: Int64] { lock.withLock { table } }
     func writeStamps(_ stamps: [String: Int64]) { lock.withLock { table = stamps } }
+    func isMigrationDone() -> Bool { lock.withLock { migrated } }
+    func markMigrationDone() { lock.withLock { migrated = true } }
+}
+
+/// A one-shot gate a fake can suspend on, without sleeping. `entered` tells the test the fake is waiting.
+final class AsyncGate: @unchecked Sendable {
+    private let opens: AsyncStream<Void>
+    private let openContinuation: AsyncStream<Void>.Continuation
+    private let entries: AsyncStream<Void>
+    private let entryContinuation: AsyncStream<Void>.Continuation
+
+    init() {
+        (opens, openContinuation) = AsyncStream.makeStream(of: Void.self)
+        (entries, entryContinuation) = AsyncStream.makeStream(of: Void.self)
+    }
+
+    /// Called by the fake: announces itself, then suspends until `open()`.
+    func pass() async {
+        entryContinuation.yield()
+        for await _ in opens { return }
+    }
+
+    /// Called by the test: returns once the fake is suspended inside `pass()`.
+    func waitUntilEntered() async {
+        for await _ in entries { return }
+    }
+
+    func open() { openContinuation.yield() }
 }
 
 /// A clock the test moves by hand.
@@ -68,6 +101,7 @@ final class FakeRemoteStore: SettingsRemoteStore, @unchecked Sendable {
     private(set) var puts: [(base: Int, blob: SettingsBlob)] = []
     private(set) var resets = 0
     private let configured: Bool
+    var fetchGate: AsyncGate?
 
     init(configured: Bool = true, revision: Int = 0, blob: SettingsBlob? = nil) {
         self.configured = configured
@@ -82,9 +116,9 @@ final class FakeRemoteStore: SettingsRemoteStore, @unchecked Sendable {
     func failFetch(with error: SettingsRemoteError?) { lock.withLock { fetchError = error } }
     func queueConflict(_ latest: SettingsRemoteSnapshot) { lock.withLock { conflictsToThrow.append(latest) } }
 
-    // swiftlint:disable:next async_without_await
     func fetch() async throws -> SettingsRemoteSnapshot {
-        try lock.withLock {
+        await fetchGate?.pass()
+        return try lock.withLock {
             fetches += 1
             if let fetchError { throw fetchError }
             return snapshot
