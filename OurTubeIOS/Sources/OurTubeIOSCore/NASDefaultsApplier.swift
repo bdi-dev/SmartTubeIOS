@@ -85,10 +85,10 @@ public enum NASDefaultsApplier {
             settings.autoDownloadOnlyOnWiFi = value
             applied.append("autoDownloadOnlyOnWiFi")
         }
-        // With no stamps the quality hook decides for itself whether the current value is still `.auto`.
-        if let height = defaults.downloadMaxHeight, let quality, allowed("downloadQuality") || unstampedKeys == nil,
-            quality(height, &settings)
-        {
+        // Without a stamp set (invite path) the hook itself checks that the quality is still `.auto`, because
+        // `isCustomised` cannot see `downloadQuality` until D1 lands; with a stamp set, the set decides.
+        let qualityAllowed = unstampedKeys == nil || allowed("downloadQuality")
+        if let height = defaults.downloadMaxHeight, let quality, qualityAllowed, quality(height, &settings) {
             applied.append("downloadQuality")
         }
         return applied

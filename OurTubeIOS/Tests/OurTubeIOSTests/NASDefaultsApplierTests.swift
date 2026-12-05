@@ -50,6 +50,19 @@ struct NASDefaultsApplierTests {
         #expect(nulls.defaults.isEmpty)
     }
 
+    @Test func decodeToleranceForTypeAndRangeEdgeCases() throws {
+        func defaults(_ body: String) throws -> NASSetupDefaults {
+            let prefix = #"{"id":"u1","name":"Sam","role":"user","defaults":"#
+            return try decodeMe(prefix + body + "}").defaults
+        }
+        #expect(try defaults(#"{"downloadMaxHeight":720.5}"#).downloadMaxHeight == nil)
+        #expect(try defaults(#"{"downloadMaxHeight":4321}"#).downloadMaxHeight == nil)
+        #expect(try defaults(#"{"downloadMaxHeight":4320}"#).downloadMaxHeight == 4320)
+        #expect(try defaults(#"{"downloadMaxHeight":144}"#).downloadMaxHeight == 144)
+        #expect(try defaults(#"{"downloadsEnabled":1}"#).downloadsEnabled == nil)
+        #expect(try defaults(#"{"ytDlpMode":"always"}"#) == NASSetupDefaults(ytDlpMode: .always))
+    }
+
     @Test func legacyInitStaysSourceCompatible() {
         #expect(YtDlpMe(id: "a", name: "b", role: .user).defaults.isEmpty)
     }
