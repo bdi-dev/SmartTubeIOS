@@ -62,3 +62,8 @@ Also done: `scripts/free-account.sh` switches the paid-only iCloud entitlement o
 - [NAS multiple users](../superpowers/plans/2026-11-25-nas-multi-user.md): personal tokens, an admin role and a web admin page, per-user lists with files stored once.
 - [NAS HTTPS over Tailscale](../superpowers/plans/2026-11-25-nas-https-tailscale.md): TLS via Tailscale Serve, close the plain HTTP port.
 - [Rename to OurTube](../superpowers/plans/2026-11-28-rename-ourtube.md): display name only; keeps the bundle ID, app group and NAS data.
+- [Downloads tab redesign](../superpowers/plans/2026-12-05-downloads-tab-redesign.md): navigation title, one shared row, sort/filter/search, multi-select, download button with progress, completion notification, queue persistence, quality picker.
+- [NAS onboarding and invite](../superpowers/plans/2026-12-05-nas-onboarding-invite.md): skippable three-choice invite, server-defined per-profile defaults, first-run screen, real connection test.
+- [Settings sync](../superpowers/plans/2026-12-05-settings-sync.md): iCloud key-value store plus a per-profile NAS copy, newest change wins per setting; degrades to NAS-only on the free-account build.
+- [TestFlight distribution](../superpowers/plans/2026-12-05-testflight-distribution.md): route B beside SideStore (internal testing, paid account), owner checklist, ATS order.
+- [December plans: ordering](../superpowers/plans/2026-12-05-README-order.md): which plan first and what can run in parallel.
