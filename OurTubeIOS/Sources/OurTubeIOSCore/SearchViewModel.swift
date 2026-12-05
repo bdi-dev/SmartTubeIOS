@@ -11,19 +11,50 @@ private let channelLog = ViewModelLogger(category: "ChannelViewModel")
 @Observable
 public final class SearchViewModel {
 
-    public var query: String = ""
-    public var filter: SearchFilter = .default
+    public var query: String = "" {
+        didSet {
+            guard query != oldValue else { return }
+            suggestTask?.cancel()
+            searchTask?.cancel()
+            searchGeneration = UUID()
+            if isLoading && !hasCompletedSearch {
+                submittedQuery = nil
+            }
+            isLoading = false
+            if query.isEmpty {
+                suggestions = Self.recommendedTerms
+                results = []
+                submittedQuery = nil
+                nextPageToken = nil
+                hasCompletedSearch = false
+                error = nil
+                pageError = nil
+            }
+        }
+    }
+    public private(set) var filter: SearchFilter = .default
     public private(set) var results: [Video] = []
     public private(set) var suggestions: [String] = []
     public private(set) var history: [SearchHistoryEntry] = []
     public private(set) var isLoading: Bool = false
-    public var error: Error?
+    public private(set) var error: Error?
+    public private(set) var pageError: Error?
+    public private(set) var submittedQuery: String?
+    public private(set) var hasCompletedSearch = false
+    public private(set) var paginationRevision = 0
+    public var hasMore: Bool { nextPageToken != nil }
 
     private let api: any InnerTubeAPIProtocol
     private let historyStore: SearchHistoryStore
     private var nextPageToken: String?
-    private var searchTask: Task<Void, Never>?
-    private var suggestTask: Task<Void, Never>?
+    private var submittedFilter: SearchFilter = .default
+    private var searchGeneration = UUID()
+    private var latestPageIDs: Set<String> = []
+    private var lastPaginationTriggerID: String?
+    private var automaticPageLoads = 0
+    private static let maximumAutomaticPageLoads = 3
+    private(set) var searchTask: Task<Void, Never>?
+    private(set) var suggestTask: Task<Void, Never>?
     private var hideObserverTasks: [Task<Void, Never>] = []
 
     private static let recommendedTerms: [String] = [
@@ -51,13 +82,14 @@ public final class SearchViewModel {
     /// When `q` is empty, restores the recommended terms immediately.
     public func updateSuggestions(for q: String) async {
         print("[Suggestions] updateSuggestions called, q='\(q)'")
+        guard !Task.isCancelled, q == query else { return }
         if q.isEmpty {
             print("[Suggestions] Empty query — restoring recommendedTerms")
             suggestions = Self.recommendedTerms
             return
         }
         try? await Task.sleep(for: .milliseconds(300))
-        guard !Task.isCancelled else {
+        guard !Task.isCancelled, q == query else {
             print("[Suggestions] Task cancelled before fetch")
             return
         }
@@ -67,10 +99,7 @@ public final class SearchViewModel {
     public func search() {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
-        results = []
-        nextPageToken = nil
-        searchTask?.cancel()
-        searchTask = Task { await performSearch(query: trimmed, filter: filter) }
+        startSearch(query: trimmed, filter: filter)
         Task { await recordSearch(trimmed) }
     }
 
@@ -105,44 +134,111 @@ public final class SearchViewModel {
 
     /// Apply a new filter and re-run the current search immediately.
     public func applyFilter(_ newFilter: SearchFilter) {
+        suggestTask?.cancel()
         filter = newFilter
-        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        results = []
-        nextPageToken = nil
-        searchTask?.cancel()
-        searchTask = Task { await performSearch(query: query, filter: filter) }
+        let trimmed = query.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return }
+        startSearch(query: trimmed, filter: newFilter)
     }
 
     public func loadMore() {
-        guard let token = nextPageToken, !isLoading else { return }
-        searchTask = Task { await performSearch(query: query, continuationToken: token, filter: filter) }
+        guard pageError == nil else { return }
+        automaticPageLoads = 0
+        startPageLoad()
     }
 
-    private func performSearch(query: String, continuationToken: String? = nil, filter: SearchFilter = .default) async {
+    public func loadMoreFromVisibleCard(id: String) {
+        guard id != lastPaginationTriggerID, hasMore, !isLoading, pageError == nil else { return }
+        lastPaginationTriggerID = id
+        startPageLoad()
+    }
+
+    public func retry() {
+        if pageError != nil {
+            automaticPageLoads = 0
+            startPageLoad()
+        } else if error != nil, let submittedQuery {
+            startSearch(query: submittedQuery, filter: submittedFilter)
+        }
+    }
+
+    /// Skips a bounded number of pages whose videos are all hidden by local settings.
+    public func loadMoreIfPageHidden(visibleVideoIDs: Set<String>) {
+        guard hasCompletedSearch, !isLoading, pageError == nil, hasMore else { return }
+        guard latestPageIDs.isDisjoint(with: visibleVideoIDs) else {
+            automaticPageLoads = 0
+            return
+        }
+        guard automaticPageLoads < Self.maximumAutomaticPageLoads else { return }
+        automaticPageLoads += 1
+        startPageLoad()
+    }
+
+    private func startSearch(query: String, filter: SearchFilter) {
+        searchTask?.cancel()
+        searchGeneration = UUID()
+        submittedQuery = query
+        submittedFilter = filter
+        results = []
+        latestPageIDs = []
+        lastPaginationTriggerID = nil
+        nextPageToken = nil
+        hasCompletedSearch = false
+        automaticPageLoads = 0
+        error = nil
+        pageError = nil
         isLoading = true
-        defer { isLoading = false }
+        let generation = searchGeneration
+        searchTask = Task { await performSearch(query: query, filter: filter, generation: generation) }
+    }
+
+    private func startPageLoad() {
+        guard let token = nextPageToken, let submittedQuery, !isLoading else { return }
+        pageError = nil
+        isLoading = true
+        let generation = searchGeneration
+        let filter = submittedFilter
+        searchTask = Task {
+            await performSearch(query: submittedQuery, continuationToken: token, filter: filter, generation: generation)
+        }
+    }
+
+    private func performSearch(
+        query: String, continuationToken: String? = nil, filter: SearchFilter, generation: UUID
+    ) async {
         do {
             let group = try await retryWithBackoff(label: "SearchVM") {
                 try await api.search(query: query, continuationToken: continuationToken, filter: filter)
             }
+            guard !Task.isCancelled, generation == searchGeneration else { return }
             if continuationToken == nil {
                 results = group.videos
             } else {
                 results.append(contentsOf: group.videos)
             }
             nextPageToken = group.nextPageToken
+            latestPageIDs = Set(group.videos.map(\.id))
+            hasCompletedSearch = true
+            isLoading = false
+            paginationRevision += 1
         } catch {
-            if !Task.isCancelled { self.error = error }
+            guard !Task.isCancelled, generation == searchGeneration else { return }
+            isLoading = false
+            if continuationToken == nil {
+                self.error = error
+            } else {
+                pageError = error
+            }
         }
     }
 
-    private func fetchSuggestions(for query: String) {
+    func fetchSuggestions(for query: String) {
         print("[Suggestions] fetchSuggestions spawning task for q='\(query)'")
         suggestTask?.cancel()
         suggestTask = Task {
             do {
                 let s = try await api.fetchSearchSuggestions(query: query)
-                guard !Task.isCancelled else {
+                guard !Task.isCancelled, query == self.query else {
                     print("[Suggestions] Task cancelled after fetch")
                     return
                 }
@@ -151,7 +247,7 @@ public final class SearchViewModel {
                 suggestions = result
             } catch {
                 print("[Suggestions] fetchSearchSuggestions threw: \(error)")
-                if !Task.isCancelled { suggestions = Self.recommendedTerms }
+                if !Task.isCancelled, query == self.query { suggestions = Self.recommendedTerms }
             }
         }
     }

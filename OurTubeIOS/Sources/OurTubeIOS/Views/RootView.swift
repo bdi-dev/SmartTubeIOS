@@ -19,12 +19,14 @@ public struct RootView: View {
     @Environment(VideoDownloadService.self) private var cardDownloadService
     @State private var cardDownloadAlertItem: DownloadAlertItem?
     @State private var isLandscapeLayout = false
+    private let downloadStore: DownloadStore
 
-    public init() {
+    public init(downloadStore: DownloadStore = .shared) {
         // Before any thumbnail loads, so the larger shared URL cache is in place from the start. This
         // assumes nothing sends a `URLSession.shared` request earlier (the app entry point is
         // lint-baselined, so it is not configured there); such a request keeps the old cache.
         ThumbnailPrefetcher.configureSharedCache()
+        self.downloadStore = downloadStore
     }
 
     public var body: some View {
@@ -44,7 +46,7 @@ public struct RootView: View {
             #elseif os(macOS)
             MainSidebarView()
             #else
-            MainTabView()
+            MainTabView(downloadStore: downloadStore)
             #endif
         }
         .environment(\.isLandscapeLayout, isLandscapeLayout)
@@ -127,12 +129,12 @@ enum AppSection: String, CaseIterable, Identifiable {
     }
 
     @MainActor @ViewBuilder
-    func destination(api: InnerTubeAPI) -> some View {
+    func destination(api: InnerTubeAPI, downloadStore: DownloadStore = .shared) -> some View {
         switch self {
         case .home: HomeView(api: api)
         case .search: SearchView()
         case .library: LibraryView()
-        case .downloads: DownloadsView().environment(DownloadStore.shared)
+        case .downloads: DownloadsView().environment(downloadStore)
         case .settings: SettingsView()
         }
     }
@@ -151,7 +153,8 @@ private struct TabBarBottomInsetKey: PreferenceKey {
 }
 
 struct MainTabView: View {
-    @State private var searchVM = SearchViewModel()
+    @State private var searchVM: SearchViewModel
+    private let downloadStore: DownloadStore
     @State private var selectedTab: AppSection = .home
     @State private var tabBarBottomInset: CGFloat = 0
     @State private var connectivity = ConnectivityMonitor.shared
@@ -166,6 +169,16 @@ struct MainTabView: View {
     @Environment(BrowseViewModel.self) private var browseVM
     @State private var showSrcSwapSpike = false
     #endif
+
+    init(downloadStore: DownloadStore = .shared) {
+        self.downloadStore = downloadStore
+        #if DEBUG && os(iOS)
+        let searchAPI: any InnerTubeAPIProtocol = SmokeFixture.isEnabled ? SmokeFixture.api : InnerTubeAPI()
+        #else
+        let searchAPI: any InnerTubeAPIProtocol = InnerTubeAPI()
+        #endif
+        _searchVM = State(initialValue: SearchViewModel(api: searchAPI))
+    }
 
     #if !os(tvOS)
     private static let offlineBannerHeight: CGFloat = 32
@@ -226,7 +239,7 @@ struct MainTabView: View {
         #endif
         TabView(selection: $selectedTab) {
             ForEach(AppSection.allCases) { section in
-                NavigationStack { section.destination(api: api) }
+                NavigationStack { section.destination(api: api, downloadStore: downloadStore) }
                     // Capture the bottom safe-area inset as seen from inside the tab
                     // (UITabBarController sets this to tab-bar height + home-indicator).
                     // The value is propagated up to tabBarBottomInset via PreferenceKey
@@ -254,7 +267,7 @@ struct MainTabView: View {
             guard
                 OfflineLaunchPolicy.shouldOpenDownloads(
                     isOnline: isOnline,
-                    hasCompleteDownloads: DownloadStore.shared.entries.contains { $0.status == .complete },
+                    hasCompleteDownloads: downloadStore.entries.contains { $0.status == .complete },
                     alreadyApplied: offlineLaunchApplied)
             else { return }
             offlineLaunchApplied = true

@@ -12,7 +12,15 @@ public actor CurrentQueueStore: UserDefaultsBackedStore {
 
     // MARK: - Singleton
 
-    public static let shared = CurrentQueueStore()
+    public static let shared: CurrentQueueStore = {
+        if UITestLaunchConfiguration.smokeFixtureEnabled {
+            guard let defaults = UserDefaults(suiteName: "com.bdi.ourtube.smoke-fixture.queue") else {
+                preconditionFailure("Cannot create isolated smoke fixture queue")
+            }
+            return CurrentQueueStore(defaults: defaults)
+        }
+        return CurrentQueueStore()
+    }()
 
     // MARK: - Storage
 
@@ -33,6 +41,11 @@ public actor CurrentQueueStore: UserDefaultsBackedStore {
     private init() {
         self.defaults = .standard
         if let loaded = Self.loadFrom(.standard) { videos = loaded }
+    }
+
+    private init(defaults: UserDefaults) {
+        self.defaults = defaults
+        if let loaded = Self.loadFrom(defaults) { videos = loaded }
     }
 
     /// Designated initializer for unit tests.

@@ -34,8 +34,14 @@ public final class SettingsStore {
     }
 
     private static let key = AppSettings.persistenceKey
+    private let ephemeral: Bool
 
-    public init() {
+    public init(ephemeral: Bool = false) {
+        self.ephemeral = ephemeral
+        if ephemeral {
+            self.settings = AppSettings()
+            return
+        }
         if let data = UserDefaults.standard.data(forKey: Self.key),
             let decoded = try? JSONDecoder().decode(AppSettings.self, from: data)
         {
@@ -72,6 +78,7 @@ public final class SettingsStore {
     }
 
     private func save() {
+        guard !ephemeral else { return }
         if let data = try? JSONEncoder().encode(settings) {
             UserDefaults.standard.set(data, forKey: Self.key)
         }

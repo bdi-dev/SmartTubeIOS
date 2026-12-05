@@ -29,20 +29,16 @@ public struct SearchView: View {
             }
             Group {
                 #if os(tvOS)
-                if vm.isLoading || !vm.results.isEmpty {
+                if vm.isLoading || vm.hasCompletedSearch || vm.error != nil {
                     resultsView
-                } else if vm.query.isEmpty {
-                    suggestionsListView
                 } else {
-                    noResultsView
+                    suggestionsListView
                 }
                 #else
                 if isSearchFocused {
                     suggestionsListView
-                } else if vm.isLoading || !vm.results.isEmpty {
+                } else if vm.isLoading || vm.hasCompletedSearch || vm.error != nil {
                     resultsView
-                } else if !vm.query.isEmpty {
-                    noResultsView
                 } else {
                     suggestionsListView
                 }
@@ -102,6 +98,7 @@ public struct SearchView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
                 .accessibilityIdentifier("search.clearButton")
             }
             Button {
@@ -114,6 +111,8 @@ public struct SearchView: View {
                 .foregroundStyle(vm.filter.isDefault ? .secondary : Color.accentColor)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Search filters")
+            .accessibilityValue(vm.filter.isDefault ? Text("None active") : Text("Active"))
             .accessibilityIdentifier("search.filterButton")
         }
         .padding(10)
@@ -130,28 +129,28 @@ public struct SearchView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     if vm.filter.sortOrder != .relevance {
-                        FilterChip(label: LocalizedStringKey(vm.filter.sortOrder.label)) {
+                        FilterChip(label: vm.filter.sortOrder.label) {
                             var f = vm.filter
                             f.sortOrder = .relevance
                             vm.applyFilter(f)
                         }
                     }
                     if vm.filter.uploadDate != .anytime {
-                        FilterChip(label: LocalizedStringKey(vm.filter.uploadDate.label)) {
+                        FilterChip(label: vm.filter.uploadDate.label) {
                             var f = vm.filter
                             f.uploadDate = .anytime
                             vm.applyFilter(f)
                         }
                     }
                     if vm.filter.type != .any {
-                        FilterChip(label: LocalizedStringKey(vm.filter.type.label)) {
+                        FilterChip(label: vm.filter.type.label) {
                             var f = vm.filter
                             f.type = .any
                             vm.applyFilter(f)
                         }
                     }
                     if vm.filter.duration != .any {
-                        FilterChip(label: LocalizedStringKey(vm.filter.duration.label)) {
+                        FilterChip(label: vm.filter.duration.label) {
                             var f = vm.filter
                             f.duration = .any
                             vm.applyFilter(f)
@@ -176,8 +175,15 @@ public struct SearchView: View {
             .filter { !hideLiveShorts || !($0.isLive && $0.isShort) }
             .filter { !hideVideoPremieres || !$0.isUpcoming }
         return ScrollView {
-            if vm.isLoading && vm.results.isEmpty {
+            if vm.isLoading && !vm.hasCompletedSearch {
                 ProgressView().frame(maxWidth: .infinity).padding()
+            }
+            if vm.error != nil {
+                searchErrorView(message: "Search failed. Please try again.")
+            } else if vm.hasCompletedSearch && displayResults.isEmpty && !vm.isLoading && !vm.hasMore
+                && vm.pageError == nil
+            {
+                noResultsView
             }
             VideoGridSection(
                 videos: displayResults,
@@ -194,11 +200,25 @@ public struct SearchView: View {
                         #endif
                     }
                 },
-                loadMore: vm.loadMore
+                loadMore: {
+                    if let id = displayResults.last?.id { vm.loadMoreFromVisibleCard(id: id) }
+                }
             )
-            if vm.isLoading && !vm.results.isEmpty {
+            if vm.isLoading && vm.hasCompletedSearch {
                 ProgressView().frame(maxWidth: .infinity).padding()
             }
+            if vm.pageError != nil {
+                searchErrorView(message: "Couldn’t load more results. Please try again.")
+            } else if vm.hasMore && !vm.isLoading {
+                Button("Load more") { vm.loadMore() }
+                    .padding()
+            }
+        }
+        .onChange(of: vm.paginationRevision, initial: true) { _, _ in
+            vm.loadMoreIfPageHidden(visibleVideoIDs: Set(displayResults.map(\.id)))
+        }
+        .onChange(of: displayResults.map(\.id)) { _, ids in
+            vm.loadMoreIfPageHidden(visibleVideoIDs: Set(ids))
         }
         .accessibilityIdentifier("search.results")
         #if os(iOS)
@@ -206,6 +226,15 @@ public struct SearchView: View {
         .contentShape(Rectangle())
         .onTapGesture { isSearchFocused = false }
         #endif
+    }
+
+    private func searchErrorView(message: LocalizedStringKey) -> some View {
+        VStack(spacing: 12) {
+            Text(message)
+            Button("Retry") { vm.retry() }
+        }
+        .frame(maxWidth: .infinity)
+        .padding()
     }
 
     // MARK: - Suggestions list (history + recommended/live)
@@ -217,34 +246,37 @@ public struct SearchView: View {
             if !vm.filteredHistory.isEmpty {
                 Section(header: Text("Recent").font(.caption).foregroundStyle(.secondary)) {
                     ForEach(vm.filteredHistory) { entry in
-                        Button {
-                            vm.query = entry.query
-                            vm.search()
-                            isSearchFocused = false
-                        } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "clock")
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 20)
-                                Text(entry.query)
-                                    .foregroundStyle(.primary)
-                                Spacer()
-                                #if os(iOS)
-                                Button {
-                                    vm.removeHistoryEntry(entry.query)
-                                } label: {
-                                    Image(systemName: AppSymbol.xmark)
+                        let historyID = "search.history.\(entry.query)"
+                        HStack(spacing: 12) {
+                            Button {
+                                vm.query = entry.query
+                                vm.search()
+                                isSearchFocused = false
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "clock")
                                         .foregroundStyle(.secondary)
-                                        .font(.caption)
+                                        .frame(width: 20)
+                                    Text(entry.query)
+                                        .foregroundStyle(.primary)
+                                    Spacer()
                                 }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Remove \(entry.query) from history")
-                                #endif
+                                .contentShape(Rectangle())
                             }
-                            .contentShape(Rectangle())
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier(historyID)
+                            #if os(iOS)
+                            Button {
+                                vm.removeHistoryEntry(entry.query)
+                            } label: {
+                                Image(systemName: AppSymbol.xmark)
+                                    .foregroundStyle(.secondary)
+                                    .font(.caption)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Remove \(entry.query) from history")
+                            #endif
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("search.history.\(entry.query)")
                     }
                     Button(role: .destructive) {
                         vm.clearHistory()
@@ -260,30 +292,33 @@ public struct SearchView: View {
             // Suggestions / Recommended section (existing behaviour)
             Section(header: Text(suggestionsHeader).font(.caption).foregroundStyle(.secondary)) {
                 ForEach(vm.suggestions, id: \.self) { suggestion in
-                    Button {
-                        vm.query = suggestion
-                        vm.search()
-                        isSearchFocused = false
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: AppSymbol.search)
-                                .foregroundStyle(.secondary)
-                                .frame(width: 20)
-                            Text(suggestion)
-                                .foregroundStyle(.primary)
-                            Spacer()
-                            Button {
-                                vm.query = suggestion
-                            } label: {
-                                Image(systemName: "arrow.up.left")
+                    HStack(spacing: 12) {
+                        Button {
+                            vm.query = suggestion
+                            vm.search()
+                            isSearchFocused = false
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: AppSymbol.search)
                                     .foregroundStyle(.secondary)
-                                    .font(.caption)
+                                    .frame(width: 20)
+                                Text(suggestion)
+                                    .foregroundStyle(.primary)
+                                Spacer()
                             }
-                            .buttonStyle(.plain)
+                            .contentShape(Rectangle())
                         }
-                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        Button {
+                            vm.query = suggestion
+                        } label: {
+                            Image(systemName: "arrow.up.left")
+                                .foregroundStyle(.secondary)
+                                .font(.caption)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Use suggestion \(suggestion)")
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }
@@ -316,7 +351,7 @@ public struct SearchView: View {
             Image(systemName: AppSymbol.questionCircle)
                 .font(.system(size: 60))
                 .foregroundStyle(.secondary)
-            Text("No results for \"\(vm.query)\"")
+            Text("No results for \"\(vm.submittedQuery ?? "")\"")
                 .font(.headline)
                 .foregroundStyle(.secondary)
         }
@@ -332,17 +367,18 @@ public struct SearchView: View {
 // MARK: - FilterChip
 
 private struct FilterChip: View {
-    let label: LocalizedStringKey
+    let label: String
     let onRemove: () -> Void
 
     var body: some View {
         HStack(spacing: 4) {
-            Text(label)
+            Text(LocalizedStringKey(label))
                 .font(.caption)
             Button(action: onRemove) {
                 Image(systemName: AppSymbol.xmark)
                     .font(.caption2)
             }
+            .accessibilityLabel("Remove \(Text(LocalizedStringKey(label))) filter")
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)

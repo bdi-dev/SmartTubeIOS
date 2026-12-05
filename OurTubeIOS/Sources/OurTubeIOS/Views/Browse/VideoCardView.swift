@@ -2,6 +2,9 @@ import OurTubeIOSCore
 import SwiftUI
 import os
 
+// Existing file/type length debt; the fixture only skips network prewarming and thumbnails.
+// swiftlint:disable file_length
+
 private let focusLog = Logger(subsystem: "com.ourtube", category: "focus")
 private let feedLog = Logger(subsystem: "com.ourtube", category: "feed")
 
@@ -21,6 +24,7 @@ extension Notification.Name {
 // A card showing a video thumbnail, title, channel and metadata.
 // Adapts its layout for list (compact) and grid (default) modes.
 
+// swiftlint:disable:next type_body_length
 public struct VideoCardView: View {
     public let video: Video
     public var compact: Bool = false
@@ -96,6 +100,9 @@ public struct VideoCardView: View {
             Task { historyProgress = await WatchedHistoryIndex.shared.progress(for: video.id) }
         }
         .task(id: video.id) {
+            #if DEBUG && os(iOS)
+            guard !SmokeFixture.isEnabled else { return }
+            #endif
             await VideoPreloadCache.shared.prefetch(
                 videoId: video.id,
                 sponsorCategories: store.settings.activeSponsorCategories,
@@ -575,7 +582,9 @@ public struct VideoCardView: View {
     /// `requiredPixelWidth` is the card's width in device pixels (points × display scale).
     @ViewBuilder
     private func thumbnailView(requiredPixelWidth: CGFloat) -> some View {
-        if video.thumbnailURL == nil, video.id == "WL" || video.id == "LL" {
+        if usesSmokeFixture {
+            placeholderThumbnail
+        } else if video.thumbnailURL == nil, video.id == "WL" || video.id == "LL" {
             systemPlaylistThumbnail
         } else {
             // Walk a fallback chain on each successive failure:
@@ -624,6 +633,14 @@ public struct VideoCardView: View {
                 #endif
             }
         }
+    }
+
+    private var usesSmokeFixture: Bool {
+        #if DEBUG && os(iOS)
+        SmokeFixture.isEnabled
+        #else
+        false
+        #endif
     }
 
     private var systemPlaylistThumbnail: some View {

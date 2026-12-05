@@ -69,6 +69,9 @@ final class VideoDownloadUITests: XCTestCase {
         XCTAssertFalse(
             app.descendants(matching: .any)["downloads.emptyState"].exists,
             "Empty state must not show once a download is listed")
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'downloads.videoRow.'")).firstMatch.exists,
+            "A completed download must expose playback as a button")
     }
 
     // MARK: - Method A: player more menu

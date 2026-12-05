@@ -47,6 +47,7 @@ struct PlaybackEndAutoplayTests {
                 loadedRecommended = true
                 break
             }
+
             try? await Task.sleep(for: .milliseconds(10))
         }
 
@@ -85,5 +86,43 @@ struct PlaybackEndAutoplayTests {
         }
 
         #expect(ended, "videoEnded should become true when the queue is exhausted and there is nothing to autoplay")
+    }
+}
+
+private actor CountingPoTokenProvider: PoTokenProvider {
+    private(set) var calls = 0
+
+    func token(for videoId: String) throws -> String {
+        calls += 1
+        return "test-token"
+    }
+}
+
+@Suite("Downloaded playback")
+@MainActor
+struct DownloadedPlaybackTests {
+    @Test("Local playback does not prepare YouTube streams")
+    func localPlaybackSkipsStreamPreparation() async throws {
+        let directory = DownloadStore.defaultDirectory
+            .appendingPathComponent("playback-test-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("video.mp4")
+        try Data().write(to: file)
+
+        let provider = CountingPoTokenProvider()
+        let vm = PlaybackViewModel(api: InnerTubeAPI(poTokenProvider: provider))
+        var video = Video(id: UUID().uuidString, title: "Local", channelTitle: "Channel")
+        video.localFileURL = file
+        vm.currentVideo = video
+
+        await vm.loadAsync(video: video)
+
+        let tokenRequests = await provider.calls
+        #expect(tokenRequests == 0)
+        #expect(vm.player.currentItem != nil)
+        #if canImport(WebKit)
+        #expect(vm.wkHLSEarlyTask == nil)
+        #endif
     }
 }

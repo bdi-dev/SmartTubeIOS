@@ -4,6 +4,8 @@ A free personal team cannot sign apps that carry paid-only capabilities. OurTube
 capabilities **switchable, not removed**: the committed entitlements always contain the full set,
 and a script turns the paid ones off in your working tree.
 
+The paid-account route (TestFlight, route B) is documented in [testflight.md](testflight.md).
+
 ## Paid-only capabilities in this app
 
 | Capability | Where | Effect when switched off |

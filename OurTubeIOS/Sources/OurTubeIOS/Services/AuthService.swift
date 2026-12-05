@@ -102,13 +102,14 @@ public final class AuthService {
     static let tokenURL = URL(string: "https://oauth2.googleapis.com/token")!
     static let accountsListURL = URL(string: "https://www.youtube.com/youtubei/v1/account/accounts_list")!
 
-    public convenience init() {
-        self.init(notificationCenter: .default)
+    public convenience init(loadStoredSession: Bool = true) {
+        self.init(notificationCenter: .default, loadStoredSession: loadStoredSession)
     }
 
-    init(notificationCenter: NotificationCenter) {
+    init(notificationCenter: NotificationCenter, loadStoredSession: Bool = true) {
         self.notificationCenter = notificationCenter
         tokenManager = TokenManager()
+        guard loadStoredSession else { return }
         loadFromKeychain()
         // UI-testing override: treat the session as signed-in so the home feed
         // renders its full shelves (including the injected Shorts row) without
