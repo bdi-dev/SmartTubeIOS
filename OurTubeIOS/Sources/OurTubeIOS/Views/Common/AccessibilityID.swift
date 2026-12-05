@@ -18,6 +18,7 @@ enum AccessibilityID {
         static func percent(_ videoId: String) -> String { "downloads.percent.\(videoId)" }
         static func retry(_ videoId: String) -> String { "downloads.retry.\(videoId)" }
         static func audioBadge(_ videoId: String) -> String { "downloads.audioBadge.\(videoId)" }
+        static func downloadButton(_ videoId: String) -> String { "downloads.button.\(videoId)" }
         static func pause(_ videoId: String) -> String { "downloads.pause.\(videoId)" }
         static func resume(_ videoId: String) -> String { "downloads.resume.\(videoId)" }
         static func locationBadge(_ videoId: String) -> String { "downloads.location.\(videoId)" }

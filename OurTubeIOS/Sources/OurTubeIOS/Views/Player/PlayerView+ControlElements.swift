@@ -175,6 +175,7 @@ struct PlayerControlsOverlay: View {
                 }
                 .accessibilityLabel("More options")
                 #else
+                DownloadButton(video: video)
                 Button {
                     controlsLog.notice(
                         "[menu] ... button tapped — controlsVisible=\(vm.controlsVisible) showMoreMenu=\(showMoreMenu)")
