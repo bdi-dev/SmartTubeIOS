@@ -1,0 +1,41 @@
+import Foundation
+
+/// What the NAS returned for the caller's settings.
+public struct SettingsRemoteSnapshot: Equatable, Sendable {
+    /// Server revision; 0 when nothing is stored.
+    public var revision: Int
+    public var blob: SettingsBlob?
+
+    public init(revision: Int, blob: SettingsBlob?) {
+        self.revision = revision
+        self.blob = blob
+    }
+}
+
+public enum SettingsRemoteError: Error, Equatable, Sendable {
+    /// `baseRevision` was stale; carries the server's current copy.
+    case conflict(SettingsRemoteSnapshot)
+    /// The server has no settings route (HTTP 404): NAS sync is unavailable.
+    case serverTooOld
+    /// The token was rejected (HTTP 401 or 403).
+    case rejected
+    /// Any other failure (network, 5xx, bad response), with a short message for the status line.
+    case failed(String)
+}
+
+/// The NAS side of settings sync; the real client lives in the app target.
+public protocol SettingsRemoteStore: Sendable {
+    /// `false` when no NAS URL and token are set up. The coordinator then syncs iCloud only.
+    var isConfigured: Bool { get }
+    func fetch() async throws -> SettingsRemoteSnapshot
+    /// Stores `blob` if the server is still at `baseRevision`; returns the new revision.
+    /// Throws `SettingsRemoteError.conflict` otherwise.
+    func put(baseRevision: Int, blob: SettingsBlob) async throws -> Int
+    func reset() async throws
+}
+
+/// Applies the NAS admin's per-profile defaults after sign-in (onboarding plan). The coordinator calls
+/// it only after the settings pull, so a person's own restored settings win over defaults.
+public protocol SettingsServerDefaultsApplying: Sendable {
+    func applyServerDefaults() async
+}
