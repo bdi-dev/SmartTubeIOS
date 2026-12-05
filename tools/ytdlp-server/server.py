@@ -43,7 +43,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote
 
-API_VERSION = 6  # 2 = sidecar metadata, library, keep, delete; 3 = unused; 4 = profiles and ownership; 5 = status; 6 = per-profile defaults on /v1/me
+API_VERSION = 7  # 2 = sidecar metadata, library, keep, delete; 3 = unused; 4 = profiles and ownership; 5 = status; 6 = per-profile defaults on /v1/me; 7 = /v1/settings blob
 VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}\Z")  # \Z, not $: "$" also matches before a newline
 PROFILE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,47}\Z")
 DOWNLOADED_AT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\Z")
@@ -55,11 +55,13 @@ ROLES = ("admin", "user")
 NAME_MAX = 60
 CAP_MAX = 1 << 50  # bytes; a sanity bound, not a policy
 MAX_BODY = 1 << 20
+SETTINGS_MAX_BYTES = 64 * 1024  # serialised settings blob cap per profile
 LAST_SEEN_WRITE_INTERVAL = 60  # seconds between persisted lastSeen updates
 STATUS_CACHE_SECONDS = 10  # disk and yt-dlp version in /v1/status are reused for this long
 FAILURE_RING_SIZE = 20  # recent job failures kept in memory per profile; reset on restart
 FAILURE_MESSAGE_MAX = 200  # characters of a yt-dlp error kept in the failure ring
 ADMIN_USER_RE = re.compile(r"^/v1/admin/users/([a-z0-9][a-z0-9-]{0,47})\Z")
+ADMIN_SETTINGS_RE = re.compile(r"^/v1/admin/users/([a-z0-9][a-z0-9-]{0,47})/settings\Z")
 ADMIN_TOKEN_RE = re.compile(r"^/v1/admin/users/([a-z0-9][a-z0-9-]{0,47})/token\Z")
 # AVPlayer-friendly: H.264 + AAC in MP4, falling back to whatever yt-dlp can merge into MP4.
 FORMAT_TEMPLATE = (
@@ -398,7 +400,7 @@ class JobManager:
 
     def list_users(self):
         with self.lock:
-            return [self._view_locked(p) for p in self.profiles]
+            return [dict(self._view_locked(p), settings=self._settings_row(p["id"])) for p in self.profiles]
 
     def find_user(self, query):
         """Finds a profile by id, or by name (case-insensitive). Raises ApiError if none or ambiguous."""
@@ -473,6 +475,10 @@ class JobManager:
             self.owners.pop(pid, None)
             self.failures.pop(pid, None)
             try:
+                os.remove(self._settings_path(pid))
+            except FileNotFoundError:
+                pass
+            try:
                 os.remove(self._owners_path(pid))
             except FileNotFoundError:
                 pass
@@ -481,6 +487,63 @@ class JobManager:
             self.profiles.remove(p)
             self._save_profiles()
             return removed
+
+    # -- settings sync: one opaque blob per profile, <data>/settings/<id>.json --
+    def _settings_path(self, pid):
+        return os.path.join(self.config.data_dir, "settings", pid + ".json")
+
+    def _settings_doc(self, pid):
+        """The stored document, None if there is none; a corrupt file is a 500, never revision 0."""
+        try:
+            with open(self._settings_path(pid)) as f:
+                doc = json.load(f)
+        except FileNotFoundError:
+            return None
+        except (OSError, ValueError):
+            doc = None
+        if not isinstance(doc, dict) or isinstance(doc.get("revision"), bool) or not isinstance(doc.get("revision"), int):
+            raise ApiError(500, "settings unreadable")
+        return doc
+
+    def _settings_write(self, pid, doc):
+        os.makedirs(os.path.dirname(self._settings_path(pid)), exist_ok=True)
+        atomic_write_json(self._settings_path(pid), doc)
+
+    def get_settings(self, pid):
+        with self.lock:
+            doc = self._settings_doc(pid) or {}
+            return {"revision": doc.get("revision", 0), "updatedAt": doc.get("updatedAt"), "blob": doc.get("blob")}
+
+    def put_settings(self, pid, base, blob):
+        """Stores blob if base is the current revision; else raises the 409 current copy."""
+        with self.lock:
+            cur = self.get_settings(pid)
+            if base != cur["revision"]:
+                raise ApiError(409, {"error": "conflict", "revision": cur["revision"], "blob": cur["blob"]})
+            doc = {"revision": base + 1, "updatedAt": now_iso(), "blob": blob}
+            self._settings_write(pid, doc)
+            return {"revision": doc["revision"], "updatedAt": doc["updatedAt"]}
+
+    def reset_settings(self, pid):
+        """Clears the blob but keeps the revision rising, so a stale base can never match again."""
+        with self.lock:
+            try:
+                doc = self._settings_doc(pid)
+                rev = doc["revision"] + 1 if doc and doc.get("blob") is not None else None
+            except ApiError:
+                rev = int(time.time())  # corrupt file: restart above any revision a client could hold
+            if rev is not None:
+                self._settings_write(pid, {"revision": rev, "updatedAt": None, "blob": None})
+
+    def _settings_row(self, pid):
+        try:
+            doc = self._settings_doc(pid)
+        except ApiError:
+            return None
+        if not doc or doc.get("blob") is None:
+            return None
+        return {"bytes": os.path.getsize(self._settings_path(pid)), "updatedAt": doc.get("updatedAt"),
+                "revision": doc["revision"]}
 
     # -- ownership --
     def owns(self, pid, video_id):
@@ -964,6 +1027,28 @@ def decode_cursor(cursor):
     return (downloaded_at, video_id)
 
 
+def _no_constant(name):
+    raise ValueError(name)
+
+
+def parse_settings_blob(blob):
+    """Checks the shape only (the server never interprets or merges entries); raises ValueError."""
+    if not isinstance(blob, dict):
+        raise ValueError("blob")
+    schema = blob.get("schema")
+    if isinstance(schema, bool) or not isinstance(schema, int):
+        raise ValueError("schema")
+    entries = blob.get("entries", {})
+    if not isinstance(entries, dict):
+        raise ValueError("entries")
+    for entry in entries.values():
+        t = entry.get("t") if isinstance(entry, dict) else None
+        if not isinstance(entry, dict) or "v" not in entry or isinstance(t, bool) or not isinstance(t, int):
+            raise ValueError("entries")
+    if len(json.dumps(blob, separators=(",", ":"), ensure_ascii=False).encode("utf-8")) > SETTINGS_MAX_BYTES:
+        raise ApiError(413, "settings too large")
+
+
 def parse_metadata(body):
     """Validates the optional metadata of POST /v1/jobs. Raises ValueError(field) if one is bad.
     A missing or null field takes its default."""
@@ -1315,6 +1400,15 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break:
         if (!confirm("Delete " + u.name + "? Their list is removed. Videos nobody else owns are deleted.")) { return; }
         run(function () { return api("DELETE", "/v1/admin/users/" + u.id); }, loadUsers);
       }, "danger"));
+      var resetSettings = button("Reset settings", function () {
+        if (!confirm("Reset the synced settings of " + u.name + "? Their devices will upload fresh copies.")) { return; }
+        run(function () { return api("DELETE", "/v1/admin/users/" + u.id + "/settings"); }, loadUsers);
+      });
+      resetSettings.disabled = !u.settings;
+      actions.appendChild(resetSettings);
+      if (u.settings) {
+        actions.appendChild(el("div", "Settings: " + (u.settings.bytes / 1024).toFixed(1) + " KB, updated " + when(u.settings.updatedAt), "muted"));
+      }
       var defaultsRow = document.createElement("tr");
       defaultsRow.hidden = true;
       var defaultsTd = el("td");
@@ -1475,8 +1569,8 @@ def make_handler(config, manager):
                 return None
             return profile
 
-        def _body(self):
-            """The request body as a JSON object, or None if it is not one."""
+        def _body(self, strict=False):
+            """The request body as a JSON object, or None if it is not one (strict: no NaN/Infinity)."""
             try:
                 length = int(self.headers.get("Content-Length", "0"))
             except ValueError:
@@ -1484,7 +1578,7 @@ def make_handler(config, manager):
             if length < 0 or length > MAX_BODY:
                 return None
             try:
-                body = json.loads(self.rfile.read(length) or b"{}")
+                body = json.loads(self.rfile.read(length) or b"{}", parse_constant=_no_constant if strict else None)
             except ValueError:
                 return None
             return body if isinstance(body, dict) else None
@@ -1493,7 +1587,7 @@ def make_handler(config, manager):
             return raw if isinstance(raw, str) and VIDEO_ID_RE.match(raw) else None
 
         def _api_error(self, err):
-            self._json(err.status, {"error": err.message})
+            self._json(err.status, err.message if isinstance(err.message, dict) else {"error": err.message})
 
         # -- routes --
         def do_GET(self):
@@ -1516,6 +1610,11 @@ def make_handler(config, manager):
                     return self._api_error(e)
             if path == "/v1/library":
                 return self._library(me["id"], query)
+            if path == "/v1/settings":
+                try:
+                    return self._json(200, manager.get_settings(me["id"]))
+                except ApiError as e:
+                    return self._api_error(e)
             if path == "/v1/admin/users":
                 if me["role"] != "admin":
                     return self._json(403, {"error": "forbidden"})
@@ -1608,6 +1707,8 @@ def make_handler(config, manager):
             me = self._auth()
             if me is None:
                 return
+            if path == "/v1/settings":
+                return self._put_settings(me["id"])
             m = re.match(r"^/v1/files/([^/]+)/keep$", path)
             if not m:
                 return self._json(404, {"error": "not found"})
@@ -1623,6 +1724,25 @@ def make_handler(config, manager):
             if not manager.set_keep_for(me["id"], vid, keep):
                 return self._json(404, {"error": "unknown file"})
             self._json(200, {"ok": True, "keep": keep})
+
+        def _put_settings(self, pid):
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                return self._json(400, {"error": "bad Content-Length"})
+            if length > MAX_BODY:
+                return self._json(413, {"error": "settings too large"})
+            body = self._body(strict=True)
+            base = body.get("baseRevision") if body is not None else None
+            if isinstance(base, bool) or not isinstance(base, int) or base < 0:
+                return self._json(400, {"error": "bad baseRevision"})
+            try:
+                parse_settings_blob(body.get("blob"))
+                return self._json(200, manager.put_settings(pid, base, body["blob"]))
+            except ValueError as e:
+                return self._json(400, {"error": "bad %s" % e})
+            except ApiError as e:
+                return self._api_error(e)
 
         def do_PATCH(self):
             path = self.path.split("?")[0]
@@ -1662,6 +1782,19 @@ def make_handler(config, manager):
                     return self._json(409, {"deleted": False, "error": "still downloading"})
                 if result == "missing":
                     return self._json(404, {"deleted": False})
+                return self._json(200, {"deleted": True})
+            if path == "/v1/settings":
+                manager.reset_settings(me["id"])
+                return self._json(200, {"deleted": True})
+            m = ADMIN_SETTINGS_RE.match(path)
+            if m:
+                if me["role"] != "admin":
+                    return self._json(403, {"error": "forbidden"})
+                try:
+                    manager._require(m.group(1))
+                except ApiError as e:
+                    return self._api_error(e)
+                manager.reset_settings(m.group(1))
                 return self._json(200, {"deleted": True})
             m = ADMIN_TOKEN_RE.match(path)
             if m:

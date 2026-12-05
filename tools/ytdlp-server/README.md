@@ -106,7 +106,7 @@ deleted or demoted.
 ```bash
 B=http://127.0.0.1:8787; A="Authorization: Bearer $YTDLP_TOKEN"; ID=dQw4w9WgXcQ
 
-curl -s $B/v1/health                                   # {"ok": true, "apiVersion": 6, "ytdlpVersion": "..."}
+curl -s $B/v1/health                                   # {"ok": true, "apiVersion": 7, "ytdlpVersion": "..."}
 curl -s -H "$A" $B/v1/me                               # {"id": "admin", "name": "Admin", "role": "admin", "capBytes": 21474836480, "defaults": {"ytDlpMode": "always"}}
 curl -s -H "$A" $B/v1/status                           # your usage, jobs and recent failures (see Status)
 curl -s -X POST -H "$A" -d "{\"videoId\":\"$ID\",\"title\":\"A video\",\"keep\":true}" $B/v1/jobs   # 202 {"status":"queued",...}
@@ -122,7 +122,7 @@ curl -s -H "$A" $B/v1/admin/users                      # admin only: users with 
 
 | Method & path | Notes |
 |---|---|
-| `GET /v1/health` | No auth. `{ok, apiVersion, ytdlpVersion}`; `apiVersion` 4 adds profiles, ownership and the admin API; 5 adds `/v1/status`; 6 adds per-profile `defaults`. |
+| `GET /v1/health` | No auth. `{ok, apiVersion, ytdlpVersion}`; `apiVersion` 4 adds profiles, ownership and the admin API; 5 adds `/v1/status`; 6 adds per-profile `defaults`; 7 adds `/v1/settings`. |
 | `GET /v1/me` | `{id, name, role, capBytes, defaults}` for the caller. `defaults` is always an object (see Per-profile defaults). Older apps ignore it. |
 | `GET /v1/status` | `{apiVersion, ytdlpVersion, uptimeSeconds, disk, you, jobs, recentFailures}` for the caller; `server` for admins only. See Status. |
 | `POST /v1/jobs` `{videoId, maxHeight?, title?, channelTitle?, duration?, thumbnailURL?, keep?}` | Idempotent per caller. Dedup and joining as described above. `keep` defaults to `true`. `202` with the job state. |
@@ -131,12 +131,16 @@ curl -s -H "$A" $B/v1/admin/users                      # admin only: users with 
 | `GET /v1/library?limit=&cursor=` | `{items, nextCursor}`, newest first, your list only. `limit` 1 to 200 (default 50). |
 | `PUT /v1/files/{id}/keep` `{keep}` | Your keep flag. `{ok, keep}`; `404` unless you own the video. |
 | `DELETE /v1/files/{id}` | Removes your ownership. `200 {deleted: true}`, `404 {deleted: false}`, `409` while still downloading. |
+| `GET /v1/settings` | The caller's synced-settings blob: `{revision, updatedAt, blob}` (`0`, `null`, `null` when none). Identity comes from the token. |
+| `PUT /v1/settings` `{baseRevision, blob}` | Stores `blob` (object, int `schema`, each entry has int `t` and a `v`; at most 64 KB, else `413`) if `baseRevision` equals the current revision: `200 {revision, updatedAt}`. Otherwise `409 {error: "conflict", revision, blob}` and the app merges and retries. The server never merges or interprets entries. `400` for a bad shape. |
+| `DELETE /v1/settings` | Resets the caller's blob, `200 {deleted: true}`. The revision keeps rising so a stale writer still conflicts. |
 | `GET /admin` | The admin page. No auth; it holds no data. |
-| `GET /v1/admin/users` | Admin only. `{users: [{id, name, role, createdAt, lastSeen, capBytes, hasToken, defaults, videoCount, totalBytes, unkeptBytes}]}`. |
+| `GET /v1/admin/users` | Admin only. `{users: [{id, name, role, createdAt, lastSeen, capBytes, hasToken, defaults, videoCount, totalBytes, unkeptBytes, settings}]}`; `settings` is `{bytes, updatedAt, revision}` or `null`, never the contents. |
 | `POST /v1/admin/users` `{name, role?}` | Admin only. `201 {user, token}`; the token is shown once. `role` defaults to `user`. |
 | `PATCH /v1/admin/users/{id}` `{name?, role?, capBytes?, defaults?}` | Admin only. `200 {user}`. `defaults` replaces the whole object (`null` clears it to `{}`); `400 {"error": "bad defaults"}` if invalid. `409` if it would leave no admin. |
 | `POST /v1/admin/users/{id}/token` | Admin only. New token, `200 {user, token}`; the old token stops working. |
 | `DELETE /v1/admin/users/{id}/token` | Admin only. Revokes the token, `200 {user}`; the list is kept. |
+| `DELETE /v1/admin/users/{id}/settings` | Admin only. Resets that user's settings blob, `200 {deleted: true}`. |
 | `DELETE /v1/admin/users/{id}` | Admin only. Removes the profile and its ownership, `200 {deleted: true}`. `409` for the last admin. |
 
 Errors are `{"error": "..."}`: `401 {"error": "unauthorised"}` for a missing or unknown token,
@@ -149,7 +153,7 @@ the field, e.g. `{"error": "bad keep"}`).
 
 ```json
 {
-  "apiVersion": 6,
+  "apiVersion": 7,
   "ytdlpVersion": "2099.01.01",
   "uptimeSeconds": 86400,
   "disk": {"freeBytes": 18892943360, "totalBytes": 245107195904},
