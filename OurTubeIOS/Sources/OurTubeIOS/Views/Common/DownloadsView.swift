@@ -3,10 +3,11 @@ import SwiftUI
 
 // MARK: - DownloadsView
 
-/// Shows videos that have been downloaded to the device via VideoDownloadService.
-/// Each row displays the thumbnail, title, channel, duration, file size, and
-/// download date. Tapping a row plays the video from the local file (no network
-/// required). Swipe-to-delete removes both the MP4 and the DownloadStore record.
+/// The Downloads tab: videos downloaded to the device via VideoDownloadService, then an
+/// "Available on NAS" section. Both use `LibraryRow`. Tapping a finished device row plays the
+/// local file (no network required). Swiping a device row asks for confirmation, then removes the
+/// MP4 and the DownloadStore record; swiping a NAS row deletes the NAS copy without asking. The
+/// download switches live in `DownloadSettingsSheet`, opened from the toolbar.
 
 struct DownloadsView: View {
     @Environment(DownloadStore.self) private var downloadStore
@@ -99,7 +100,7 @@ struct DownloadsView: View {
         .sheet(isPresented: $showNASStatus) { NASStatusSheet() }
         .sheet(isPresented: $showSettings) { DownloadSettingsSheet() }
         .alert(
-            DownloadsCopy.deleteAlertTitle,
+            "Delete Download",
             isPresented: Binding(
                 get: { deleteConfirmationVideoId != nil },
                 set: { if !$0 { deleteConfirmationVideoId = nil } }
@@ -116,7 +117,7 @@ struct DownloadsView: View {
                 deleteConfirmationVideoId = nil
             }
         } message: {
-            Text(DownloadsCopy.deleteAlertMessage)
+            Text(String(localized: String.LocalizationValue(DownloadsCopy.deleteAlertMessage), bundle: .module))
         }
     }
 

@@ -2,8 +2,6 @@ import Foundation
 
 /// User-facing wording for the Downloads screen that tests pin down.
 public enum DownloadsCopy {
-    public static let deleteAlertTitle = "Delete Download"
-
     /// Shown before a device download is deleted. It says the NAS copy is untouched, because the
     /// same video can be in both places.
     public static let deleteAlertMessage =

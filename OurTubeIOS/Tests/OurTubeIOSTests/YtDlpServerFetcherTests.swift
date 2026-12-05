@@ -607,4 +607,28 @@ struct YtDlpJobRequestMaxHeightTests {
         _ = try await downloader.resolve(video: video(), audioOnly: false, forceServer: false, maxHeight: 1080)
         #expect(client.requests.first?.maxHeight == 1080)
     }
+
+    @Test("fallback passes the cap when the server already has the file")
+    func fallbackReadyFilePassesCap() async throws {
+        let client = FakeClient([.init(status: "ready")])
+        let downloader = ConfigurableDownloadFetcher(
+            native: StubFetcher(label: "native"),
+            config: { YtDlpServerConfig(mode: .fallback, baseURL: base, token: "tok") },
+            makeServer: { _ in fetcher(client) },
+            makeProbe: { _ in ProbeClient(.success(YtDlpJobState(status: "ready"))) })
+        _ = try await downloader.resolve(video: video(), audioOnly: false, forceServer: false, maxHeight: 720)
+        #expect(client.requests.first?.maxHeight == 720)
+    }
+
+    @Test("fallback passes the cap when the native extractor fails")
+    func fallbackNativeFailurePassesCap() async throws {
+        let client = FakeClient([.init(status: "ready")])
+        let downloader = ConfigurableDownloadFetcher(
+            native: StubFetcher(label: "native", fails: true),
+            config: { YtDlpServerConfig(mode: .fallback, baseURL: base, token: "tok") },
+            makeServer: { _ in fetcher(client) },
+            makeProbe: { _ in ProbeClient() })
+        _ = try await downloader.resolve(video: video(), audioOnly: false, forceServer: false, maxHeight: 720)
+        #expect(client.requests.first?.maxHeight == 720)
+    }
 }

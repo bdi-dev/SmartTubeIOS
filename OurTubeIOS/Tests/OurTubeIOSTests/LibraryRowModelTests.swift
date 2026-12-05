@@ -90,8 +90,8 @@ struct LibraryRowModelTests {
     @Test("available actions by state and location")
     func actions() {
         #expect(model().availableActions == [.play, .delete])
-        #expect(model(location: .nas).availableActions == [.play, .downloadToDevice, .keep, .delete])
-        #expect(model(location: .nas, kept: true).availableActions == [.play, .downloadToDevice, .unkeep, .delete])
+        #expect(model(location: .nas).availableActions == [.downloadToDevice, .keep, .delete])
+        #expect(model(location: .nas, kept: true).availableActions == [.downloadToDevice, .unkeep, .delete])
         #expect(model(location: .deviceAndNAS).availableActions == [.play, .keep, .delete])
         #expect(model(state: .downloading(progress: 0.1, isPaused: false)).availableActions == [.pause, .delete])
         #expect(model(state: .downloading(progress: 0.1, isPaused: true)).availableActions == [.resume, .delete])
