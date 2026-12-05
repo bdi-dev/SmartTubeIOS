@@ -619,6 +619,71 @@ struct SettingsSyncCoordinatorSafetyTests {
         #expect(env.coordinator.pendingConfirmation.isEmpty)
     }
 
+    @Test("A legitimate newer-build value this app rejects is left alone in its store and does not ping-pong")
+    func rejectedValueNotPingPonged() async throws {
+        // 99 is out of range for this build; a newer build may allow it. It is newer than our own entry.
+        let theirs = SettingsBlob(entries: ["playbackSpeed": entry(.number(99), 5_000)])
+        let cloudData = try cloudData(theirs)
+        let env = Env(cloud: FakeCloudStore(data: cloudData), remote: FakeRemoteStore(revision: 1, blob: SettingsBlob()))
+        env.stamping.writeStamps(["playbackSpeed": 10])
+        env.host.currentSettings.playbackSpeed = 1.5
+        await env.coordinator.syncNow()
+        #expect(env.cloud.stored == cloudData)  // untouched: not reverted to 1.5, not deleted
+        #expect(env.cloud.writeCount == 0)
+        #expect(env.host.currentSettings.playbackSpeed == 1.5)
+        #expect(env.remote.current.blob?.entries["playbackSpeed"]?.value == .number(1.5))  // store lacking it gets local
+        let (writes, puts) = (env.cloud.writeCount, env.remote.putCount)
+        await env.coordinator.syncNow()
+        await env.coordinator.syncNow()
+        #expect(env.cloud.writeCount == writes && env.remote.putCount == puts)
+        #expect(env.coordinator.lastRejectedKeys == ["playbackSpeed"])
+    }
+
+    @Test("Declining a server-address replacement is remembered for that value")
+    func declineAddress() async throws {
+        let blob = SettingsBlob(entries: ["ytDlpServerURL": entry(.string("https://other.example.com"), env0 + 1)])
+        let env = Env(cloud: FakeCloudStore(data: try cloudData(blob)), remote: FakeRemoteStore(configured: false))
+        env.host.currentSettings.ytDlpServerURL = URL(string: "https://nas.example.com")
+        await env.coordinator.syncNow()
+        #expect(env.coordinator.pendingConfirmation == ["ytDlpServerURL"])
+        env.coordinator.declineReplacing(keys: ["ytDlpServerURL"])
+        await env.coordinator.syncNow()
+        #expect(env.coordinator.pendingConfirmation.isEmpty)
+        #expect(env.host.currentSettings.ytDlpServerURL == URL(string: "https://nas.example.com"))
+    }
+
+    @Test("confirmReplacing does nothing while sync is off")
+    func confirmWhileOff() async throws {
+        let blob = SettingsBlob(entries: ["ytDlpServerURL": entry(.string("https://other.example.com"), env0 + 1)])
+        let env = Env(cloud: FakeCloudStore(data: try cloudData(blob)), remote: FakeRemoteStore(configured: false))
+        env.host.currentSettings.ytDlpServerURL = URL(string: "https://nas.example.com")
+        await env.coordinator.syncNow()
+        env.host.isSyncEnabled = false
+        env.coordinator.confirmReplacing(keys: ["ytDlpServerURL"])
+        #expect(env.host.currentSettings.ytDlpServerURL == URL(string: "https://nas.example.com"))
+    }
+
+    @Test("A cancelled NAS fetch is not reported as a failure")
+    func cancelledFetch() async {
+        let env = Env()
+        env.remote.failFetchWithCancellation()
+        await env.coordinator.syncNow()
+        if case .failed = env.coordinator.remoteStatus { Issue.record("cancellation shown as failure") }
+    }
+
+    @Test("A restored value with a clamped local stamp does not repeat the restored list every sync")
+    func clampedLocalNotReapplied() async throws {
+        let env = Env(remote: FakeRemoteStore(configured: false))
+        let future = env.ms + 3_600_000
+        env.stamping.writeStamps(["hideShorts": future])
+        env.host.currentSettings.hideShorts = true
+        await env.coordinator.syncNow()
+        let applied = env.host.applyCount
+        await env.coordinator.syncNow()
+        await env.coordinator.syncNow()
+        #expect(env.host.applyCount == applied)
+    }
+
     // MARK: Upgrade migration
 
     @Test("First sync of an installed app stamps customised settings so they upload and beat an older remote")

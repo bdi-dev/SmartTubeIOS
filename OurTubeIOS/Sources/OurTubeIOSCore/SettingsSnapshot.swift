@@ -1,7 +1,8 @@
 import Foundation
 
 /// Result of applying remote entries to the settings.
-public struct SettingsApplyResult {
+/// `@unchecked` only because `AppSettings` (a plain value type of value types) is not declared `Sendable`.
+public struct SettingsApplyResult: @unchecked Sendable {
     public var settings: AppSettings
     /// Keys whose remote value was written (or already equal) and whose remote stamp should be stored.
     public var appliedKeys: [String]
@@ -110,7 +111,8 @@ public enum SettingsSnapshot {
     static func wellFormedURL(_ text: String) -> URL? {
         guard text == text.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty,
             let url = URL(string: text), let scheme = url.scheme?.lowercased(),
-            scheme == "http" || scheme == "https", let host = url.host, !host.isEmpty
+            scheme == "http" || scheme == "https", let host = url.host, !host.isEmpty,
+            url.user == nil, url.password == nil
         else { return nil }
         return url
     }

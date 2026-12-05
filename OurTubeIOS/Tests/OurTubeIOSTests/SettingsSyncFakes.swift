@@ -96,6 +96,7 @@ final class FakeRemoteStore: SettingsRemoteStore, @unchecked Sendable {
     private let lock = NSLock()
     private var snapshot: SettingsRemoteSnapshot
     private var fetchError: SettingsRemoteError?
+    private var fetchCancelled = false
     private var conflictsToThrow: [SettingsRemoteSnapshot] = []
     private(set) var fetches = 0
     private(set) var puts: [(base: Int, blob: SettingsBlob)] = []
@@ -114,12 +115,14 @@ final class FakeRemoteStore: SettingsRemoteStore, @unchecked Sendable {
     var current: SettingsRemoteSnapshot { lock.withLock { snapshot } }
 
     func failFetch(with error: SettingsRemoteError?) { lock.withLock { fetchError = error } }
+    func failFetchWithCancellation() { lock.withLock { fetchCancelled = true } }
     func queueConflict(_ latest: SettingsRemoteSnapshot) { lock.withLock { conflictsToThrow.append(latest) } }
 
     func fetch() async throws -> SettingsRemoteSnapshot {
         await fetchGate?.pass()
         return try lock.withLock {
             fetches += 1
+            if fetchCancelled { throw CancellationError() }
             if let fetchError { throw fetchError }
             return snapshot
         }

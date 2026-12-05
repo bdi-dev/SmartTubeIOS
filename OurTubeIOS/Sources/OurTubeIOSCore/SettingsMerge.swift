@@ -73,6 +73,11 @@ public enum SettingsMerge {
         Set(blob.entries.filter { $0.value.stamp > ceiling }.keys)
     }
 
+    /// `blob` with every stamp beyond now plus the skew allowance clamped to it.
+    static func clamped(_ blob: SettingsBlob, now: Date) -> SettingsBlob {
+        clamped(blob, ceiling: SettingsChangeTracker.milliseconds(now) + maxFutureSkewMilliseconds)
+    }
+
     private static func clamped(_ blob: SettingsBlob, ceiling: Int64) -> SettingsBlob {
         var result = blob
         for (key, entry) in blob.entries where entry.stamp > ceiling {

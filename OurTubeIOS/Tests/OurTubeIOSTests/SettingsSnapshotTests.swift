@@ -272,7 +272,7 @@ struct SettingsSnapshotValidationTests {
             entries: ["ytDlpServerURL": nas], to: existing, allowReplacing: ["ytDlpServerURL"])
         #expect(confirmed.settings.ytDlpServerURL == URL(string: "https://nas.example.com:8443"))
 
-        for hostile in ["file:///etc/passwd", "javascript:alert(1)", "ftp://nas.example.com", "https://", "not a url", " https://x.com", ""] {
+        for hostile in ["file:///etc/passwd", "javascript:alert(1)", "ftp://nas.example.com", "https://", "https://user:pw@nas.example.com", "https://user@nas.example.com", "not a url", " https://x.com", ""] {
             let result = SettingsSnapshot.apply(entries: ["poTokenServiceURL": entry(.string(hostile))], to: AppSettings())
             #expect(result.rejectedKeys == ["poTokenServiceURL"], "\(hostile) should be rejected")
         }

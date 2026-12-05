@@ -97,6 +97,11 @@ public final class SettingsSyncCoordinator {
     @ObservationIgnored private var waiters: [CheckedContinuation<Void, Never>] = []
     @ObservationIgnored private var clampWritten: Set<String> = []
     @ObservationIgnored private var pendingEntries: [String: SettingsEntry] = [:]
+    @ObservationIgnored private var declined: Set<String> = []
+    /// Remote entries this app refused in the current sync (a legitimate newer-build value, say).
+    /// They are never reverted and never copied: each store keeps its own copy untouched.
+    @ObservationIgnored private var rejectedRemoteKeys: Set<String> = []
+    @ObservationIgnored private var currentLocal = SettingsBlob()
     @ObservationIgnored var pendingPush: Task<Void, Never>?
     @ObservationIgnored var cloudObservation: Task<Void, Never>?
     @ObservationIgnored var startupSync: Task<Void, Never>?
@@ -147,6 +152,8 @@ public final class SettingsSyncCoordinator {
         pendingPush = nil
         enableTask?.cancel()
         enableTask = nil
+        startupSync?.cancel()
+        startupSync = nil
     }
 
     /// A setting changed locally (already stamped). Syncs after the debounce; further changes in the
@@ -204,6 +211,7 @@ public final class SettingsSyncCoordinator {
 
     /// The person agreed to replace the existing server address(es) with the one from iCloud.
     public func confirmReplacing(keys: [String]) {
+        guard host.isSyncEnabled else { return }
         let chosen = pendingEntries.filter { keys.contains($0.key) }
         guard !chosen.isEmpty else { return }
         let result = tracker.applyRemote(entries: chosen, to: host.currentSettings, allowReplacing: Set(chosen.keys))
@@ -211,6 +219,19 @@ public final class SettingsSyncCoordinator {
         for key in chosen.keys { pendingEntries[key] = nil }
         pendingConfirmation = pendingConfirmation.filter { pendingEntries[$0] != nil }
         scheduleDebouncedSync()
+    }
+
+    /// The person declined to replace the address(es). They are not offered again for the same value.
+    public func declineReplacing(keys: [String]) {
+        for key in keys {
+            if let entry = pendingEntries[key] { declined.insert(Self.declineSignature(key, entry)) }
+            pendingEntries[key] = nil
+        }
+        pendingConfirmation = pendingConfirmation.filter { pendingEntries[$0] != nil }
+    }
+
+    private static func declineSignature(_ key: String, _ entry: SettingsEntry) -> String {
+        "\(key)=\(entry.value.canonicalString)"
     }
 
     /// The "Sync settings" switch changed.
@@ -344,14 +365,19 @@ public final class SettingsSyncCoordinator {
         }
     }
 
-    /// Applies what beat the local copy. Rejected keys keep the local entry; address keys that would
-    /// replace a different address wait for confirmation.
+    /// Applies what beat the local copy. Local entries are compared after the same skew clamp the
+    /// merge used, so a clamped stamp does not look like a new remote change every sync. Rejected
+    /// remote entries are left alone in the stores that hold them; address keys that would replace a
+    /// different address wait for confirmation.
     private func applyWinners(merged: inout SettingsBlob, local: SettingsBlob, rejected: inout [String]) {
+        let comparable = SettingsMerge.clamped(local, now: now())
         let winners = merged.entries.filter { key, entry in
-            guard let mine = local.entries[key] else { return true }
+            guard let mine = comparable.entries[key] else { return true }
             return !mine.hasSameContent(as: entry)
         }
         pendingEntries = [:]
+        rejectedRemoteKeys = []
+        currentLocal = local
         guard !winners.isEmpty else {
             pendingConfirmation = []
             return
@@ -362,10 +388,16 @@ public final class SettingsSyncCoordinator {
             lastAppliedKeys = result.appliedKeys
         }
         if !result.rejectedKeys.isEmpty { syncLog.notice("rejected \(result.rejectedKeys.count) remote settings keys") }
-        for key in result.rejectedKeys { merged.entries[key] = local.entries[key] }
+        for key in result.rejectedKeys { merged.entries[key] = nil }
+        rejectedRemoteKeys = Set(result.rejectedKeys)
         rejected += result.rejectedKeys
-        for key in result.pendingConfirmation { pendingEntries[key] = winners[key] }
-        pendingConfirmation = result.pendingConfirmation
+        var pending: [String] = []
+        for key in result.pendingConfirmation {
+            guard let entry = winners[key], !declined.contains(Self.declineSignature(key, entry)) else { continue }
+            pendingEntries[key] = entry
+            pending.append(key)
+        }
+        pendingConfirmation = pending
     }
 
     // MARK: Writing
@@ -379,6 +411,10 @@ public final class SettingsSyncCoordinator {
         blob.schema = SettingsBlob.currentSchema
         blob.extras = copy.passthrough.extras
         for (key, entry) in copy.passthrough.entries { blob.entries[key] = entry }
+        for key in rejectedRemoteKeys where SettingsSyncPolicy.allows(key, in: destination) {
+            // Keep this store's own entry untouched; a store without one gets the local entry, if any.
+            blob.entries[key] = copy.raw.entries[key] ?? currentLocal.entries[key]
+        }
         blob.malformedEntries = copy.raw.malformedEntries.filter { blob.entries[$0.key] == nil }
         return blob
     }
@@ -480,6 +516,10 @@ public final class SettingsSyncCoordinator {
 
     private func handleRemoteFailure(_ error: Error) {
         cachedRemote = nil
+        if error is CancellationError {
+            setRemote(.idle(lastSync: nil))
+            return
+        }
         if case SettingsRemoteError.serverTooOld = error {
             remoteUnavailable = true
             setRemote(.unavailable("This NAS server does not support settings sync yet"))
