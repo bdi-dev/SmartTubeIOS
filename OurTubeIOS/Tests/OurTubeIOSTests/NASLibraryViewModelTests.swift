@@ -7,6 +7,8 @@ import Testing
 /// Scripted stand-in for the yt-dlp server. Pages are served in order; failures are set per test.
 private final class NASFakeClient: YtDlpServerClient, @unchecked Sendable {
     var healthResult: Result<YtDlpHealth, Error> = .success(YtDlpHealth(ok: true, ytdlpVersion: "x", apiVersion: 2))
+    /// The next this-many health checks fail with `healthResult`'s opposite: a transient first-call failure.
+    var transientHealthFailures = 0
     var pages: [YtDlpLibraryPage]
     var libraryFailure: Error?
     var setKeepFailure: Error?
@@ -20,6 +22,10 @@ private final class NASFakeClient: YtDlpServerClient, @unchecked Sendable {
 
     func health() throws -> YtDlpHealth {
         healthCalls += 1
+        if transientHealthFailures > 0 {
+            transientHealthFailures -= 1
+            throw YtDlpServerError(message: "offline", status: nil)
+        }
         return try healthResult.get()
     }
 
@@ -169,12 +175,44 @@ struct NASLibraryViewModelPagingTests {
     func unreachableHidden() async {
         let client = NASFakeClient(pages: [YtDlpLibraryPage(items: [item("p0")], nextCursor: nil)])
         client.healthResult = .failure(YtDlpServerError(message: "offline", status: nil))
-        let vm = NASLibraryViewModel(client: client, store: makeStore())
+        let vm = NASLibraryViewModel(client: client, store: makeStore(), gateRetryDelay: .zero)
 
         await vm.appear()
 
         #expect(vm.gate == .hidden)
+        #expect(vm.isChecking == false)
+        #expect(client.healthCalls == 2)
         #expect(client.cursors.isEmpty)
+    }
+
+    @Test("one failed health check is retried, so a first-request failure does not hide the section")
+    func transientHealthFailureRetried() async {
+        let client = NASFakeClient(pages: [YtDlpLibraryPage(items: [item("p0")], nextCursor: nil)])
+        client.transientHealthFailures = 1
+        let vm = NASLibraryViewModel(client: client, store: makeStore(), gateRetryDelay: .zero)
+
+        await vm.appear()
+
+        #expect(vm.gate == .visible)
+        #expect(vm.available.map(\.videoId) == ["p0"])
+        #expect(client.healthCalls == 2)
+    }
+
+    @Test("the model is in a checking state until the first page has loaded")
+    func checkingUntilFirstPage() async {
+        let client = NASFakeClient(pages: [YtDlpLibraryPage(items: [item("p0")], nextCursor: nil)])
+        let vm = NASLibraryViewModel(client: client, store: makeStore())
+        #expect(vm.isChecking)
+
+        await vm.appear()
+
+        #expect(vm.isChecking == false)
+    }
+
+    @Test("no configured server is never in a checking state")
+    func unconfiguredNotChecking() {
+        let vm = NASLibraryViewModel(client: nil, store: makeStore())
+        #expect(vm.isChecking == false)
     }
 
     @Test("no configured server keeps the section hidden")
@@ -354,7 +392,7 @@ struct NASLibraryViewModelRefreshTests {
     func refreshRechecksHiddenGate() async {
         let client = NASFakeClient(pages: [YtDlpLibraryPage(items: [item("p0")], nextCursor: nil)])
         client.healthResult = .failure(YtDlpServerError(message: "offline", status: nil))
-        let vm = NASLibraryViewModel(client: client, store: makeStore())
+        let vm = NASLibraryViewModel(client: client, store: makeStore(), gateRetryDelay: .zero)
         await vm.appear()
         #expect(vm.gate == .hidden)
 

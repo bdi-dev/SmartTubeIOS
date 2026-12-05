@@ -25,7 +25,7 @@ final class NASLibraryViewModel {
 
     enum Gate: Equatable { case unchecked, hidden, visible }
 
-    private(set) var gate: Gate = .unchecked
+    private(set) var gate: Gate
     /// Every row loaded from the server, including ones this device already holds.
     private(set) var items: [YtDlpLibraryItem] = []
     private(set) var nextCursor: String?
@@ -39,12 +39,30 @@ final class NASLibraryViewModel {
     /// Set once a page has loaded. Until then a failed load hides the section.
     private var hasLoadedPage = false
 
-    init(client: (any YtDlpServerClient)?, store: DownloadStore) {
+    /// How long to wait before the one retry of a failed first health check. A first request to a
+    /// LAN server can fail while iOS is still showing the Local Network permission prompt.
+    private let gateRetryDelay: Duration
+
+    init(client: (any YtDlpServerClient)?, store: DownloadStore, gateRetryDelay: Duration = .seconds(2)) {
         self.client = client
         self.store = store
+        self.gateRetryDelay = gateRetryDelay
+        // No server configured: nothing to check, so the screen never shows a loading state.
+        self.gate = client == nil ? .hidden : .unchecked
     }
 
     var isVisible: Bool { gate == .visible }
+
+    /// `true` until the server has answered the health check and the first page has arrived (or the
+    /// section has been ruled out). The screen shows a loading state instead of "No Downloaded Videos"
+    /// meanwhile, so the empty state does not flash before the NAS rows appear.
+    var isChecking: Bool {
+        switch gate {
+        case .unchecked: return true
+        case .hidden: return false
+        case .visible: return !hasLoadedPage && message == nil
+        }
+    }
 
     /// The loaded rows that this device does not hold or fetch.
     var available: [YtDlpLibraryItem] {
@@ -56,7 +74,7 @@ final class NASLibraryViewModel {
 
     /// Called when the screen appears. Checks the gate once, then loads the first page.
     func appear() async {
-        if gate == .unchecked { gate = await evaluateGate() }
+        if gate != .visible { gate = await evaluateGate() }
         guard isVisible, !hasLoadedPage else { return }
         await reload()
     }
@@ -125,13 +143,18 @@ final class NASLibraryViewModel {
 
     private func evaluateGate() async -> Gate {
         guard let client else { return .hidden }
-        do {
-            let health = try await client.health()
-            let supported = health.ok && (health.apiVersion ?? 0) >= Self.minimumAPIVersion
-            return supported ? .visible : .hidden
-        } catch {
-            return .hidden
+        for attempt in 0..<2 {
+            do {
+                let health = try await client.health()
+                let supported = health.ok && (health.apiVersion ?? 0) >= Self.minimumAPIVersion
+                return supported ? .visible : .hidden
+            } catch is CancellationError {
+                return .hidden
+            } catch {
+                if attempt == 0 { try? await Task.sleep(for: gateRetryDelay) }
+            }
         }
+        return .hidden
     }
 
     // MARK: - Actions

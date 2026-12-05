@@ -16,6 +16,8 @@ struct DownloadsView: View {
     @Environment(PlayerRouter.self) private var playerRouter
     @Environment(VideoDownloadService.self) private var downloadService
     @State private var nasLibrary: NASLibraryViewModel?
+    /// The server configuration `nasLibrary` was built for.
+    @State private var modelIdentity: Int?
     #else
     @State private var selectedVideo: Video?
     #endif
@@ -62,8 +64,10 @@ struct DownloadsView: View {
 
             downloadToggles
 
-            if downloadStore.entries.isEmpty && !(nasLibrary?.isVisible ?? false) {
-                emptyState
+            if downloadStore.entries.isEmpty && nasIsChecking {
+                checkingState
+            } else if downloadStore.entries.isEmpty && !(nasLibrary?.isVisible ?? false) {
+                refreshableEmptyState
             } else {
                 List {
                     ForEach(downloadStore.entries.sorted { $0.downloadedAt > $1.downloadedAt }) { entry in
@@ -107,14 +111,17 @@ struct DownloadsView: View {
                     }
                 }
                 .listStyle(.plain)
-                .refreshable { await nasLibrary?.refresh() }
+                .refreshable { await refreshNAS() }
             }
         }
         .task(id: serverIdentity) {
-            // A new model per server configuration: the old one holds a client for the old URL and
-            // token, and its rows must not stay actionable against the wrong server.
-            nasLibrary = Self.makeNASLibrary(store: downloadStore)
-            await nasLibrary?.appear()
+            // The model is kept while the configuration is unchanged, so returning to this tab does not
+            // blank the list; it only re-checks a section that was hidden.
+            if modelIdentity == serverIdentity, let nas = nasLibrary {
+                await nas.appear()
+            } else {
+                await rebuildNAS()
+            }
         }
         .sheet(isPresented: $showNASStatus) { NASStatusSheet() }
         .alert(
@@ -148,6 +155,45 @@ struct DownloadsView: View {
         hasher.combine(cfg.token)
         hasher.combine(settingsStore.settings.ytDlpMode)
         return hasher.finalize()
+    }
+
+    /// A new model per server configuration: the old one holds a client for the old URL and token,
+    /// and its rows must not stay actionable against the wrong server.
+    private func rebuildNAS() async {
+        modelIdentity = serverIdentity
+        nasLibrary = Self.makeNASLibrary(store: downloadStore)
+        await nasLibrary?.appear()
+    }
+
+    /// Pull to refresh. A configuration that changed since the model was built rebuilds it, so a
+    /// server set up while this screen was open is picked up without leaving the tab.
+    private func refreshNAS() async {
+        if modelIdentity != serverIdentity {
+            await rebuildNAS()
+        } else {
+            await nasLibrary?.refresh()
+        }
+    }
+
+    /// `true` while a configured server has not yet answered, so the screen shows a loading state
+    /// instead of flashing "No Downloaded Videos" before the NAS rows arrive.
+    private var nasIsChecking: Bool {
+        guard let nas = nasLibrary else { return YtDlpServerConfig.current().isConfigured }
+        return nas.isChecking
+    }
+
+    private var checkingState: some View {
+        ProgressView()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityIdentifier(AccessibilityID.Downloads.checking)
+    }
+
+    /// The empty state inside a scroll view, so pull-to-refresh can retry a server that did not answer.
+    private var refreshableEmptyState: some View {
+        ScrollView {
+            emptyState.containerRelativeFrame(.vertical)
+        }
+        .refreshable { await refreshNAS() }
     }
 
     /// The server is consulted only when a URL and token are set; otherwise the section stays hidden.

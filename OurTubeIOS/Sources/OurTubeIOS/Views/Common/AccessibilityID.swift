@@ -9,6 +9,7 @@ enum AccessibilityID {
         static let cellularToggle = "downloads.cellularToggle"
         static let storageSummary = "downloads.storageSummary"
         static let lowStorageWarning = "downloads.lowStorageWarning"
+        static let checking = "downloads.checking"
 
         static func videoRow(_ videoId: String) -> String { "downloads.videoRow.\(videoId)" }
         static func share(_ videoId: String) -> String { "downloads.share.\(videoId)" }
