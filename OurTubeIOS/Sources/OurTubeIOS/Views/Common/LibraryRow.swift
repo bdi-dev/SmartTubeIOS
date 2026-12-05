@@ -27,7 +27,7 @@ struct LibraryRow: View {
             .padding(.vertical, 4)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(model.accessibilityLabel)
-            .accessibilityValue(model.accessibilityValue)
+            .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier(rowIdentifier)
             .rowAction(.play, model: model, perform: onAction)
             .rowAction(.downloadToDevice, model: model, perform: onAction)
@@ -171,7 +171,8 @@ struct LibraryRow: View {
 
     @ViewBuilder private var buttons: some View {
         HStack(spacing: 0) {
-            ForEach(model.availableActions.filter(Self.isVisibleButton), id: \.self) { action in
+            ForEach(buttonActions, id: \.action) { entry in
+                let action = entry.action
                 Button {
                     onAction(action)
                 } label: {
@@ -182,24 +183,27 @@ struct LibraryRow: View {
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Self.name(for: action))
-                .accessibilityIdentifier(identifier(for: action))
+                .accessibilityIdentifier(entry.identifier)
             }
         }
     }
 
-    /// Play and delete are handled by tapping the row and by swiping; the rest get a button.
-    private static func isVisibleButton(_ action: LibraryRowModel.Action) -> Bool {
-        action != .play && action != .delete
+    /// Play and delete are handled by tapping the row and by swiping; every other action gets
+    /// a visible button with its identifier.
+    private var buttonActions: [(action: LibraryRowModel.Action, identifier: String)] {
+        model.availableActions.compactMap { action in
+            buttonIdentifier(for: action).map { (action, $0) }
+        }
     }
 
-    private func identifier(for action: LibraryRowModel.Action) -> String {
+    private func buttonIdentifier(for action: LibraryRowModel.Action) -> String? {
         switch action {
         case .pause: return AccessibilityID.Downloads.pause(model.videoId)
         case .resume: return AccessibilityID.Downloads.resume(model.videoId)
         case .retry: return AccessibilityID.Downloads.retry(model.videoId)
         case .downloadToDevice: return AccessibilityID.Downloads.nasDownload(model.videoId)
         case .keep, .unkeep: return AccessibilityID.Downloads.nasPin(model.videoId)
-        case .play, .delete: return AccessibilityID.Downloads.nasDelete(model.videoId)
+        case .play, .delete: return nil
         }
     }
 

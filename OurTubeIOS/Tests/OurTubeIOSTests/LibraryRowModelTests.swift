@@ -35,8 +35,7 @@ struct LibraryRowModelTests {
     func keptLabel() {
         let item = model(location: .nas, kept: true)
         #expect(item.accessibilityLabel == "Title, Channel, 12 minutes, 340 MB, kept on NAS")
-        #expect(item.accessibilityValue == "Kept on NAS")
-        #expect(model(location: .nas).accessibilityValue.isEmpty)
+        #expect(!model(location: .nas).accessibilityLabel.contains("kept"))
     }
 
     @Test("missing duration or size is omitted without stray commas")

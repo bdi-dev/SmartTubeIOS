@@ -37,6 +37,18 @@ public enum DownloadButtonState: Sendable, Equatable {
         }
     }
 
+    /// `true` when tapping does nothing and no menu is offered, so the button must not take
+    /// touches away from the card behind it.
+    /// - Parameter hasOpenAction: whether a completed download can be opened from the button.
+    public func isInert(hasOpenAction: Bool) -> Bool {
+        switch self {
+        case .idle, .failed: return false
+        case .downloading(_, let isPaused): return !isPaused
+        case .complete: return !hasOpenAction
+        case .queued, .merging: return true
+        }
+    }
+
     /// Spoken name of the button for this state.
     public var accessibilityLabel: String {
         switch self {

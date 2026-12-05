@@ -50,6 +50,18 @@ struct DownloadButtonStateTests {
         #expect(!DownloadButtonState(status: .failed).isInFlight)
     }
 
+    @Test("inert mapping")
+    func inert() {
+        #expect(!DownloadButtonState.idle.isInert(hasOpenAction: false))
+        #expect(!DownloadButtonState.failed.isInert(hasOpenAction: false))
+        #expect(DownloadButtonState.queued.isInert(hasOpenAction: true))
+        #expect(DownloadButtonState.merging.isInert(hasOpenAction: true))
+        #expect(DownloadButtonState.downloading(progress: 0.3, isPaused: false).isInert(hasOpenAction: true))
+        #expect(!DownloadButtonState.downloading(progress: 0.3, isPaused: true).isInert(hasOpenAction: false))
+        #expect(DownloadButtonState.complete.isInert(hasOpenAction: false))
+        #expect(!DownloadButtonState.complete.isInert(hasOpenAction: true))
+    }
+
     @Test("accessibility text")
     func spoken() {
         let downloading = DownloadButtonState(status: .downloading, progress: 0.456)

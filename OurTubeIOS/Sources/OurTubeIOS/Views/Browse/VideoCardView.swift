@@ -472,7 +472,7 @@ public struct VideoCardView: View {
                     if video.isLive { liveBadge }
                 }
                 .overlay(alignment: .topTrailing) { topTrailingControls }
-                #if !os(tvOS)
+                #if !os(tvOS) && !os(iOS)
             .overlay(alignment: .topLeading) {
                 if isDownloaded { downloadedBadge }
             }
@@ -533,7 +533,7 @@ public struct VideoCardView: View {
                     if let label = uploadDateLabel { durationBadge(label) }
                 }
                 .overlay(alignment: .topTrailing) { topTrailingControls }
-                #if !os(tvOS)
+                #if !os(tvOS) && !os(iOS)
             .overlay(alignment: .topLeading) {
                 if isDownloaded { downloadedBadge }
             }

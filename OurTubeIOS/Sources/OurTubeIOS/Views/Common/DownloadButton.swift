@@ -40,7 +40,7 @@ struct DownloadButton: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(isInert(state))
+            .allowsHitTesting(!state.isInert(hasOpenAction: onOpenDownloaded != nil))
             .contextMenu {
                 if state.canStartDownload {
                     Button {
@@ -53,16 +53,10 @@ struct DownloadButton: View {
             }
             .accessibilityLabel(state.accessibilityLabel)
             .accessibilityValue(state.accessibilityValue)
+            .audioOnlyAction(isAvailable: state.canStartDownload) {
+                downloadService.enqueue(video: video, audioOnly: true)
+            }
             .accessibilityIdentifier(AccessibilityID.Downloads.downloadButton(video.id))
-        }
-    }
-
-    private func isInert(_ state: DownloadButtonState) -> Bool {
-        switch state {
-        case .idle, .failed: return false
-        case .downloading(_, let isPaused): return !isPaused
-        case .complete: return onOpenDownloaded == nil
-        case .queued, .merging: return true
         }
     }
 
@@ -107,6 +101,17 @@ struct DownloadButton: View {
         font: Font = .system(size: 13, weight: .semibold)
     ) -> some View {
         Image(systemName: name).font(font).foregroundStyle(color)
+    }
+}
+
+extension View {
+    /// VoiceOver counterpart of the long-press "Download Audio Only" menu item.
+    @ViewBuilder fileprivate func audioOnlyAction(isAvailable: Bool, perform: @escaping () -> Void) -> some View {
+        if isAvailable {
+            accessibilityAction(named: Text("Download audio only", bundle: .module), perform)
+        } else {
+            self
+        }
     }
 }
 #endif

@@ -108,11 +108,6 @@ public struct LibraryRowModel: Sendable, Equatable, Identifiable {
         return parts.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
-    /// Extra state VoiceOver reads after the label; empty when there is nothing to add.
-    public var accessibilityValue: String {
-        isKeptOnNAS ? "Kept on NAS" : ""
-    }
-
     private var statusText: String? {
         switch state {
         case .ready:
