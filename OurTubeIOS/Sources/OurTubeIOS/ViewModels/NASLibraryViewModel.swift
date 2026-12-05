@@ -19,6 +19,9 @@ final class NASLibraryViewModel {
     static let minimumVisibleRows = 20
     /// The first server API version with the library, keep and delete endpoints.
     static let minimumAPIVersion = 2
+    /// A reused model reloads quietly when its screen reappears, but not more often than this (seconds),
+    /// so quick tab flips do not hammer the server.
+    static let quietReloadInterval: TimeInterval = 20
     /// Download states in which this device already holds, or is fetching, a video. Those rows leave
     /// the list so a second tap cannot silently do nothing.
     static let localStatuses: Set<DownloadedVideo.Status> = [.queued, .downloading, .merging, .complete]
@@ -38,31 +41,34 @@ final class NASLibraryViewModel {
     private let store: DownloadStore
     /// Set once a page has loaded. Until then a failed load hides the section.
     private var hasLoadedPage = false
+    /// Set once the first attempt to check the gate and load a page has ended, with or without a
+    /// result. Ends the checking state even when the attempt produced nothing to show.
+    private var firstAttemptFinished = false
+    private var lastLoadedAt: Date?
+    private let now: @Sendable () -> Date
 
     /// How long to wait before the one retry of a failed first health check. A first request to a
     /// LAN server can fail while iOS is still showing the Local Network permission prompt.
     private let gateRetryDelay: Duration
 
-    init(client: (any YtDlpServerClient)?, store: DownloadStore, gateRetryDelay: Duration = .seconds(2)) {
+    init(
+        client: (any YtDlpServerClient)?, store: DownloadStore, gateRetryDelay: Duration = .seconds(2),
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
         self.client = client
         self.store = store
         self.gateRetryDelay = gateRetryDelay
+        self.now = now
         // No server configured: nothing to check, so the screen never shows a loading state.
         self.gate = client == nil ? .hidden : .unchecked
     }
 
     var isVisible: Bool { gate == .visible }
 
-    /// `true` until the server has answered the health check and the first page has arrived (or the
-    /// section has been ruled out). The screen shows a loading state instead of "No Downloaded Videos"
-    /// meanwhile, so the empty state does not flash before the NAS rows appear.
-    var isChecking: Bool {
-        switch gate {
-        case .unchecked: return true
-        case .hidden: return false
-        case .visible: return !hasLoadedPage && message == nil
-        }
-    }
+    /// `true` until the first attempt to check the server and load a page has ended, whatever its
+    /// outcome (or the section has been ruled out). The screen shows a loading state instead of "No
+    /// Downloaded Videos" meanwhile, so the empty state does not flash before the NAS rows appear.
+    var isChecking: Bool { client != nil && gate != .hidden && !firstAttemptFinished }
 
     /// The loaded rows that this device does not hold or fetch.
     var available: [YtDlpLibraryItem] {
@@ -73,17 +79,34 @@ final class NASLibraryViewModel {
     // MARK: - Loading
 
     /// Called when the screen appears. Checks the gate once, then loads the first page.
+    /// A reused model keeps its rows and reloads them quietly, at most once per `quietReloadInterval`.
     func appear() async {
-        if gate != .visible { gate = await evaluateGate() }
-        guard isVisible, !hasLoadedPage else { return }
-        await reload()
+        await updateGate()
+        if isVisible {
+            if !hasLoadedPage {
+                await reload()
+            } else if let last = lastLoadedAt, now().timeIntervalSince(last) >= Self.quietReloadInterval {
+                await reload()
+            }
+        }
+        endFirstAttempt()
     }
 
     /// Pull-to-refresh. Reloads page 1, and checks the gate again if the section was hidden.
     func refresh() async {
-        if gate != .visible { gate = await evaluateGate() }
-        guard isVisible else { return }
-        await reload()
+        await updateGate()
+        if isVisible { await reload() }
+        endFirstAttempt()
+    }
+
+    /// A cancelled attempt did not finish, so the screen keeps its loading state for the next one.
+    private func endFirstAttempt() {
+        if !Task.isCancelled { firstAttemptFinished = true }
+    }
+
+    private func updateGate() async {
+        guard gate != .visible, let checked = await evaluateGate() else { return }
+        gate = checked
     }
 
     /// Called when a row appears. The last visible row loads the next page.
@@ -121,9 +144,10 @@ final class NASLibraryViewModel {
             }
             nextCursor = page.nextCursor
             hasLoadedPage = true
+            lastLoadedAt = now()
             message = nil
             return true
-        } catch is CancellationError {
+        } catch where Self.isCancellation(error) {
             return false
         } catch {
             nasLog.notice("NAS library page failed: \(error.localizedDescription, privacy: .public)")
@@ -141,20 +165,34 @@ final class NASLibraryViewModel {
         }
     }
 
-    private func evaluateGate() async -> Gate {
+    /// The gate from a health check, retried once for a transient network failure. nil when the check
+    /// was cancelled: the previous gate then stays as it was.
+    private func evaluateGate() async -> Gate? {
         guard let client else { return .hidden }
         for attempt in 0..<2 {
             do {
                 let health = try await client.health()
                 let supported = health.ok && (health.apiVersion ?? 0) >= Self.minimumAPIVersion
                 return supported ? .visible : .hidden
-            } catch is CancellationError {
-                return .hidden
+            } catch where Self.isCancellation(error) {
+                return nil
             } catch {
-                if attempt == 0 { try? await Task.sleep(for: gateRetryDelay) }
+                guard attempt == 0, Self.isTransient(error) else { return .hidden }
+                do { try await Task.sleep(for: gateRetryDelay) } catch { return nil }
             }
         }
         return .hidden
+    }
+
+    private static func isCancellation(_ error: Error) -> Bool {
+        error is CancellationError || (error as? URLError)?.code == .cancelled
+    }
+
+    /// Failures a repeat can fix: the connection is not up yet, refused, timed out or dropped.
+    private static func isTransient(_ error: Error) -> Bool {
+        if let serverError = error as? YtDlpServerError { return serverError.isTransient }
+        if let urlError = error as? URLError { return YtDlpServerError.isTransient(urlError) }
+        return false
     }
 
     // MARK: - Actions

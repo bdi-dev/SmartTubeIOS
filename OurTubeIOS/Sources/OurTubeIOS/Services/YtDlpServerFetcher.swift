@@ -169,10 +169,20 @@ struct YtDlpServerError: LocalizedError {
     /// The HTTP status, or nil when the server never replied (offline, timeout). Lets callers tell
     /// a 401 from a 404 from a timeout.
     let status: Int?
+    /// `true` when the request failed in a way a repeat can fix: no connection yet, a refused
+    /// connection, a timeout or a dropped connection. A definite answer (any HTTP status, a bad body)
+    /// is never transient.
+    let isTransient: Bool
 
-    init(message: String, status: Int? = nil) {
+    init(message: String, status: Int? = nil, isTransient: Bool = false) {
         self.message = message
         self.status = status
+        self.isTransient = isTransient
+    }
+
+    /// The URL errors a repeat of the request can get past.
+    static func isTransient(_ error: URLError) -> Bool {
+        [.notConnectedToInternet, .cannotConnectToHost, .timedOut, .networkConnectionLost].contains(error.code)
     }
 
     var errorDescription: String? { message }
@@ -226,7 +236,13 @@ public struct URLSessionYtDlpServerClient: YtDlpServerClient {
         do {
             (data, response) = try await session.data(for: req)
         } catch {
-            throw YtDlpServerError(message: "Could not reach the yt-dlp server: \(error.localizedDescription)")
+            // Cancellation is not a server failure: callers must be able to tell it apart.
+            if error is CancellationError || (error as? URLError)?.code == .cancelled {
+                throw CancellationError()
+            }
+            throw YtDlpServerError(
+                message: "Could not reach the yt-dlp server: \(error.localizedDescription)",
+                isTransient: (error as? URLError).map(YtDlpServerError.isTransient) ?? false)
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         switch status {
@@ -263,8 +279,12 @@ public struct URLSessionYtDlpServerClient: YtDlpServerClient {
         try await send(try request("v1/jobs/\(videoId)"), as: YtDlpJobState.self)
     }
 
+    /// The health check uses the short probe timeout: it gates a screen's first load, so an
+    /// unreachable server must not hold the spinner for the full request timeout.
     public func health() async throws -> YtDlpHealth {
-        try await send(try request("v1/health", authorised: false), as: YtDlpHealth.self)
+        var req = try request("v1/health", authorised: false)
+        req.timeoutInterval = min(timeout, ConfigurableDownloadFetcher.probeTimeout)
+        return try await send(req, as: YtDlpHealth.self)
     }
 
     public func library(cursor: String?, limit: Int) async throws -> YtDlpLibraryPage {

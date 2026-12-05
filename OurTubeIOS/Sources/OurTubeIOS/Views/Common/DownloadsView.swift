@@ -64,9 +64,7 @@ struct DownloadsView: View {
 
             downloadToggles
 
-            if downloadStore.entries.isEmpty && nasIsChecking {
-                checkingState
-            } else if downloadStore.entries.isEmpty && !(nasLibrary?.isVisible ?? false) {
+            if downloadStore.entries.isEmpty && (nasIsChecking || !(nasLibrary?.isVisible ?? false)) {
                 refreshableEmptyState
             } else {
                 List {
@@ -167,12 +165,17 @@ struct DownloadsView: View {
 
     /// Pull to refresh. A configuration that changed since the model was built rebuilds it, so a
     /// server set up while this screen was open is picked up without leaving the tab.
+    /// Runs unstructured, so the view change this refresh causes (empty state to list) cannot cancel it.
     private func refreshNAS() async {
-        if modelIdentity != serverIdentity {
-            await rebuildNAS()
-        } else {
-            await nasLibrary?.refresh()
-        }
+        let model = nasLibrary
+        let changed = modelIdentity != serverIdentity
+        await Task { @MainActor in
+            if changed {
+                await rebuildNAS()
+            } else {
+                await model?.refresh()
+            }
+        }.value
     }
 
     /// `true` while a configured server has not yet answered, so the screen shows a loading state
@@ -185,13 +188,18 @@ struct DownloadsView: View {
     private var checkingState: some View {
         ProgressView()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityLabel(Text("Checking for NAS downloads", bundle: .module))
             .accessibilityIdentifier(AccessibilityID.Downloads.checking)
     }
 
-    /// The empty state inside a scroll view, so pull-to-refresh can retry a server that did not answer.
+    /// The empty or checking state inside one scroll view, so pull-to-refresh can retry a server that
+    /// did not answer and the view hosting `.refreshable` is not swapped while a refresh runs.
     private var refreshableEmptyState: some View {
         ScrollView {
-            emptyState.containerRelativeFrame(.vertical)
+            Group {
+                if nasIsChecking { checkingState } else { emptyState }
+            }
+            .containerRelativeFrame(.vertical)
         }
         .refreshable { await refreshNAS() }
     }

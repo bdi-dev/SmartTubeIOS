@@ -228,7 +228,7 @@ struct VideoGridSection: View {
                         .accessibilityIdentifier("video.card.\(video.id)")
                         .accessibilityValue(video.isShort ? "short" : "")
                         .onTapGesture { onSelect(video) }
-                        .prefetchesThumbnails(after: video, in: videos)
+                        .prefetchesThumbnails(after: video, in: videos, compact: true)
                         .onAppear {
                             if video.id == videos.last?.id { loadMore?() }
                         }
@@ -281,7 +281,7 @@ struct VideoGridSection: View {
                         .accessibilityIdentifier("video.card.\(video.id)")
                         .accessibilityValue(video.isShort ? "short" : "")
                         .onTapGesture { onSelect(video) }
-                        .prefetchesThumbnails(after: video, in: videos)
+                        .prefetchesThumbnails(after: video, in: videos, compact: false)
                         .onAppear {
                             if video.id == videos.last?.id { loadMore?() }
                         }

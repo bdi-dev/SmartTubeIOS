@@ -24,7 +24,7 @@ private final class NASFakeClient: YtDlpServerClient, @unchecked Sendable {
         healthCalls += 1
         if transientHealthFailures > 0 {
             transientHealthFailures -= 1
-            throw YtDlpServerError(message: "offline", status: nil)
+            throw YtDlpServerError(message: "offline", status: nil, isTransient: true)
         }
         return try healthResult.get()
     }
@@ -174,7 +174,7 @@ struct NASLibraryViewModelPagingTests {
     @Test("an unreachable server keeps the section hidden")
     func unreachableHidden() async {
         let client = NASFakeClient(pages: [YtDlpLibraryPage(items: [item("p0")], nextCursor: nil)])
-        client.healthResult = .failure(YtDlpServerError(message: "offline", status: nil))
+        client.healthResult = .failure(YtDlpServerError(message: "offline", status: nil, isTransient: true))
         let vm = NASLibraryViewModel(client: client, store: makeStore(), gateRetryDelay: .zero)
 
         await vm.appear()
@@ -391,7 +391,7 @@ struct NASLibraryViewModelRefreshTests {
     @Test("refresh checks the gate again when the section was hidden")
     func refreshRechecksHiddenGate() async {
         let client = NASFakeClient(pages: [YtDlpLibraryPage(items: [item("p0")], nextCursor: nil)])
-        client.healthResult = .failure(YtDlpServerError(message: "offline", status: nil))
+        client.healthResult = .failure(YtDlpServerError(message: "offline", status: nil, isTransient: true))
         let vm = NASLibraryViewModel(client: client, store: makeStore(), gateRetryDelay: .zero)
         await vm.appear()
         #expect(vm.gate == .hidden)
@@ -401,5 +401,158 @@ struct NASLibraryViewModelRefreshTests {
 
         #expect(vm.gate == .visible)
         #expect(vm.items.map(\.videoId) == ["p0"])
+    }
+}
+
+
+/// A clock the test moves by hand.
+private final class TestClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var current = Date(timeIntervalSince1970: 1_000)
+    var now: Date { lock.withLock { current } }
+    func advance(_ seconds: TimeInterval) { lock.withLock { current = current.addingTimeInterval(seconds) } }
+}
+
+@MainActor
+@Suite("NASLibraryViewModel gate and quiet reload")
+struct NASLibraryViewModelGateTests {
+    private func firstPage() -> [YtDlpLibraryPage] {
+        [YtDlpLibraryPage(items: [item("p0")], nextCursor: nil)]
+    }
+
+    @Test(
+        "a cancelled health check leaves the gate as it was and is not retried",
+        arguments: [CancellationError(), URLError(.cancelled)] as [any Error])
+    func cancellationLeavesGate(error: any Error) async {
+        let client = NASFakeClient(pages: firstPage())
+        client.healthResult = .failure(error)
+        let vm = NASLibraryViewModel(client: client, store: makeStore(), gateRetryDelay: .zero)
+
+        await vm.appear()
+
+        #expect(vm.gate == .unchecked)
+        #expect(client.healthCalls == 1)
+        #expect(client.cursors.isEmpty)
+    }
+
+    @Test("a cancelled recheck does not hide a section that was hidden before")
+    func cancelledRecheckKeepsHidden() async {
+        let client = NASFakeClient(pages: firstPage())
+        client.healthResult = .failure(YtDlpServerError(message: "old", status: 404))
+        let vm = NASLibraryViewModel(client: client, store: makeStore(), gateRetryDelay: .zero)
+        await vm.appear()
+        #expect(vm.gate == .hidden)
+
+        client.healthResult = .failure(CancellationError())
+        await vm.refresh()
+
+        #expect(vm.gate == .hidden)
+    }
+
+    @Test("a persistent transient failure ends hidden after one retry and stops checking")
+    func persistentFailureHidden() async {
+        let client = NASFakeClient(pages: firstPage())
+        client.healthResult = .failure(URLError(.timedOut))
+        let vm = NASLibraryViewModel(client: client, store: makeStore(), gateRetryDelay: .zero)
+
+        await vm.appear()
+
+        #expect(vm.gate == .hidden)
+        #expect(vm.isChecking == false)
+        #expect(client.healthCalls == 2)
+    }
+
+    @Test("a raw transient URL error is retried")
+    func rawTransientRetried() async {
+        let client = NASFakeClient(pages: firstPage())
+        client.healthResult = .failure(URLError(.cannotConnectToHost))
+        let vm = NASLibraryViewModel(client: client, store: makeStore(), gateRetryDelay: .zero)
+
+        await vm.appear()
+
+        #expect(client.healthCalls == 2)
+    }
+
+    @Test(
+        "a definite answer is not retried",
+        arguments: [
+            YtDlpServerError(message: "rejected", status: 401), YtDlpServerError(message: "boom", status: 500),
+            YtDlpServerError(message: "bad body", status: nil),
+        ])
+    func definiteAnswerNotRetried(error: YtDlpServerError) async {
+        let client = NASFakeClient(pages: firstPage())
+        client.healthResult = .failure(error)
+        let vm = NASLibraryViewModel(client: client, store: makeStore(), gateRetryDelay: .zero)
+
+        await vm.appear()
+
+        #expect(client.healthCalls == 1)
+        #expect(vm.gate == .hidden)
+        #expect(vm.isChecking == false)
+    }
+
+    @Test("a first load that ends without a result stops the checking state")
+    func firstLoadWithoutResultStopsChecking() async {
+        let client = NASFakeClient(pages: firstPage())
+        client.libraryFailure = CancellationError()
+        let vm = NASLibraryViewModel(client: client, store: makeStore())
+        #expect(vm.isChecking)
+
+        await vm.appear()
+
+        #expect(vm.gate == .visible)
+        #expect(vm.items.isEmpty)
+        #expect(vm.message == nil)
+        #expect(vm.isChecking == false)
+    }
+
+    @Test("a returning screen reloads quietly: rows stay and are replaced when the page arrives")
+    func quietReloadReplacesRows() async {
+        let clock = TestClock()
+        let client = NASFakeClient(pages: [YtDlpLibraryPage(items: items("p", 3), nextCursor: nil)])
+        let vm = NASLibraryViewModel(client: client, store: makeStore(), now: { clock.now })
+        await vm.appear()
+
+        clock.advance(NASLibraryViewModel.quietReloadInterval + 1)
+        client.pages = [YtDlpLibraryPage(items: items("q", 2), nextCursor: nil)]
+        await vm.appear()
+
+        #expect(client.cursors == [nil, nil])
+        #expect(client.healthCalls == 1)
+        #expect(vm.items.map(\.videoId) == ["q0", "q1"])
+        #expect(vm.isChecking == false)
+    }
+
+    @Test("a quiet reload that fails keeps the rows and sets the message")
+    func quietReloadFailureKeepsRows() async {
+        let clock = TestClock()
+        let client = NASFakeClient(pages: [YtDlpLibraryPage(items: items("p", 3), nextCursor: nil)])
+        let vm = NASLibraryViewModel(client: client, store: makeStore(), now: { clock.now })
+        await vm.appear()
+
+        clock.advance(NASLibraryViewModel.quietReloadInterval + 1)
+        client.libraryFailure = YtDlpServerError(message: "offline", status: nil)
+        await vm.appear()
+
+        #expect(vm.items.count == 3)
+        #expect(vm.message == "NAS unreachable")
+        #expect(vm.gate == .visible)
+        #expect(vm.isChecking == false)
+    }
+
+    @Test("quick tab flips do not reload more than once per interval")
+    func quietReloadThrottled() async {
+        let clock = TestClock()
+        let client = NASFakeClient(pages: [YtDlpLibraryPage(items: items("p", 3), nextCursor: nil)])
+        let vm = NASLibraryViewModel(client: client, store: makeStore(), now: { clock.now })
+        await vm.appear()
+
+        clock.advance(NASLibraryViewModel.quietReloadInterval - 1)
+        await vm.appear()
+        #expect(client.cursors == [nil])
+
+        clock.advance(2)
+        await vm.appear()
+        #expect(client.cursors == [nil, nil])
     }
 }

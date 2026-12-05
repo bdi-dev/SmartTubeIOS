@@ -49,7 +49,7 @@ public struct VideoCardView: View {
     @State private var thumbnailFallbackIndex: Int = -1
     @Environment(\.displayScale) private var displayScale
     /// Width of the compact (list) layout's thumbnail, in points.
-    private static let compactThumbnailWidth: CGFloat = 120
+    static let compactThumbnailWidth: CGFloat = 120
     #if os(tvOS)
     @FocusState private var isFocused: Bool
     #endif
@@ -443,6 +443,7 @@ public struct VideoCardView: View {
                 .overlay(
                     GeometryReader { geo in
                         thumbnailView(requiredPixelWidth: geo.size.width * displayScale)
+                            .recordsGridCardWidth(geo.size.width * displayScale)
                             .frame(width: geo.size.width, height: geo.size.height)
                             .clipped()
                     }
@@ -565,14 +566,6 @@ public struct VideoCardView: View {
 
     // MARK: Shared
 
-    /// Returns the DeArrow thumbnail URL if the feature is enabled and a timestamp is available.
-    private var deArrowThumbnailURL: URL? {
-        guard store.settings.deArrowEnabled,
-            let ts = video.deArrowThumbnailTimestamp
-        else { return nil }
-        return URL(string: "https://i.ytimg.com/vi/\(video.id)/\(Int(ts)).jpg")
-    }
-
     /// The title to show — community de-arrow title when enabled, raw title otherwise.
     private var displayTitle: String {
         if store.settings.deArrowEnabled, let t = video.deArrowTitle { return t }
@@ -586,32 +579,16 @@ public struct VideoCardView: View {
             systemPlaylistThumbnail
         } else {
             // Walk a fallback chain on each successive failure:
-            //   -1 → deArrowThumbnailURL (community thumbnail), else the primary below
+            //   -1 → the DeArrow thumbnail if any, else the primary
             //   0.. → the fallbacks, in order
-            // Primary (-1), by mode:
-            //   High Resolution on → maxresdefault.jpg; fallbacks hq720.jpg, then the standard chain
-            //   Cards wider than hqdefault (480px), e.g. iPad grids → thumbnailChain: the smallest
-            //        rung covering the card (hq720 → sddefault → hqdefault → mqdefault)
-            //   otherwise → thumbnailURL (API-provided; too small for large cards)
-            //   Standard fallbacks: sddefault.jpg (640×480), hqdefault.jpg (480×360),
-            //        mqdefault.jpg (320×180, always available — last resort)
-            // High-res URLs are built from `/vi/<id>/`, so they only make sense for real
-            // videos: playlist placeholder cards (Playlists section: id == playlistId) would
-            // walk the whole chain against a playlist ID and end on a grey placeholder, and
-            // Shorts would swap their portrait thumbnail for a landscape one.
-            let highRes =
-                store.settings.highResThumbnails && video.playlistId != video.id && !video.isShort
-            let largeCardRung = !highRes && !video.isShort && requiredPixelWidth > Video.hqPixelWidth
-            let chain = largeCardRung ? video.thumbnailChain(requiredPixelWidth: requiredPixelWidth) : []
-            let fallbacks =
-                highRes
-                ? video.highResThumbnailFallbackURLs
-                : (largeCardRung ? Array(chain.dropFirst()) : video.thumbnailFallbackURLs)
-            let primaryURL: URL? =
-                highRes ? video.maxResThumbnailURL : (largeCardRung ? chain.first : video.thumbnailURL)
+            // The choice itself lives in `Video.thumbnailSelection`, shared with the prefetcher.
+            let selection = video.thumbnailSelection(
+                highResEnabled: store.settings.highResThumbnails,
+                deArrowEnabled: store.settings.deArrowEnabled, requiredPixelWidth: requiredPixelWidth)
+            let fallbacks = selection.fallbacks
             let url: URL? =
                 thumbnailFallbackIndex < 0
-                ? (deArrowThumbnailURL ?? primaryURL ?? fallbacks.first)
+                ? selection.firstURL
                 : (thumbnailFallbackIndex < fallbacks.count ? fallbacks[thumbnailFallbackIndex] : nil)
             AsyncImage(url: url) { phase in
                 switch phase {

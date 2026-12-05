@@ -20,7 +20,10 @@ public struct RootView: View {
     @State private var cardDownloadAlertItem: DownloadAlertItem?
     @State private var isLandscapeLayout = false
 
-    public init() {}
+    public init() {
+        // Before any thumbnail loads, so the larger shared URL cache is in place from the start.
+        ThumbnailPrefetcher.configureSharedCache()
+    }
 
     public var body: some View {
         @Bindable var browseVM = browseVM
