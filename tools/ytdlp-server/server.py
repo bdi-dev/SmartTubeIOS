@@ -43,7 +43,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote
 
-API_VERSION = 5  # 2 = sidecar metadata, library, keep, delete; 3 = unused; 4 = profiles and ownership; 5 = status
+API_VERSION = 6  # 2 = sidecar metadata, library, keep, delete; 3 = unused; 4 = profiles and ownership; 5 = status; 6 = per-profile defaults on /v1/me
 VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}\Z")  # \Z, not $: "$" also matches before a newline
 PROFILE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,47}\Z")
 DOWNLOADED_AT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\Z")
@@ -114,6 +114,42 @@ def atomic_write_json(path, obj):
         raise
 
 
+# Per-profile suggested app settings, chosen by an admin and applied by the app only when the person
+# taps "Set up everything" on an invite. Closed set: key -> validator kind.
+DEFAULT_YTDLP_MODES = ("off", "fallback", "always")
+DEFAULT_HEIGHT_MIN, DEFAULT_HEIGHT_MAX = 144, 4320
+DEFAULT_BOOL_KEYS = ("allowCellularDownloads", "downloadsEnabled", "autoDownloadWatchLater", "autoDownloadOnlyOnWiFi")
+DEFAULT_KEYS = ("ytDlpMode", "downloadMaxHeight") + DEFAULT_BOOL_KEYS
+NEW_PROFILE_DEFAULTS = {"ytDlpMode": "always"}
+
+
+def parse_defaults(obj):
+    """Validates a defaults object. None means "clear" and gives {}. Raises ValueError("defaults") if bad."""
+    if obj is None:
+        return {}
+    if not isinstance(obj, dict):
+        raise ValueError("defaults")
+    out = {}
+    for key, value in obj.items():
+        if key == "ytDlpMode":
+            if value not in DEFAULT_YTDLP_MODES:
+                raise ValueError("defaults")
+        elif key == "downloadMaxHeight":
+            if value is not None and (
+                isinstance(value, bool)
+                or not isinstance(value, int)
+                or not DEFAULT_HEIGHT_MIN <= value <= DEFAULT_HEIGHT_MAX
+            ):
+                raise ValueError("defaults")
+        elif key in DEFAULT_BOOL_KEYS:
+            if not isinstance(value, bool):
+                raise ValueError("defaults")
+        else:
+            raise ValueError("defaults")
+        out[key] = value
+    return out
+
+
 def new_profile(pid, name, role, digest, cap_bytes):
     return {
         "id": pid,
@@ -123,6 +159,7 @@ def new_profile(pid, name, role, digest, cap_bytes):
         "createdAt": now_iso(),
         "lastSeen": None,
         "capBytes": cap_bytes,
+        "defaults": dict(NEW_PROFILE_DEFAULTS),
     }
 
 
@@ -136,11 +173,18 @@ def public_profile(p):
         "lastSeen": p.get("lastSeen"),
         "capBytes": p["capBytes"],
         "hasToken": bool(p.get("tokenHash")),
+        "defaults": dict(p.get("defaults") or {}),
     }
 
 
 def me_view(p):
-    return {"id": p["id"], "name": p["name"], "role": p["role"], "capBytes": p["capBytes"]}
+    return {
+        "id": p["id"],
+        "name": p["name"],
+        "role": p["role"],
+        "capBytes": p["capBytes"],
+        "defaults": dict(p.get("defaults") or {}),
+    }
 
 
 def parse_fields(body, allowed):
@@ -163,6 +207,8 @@ def parse_fields(body, allowed):
         if isinstance(cap, bool) or not isinstance(cap, int) or not 0 <= cap <= CAP_MAX:
             raise ValueError("capBytes")
         out["capBytes"] = cap
+    if "defaults" in body:
+        out["defaults"] = parse_defaults(body["defaults"])
     return out
 
 
@@ -230,8 +276,19 @@ class JobManager:
                 and isinstance(p.get("capBytes"), int)
             ):
                 self.profiles.append(p)
+        migrated_defaults = False
         for p in self.profiles:
             self.owners[p["id"]] = self._load_owner_file(p["id"])
+            if "defaults" not in p:  # added in API 6: existing profiles get no suggestion; only new ones do
+                p["defaults"] = {}
+                migrated_defaults = True
+            else:
+                try:
+                    p["defaults"] = parse_defaults(p["defaults"])
+                except ValueError:
+                    p["defaults"] = {}
+        if migrated_defaults:
+            self._save_profiles()
 
     def _load_owner_file(self, pid):
         try:
@@ -380,6 +437,8 @@ class JobManager:
                 p["name"] = changes["name"]
             if "capBytes" in changes:
                 p["capBytes"] = changes["capBytes"]
+            if "defaults" in changes:
+                p["defaults"] = changes["defaults"]
             self._save_profiles()
             if "capBytes" in changes:
                 self._enforce_caps_locked([pid])
@@ -1144,6 +1203,65 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break:
     box.appendChild(wrap);
   }
 
+  // Per-user suggested settings. A key left at "Don't set" is omitted from the saved object.
+  var DEFAULT_FIELDS = [
+    { key: "ytDlpMode", label: "NAS mode", options: [["off", "Off"], ["fallback", "Fallback"], ["always", "Always"]] },
+    { key: "downloadMaxHeight", label: "Max quality", options: [["null", "Auto"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"]], number: true },
+    { key: "allowCellularDownloads", label: "Allow cellular", options: [["true", "On"], ["false", "Off"]], bool: true },
+    { key: "downloadsEnabled", label: "Downloads enabled", options: [["true", "On"], ["false", "Off"]], bool: true },
+    { key: "autoDownloadWatchLater", label: "Auto-download Watch Later", options: [["true", "On"], ["false", "Off"]], bool: true },
+    { key: "autoDownloadOnlyOnWiFi", label: "Auto-download only on Wi-Fi", options: [["true", "On"], ["false", "Off"]], bool: true }
+  ];
+  var defaultsOpenFor = null;   // user id whose Defaults panel is open
+  var defaultsSavedFor = null;  // user id to show "Saved" for after the reload
+  function buildDefaultsForm(host, u) {
+    host.replaceChildren();
+    var current = u.defaults || {};
+    var selects = {};
+    var grid = el("div", null, "row");
+    DEFAULT_FIELDS.forEach(function (f) {
+      var label = el("label", f.label + " ");
+      var sel = document.createElement("select");
+      sel.id = "def-" + u.id + "-" + f.key;
+      sel.setAttribute("aria-label", f.label + " for " + u.name);
+      var opts = [["", "Don't set"]].concat(f.options);
+      if (f.number && typeof current[f.key] === "number" && !f.options.some(function (o) { return o[0] === String(current[f.key]); })) {
+        opts.push([String(current[f.key]), current[f.key] + "p"]);
+      }
+      opts.forEach(function (o) {
+        var opt = document.createElement("option");
+        opt.value = o[0];
+        opt.textContent = o[1];
+        sel.appendChild(opt);
+      });
+      sel.value = (f.key in current) ? String(current[f.key]) : "";
+      selects[f.key] = sel;
+      label.appendChild(sel);
+      grid.appendChild(label);
+    });
+    host.appendChild(el("div", "Suggested settings for " + u.name + ". The app applies them only when they accept an invite with Set up everything, and never over a setting they changed.", "muted"));
+    host.appendChild(grid);
+    host.appendChild(el("div", "Auto = the server decides (sends null). Don't set = leave the key out.", "muted"));
+    var saved = el("span", "", "muted");
+    saved.id = "def-saved-" + u.id;
+    saved.setAttribute("role", "status");
+    if (defaultsSavedFor === u.id) { saved.textContent = "Saved"; defaultsSavedFor = null; }
+    host.appendChild(button("Save defaults", function () {
+      var out = {};
+      DEFAULT_FIELDS.forEach(function (f) {
+        var v = selects[f.key].value;
+        if (v === "") { return; }
+        if (f.key === "ytDlpMode") { out[f.key] = v; }
+        else if (f.number) { out[f.key] = v === "null" ? null : parseInt(v, 10); }
+        else { out[f.key] = v === "true"; }
+      });
+      defaultsOpenFor = u.id;
+      defaultsSavedFor = u.id;
+      patchUser(u.id, { defaults: out });
+    }, "primary"));
+    host.appendChild(saved);
+  }
+
   function renderUsers(users) {
     var body = $("users");
     body.replaceChildren();
@@ -1197,8 +1315,23 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break:
         if (!confirm("Delete " + u.name + "? Their list is removed. Videos nobody else owns are deleted.")) { return; }
         run(function () { return api("DELETE", "/v1/admin/users/" + u.id); }, loadUsers);
       }, "danger"));
+      var defaultsRow = document.createElement("tr");
+      defaultsRow.hidden = true;
+      var defaultsTd = el("td");
+      defaultsTd.colSpan = 7;
+      defaultsRow.appendChild(defaultsTd);
+      actions.appendChild(button("Defaults", function () {
+        if (defaultsRow.hidden) { buildDefaultsForm(defaultsTd, u); }
+        defaultsRow.hidden = !defaultsRow.hidden;
+        defaultsOpenFor = defaultsRow.hidden ? null : u.id;
+      }));
+      if (defaultsOpenFor === u.id) {  // keep the panel open across the reload that follows Save
+        buildDefaultsForm(defaultsTd, u);
+        defaultsRow.hidden = false;
+      }
       tr.appendChild(actions);
       body.appendChild(tr);
+      body.appendChild(defaultsRow);
     });
     if (!users.length) {
       var empty = document.createElement("tr");
@@ -1504,7 +1637,7 @@ def make_handler(config, manager):
                 if body is None:
                     return self._json(400, {"error": "bad json"})
                 try:
-                    changes = parse_fields(body, ("name", "role", "capBytes"))
+                    changes = parse_fields(body, ("name", "role", "capBytes", "defaults"))
                 except ValueError as e:
                     return self._json(400, {"error": "bad %s" % e})
                 try:
@@ -1642,6 +1775,7 @@ def run_cli(config, argv):
             user, token = manager.create_user(fields["name"], "admin" if args.admin else "user")
             print("Created %s (id %s, role %s)." % (user["name"], user["id"], user["role"]))
             print("Token (shown once): %s" % token)
+            print("Defaults: %s" % json.dumps(user["defaults"], sort_keys=True))
             if config.public_url:
                 print(
                     "Invite link: ourtube://nas?url=%s&token=%s"

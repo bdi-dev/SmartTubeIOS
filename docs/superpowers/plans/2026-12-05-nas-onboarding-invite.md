@@ -93,8 +93,9 @@ Stored per profile on the server as `defaults`, a small closed object. Allowed k
 | `autoDownloadOnlyOnWiFi` | bool | same name | current value equals the built-in default |
 
 New profiles start with `{"ytDlpMode": "always"}` (the NAS mode on, matching "accepting turns the NAS
-mode on"); existing profiles get the same on first start of the new version (migration only adds the
-field when absent). Admin edits any profile's `defaults` on the web page; users cannot (the app has
+mode on"); existing profiles get `{}` (no suggestion) on first start of the new version (migration only
+adds the field when absent, and never overwrites one). Owner decision, changed after review: an existing
+profile must not silently get a household-wide setting; an admin can set it on the page. Admin edits any profile's `defaults` on the web page; users cannot (the app has
 no write path, and `PATCH /v1/admin/users/*` stays admin-only).
 
 "Has not already customised that setting" is implemented as **current value equals the built-in
