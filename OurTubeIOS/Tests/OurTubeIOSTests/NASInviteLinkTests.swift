@@ -74,19 +74,6 @@ struct NASInviteLinkTests {
         #expect(try link("othertube://nas?url=http%3A%2F%2Fnas.local&token=t") == nil)
     }
 
-    @Test("accepting with a mode also sets the mode; without one it is kept")
-    func acceptWithMode() throws {
-        let invite = try #require(
-            try link("ourtube://nas?url=http%3A%2F%2Fnas.local%3A8080&token=secret-token"))
-        let defaults = try #require(UserDefaults(suiteName: "nas-invite-\(UUID().uuidString)"))
-        var settings = AppSettings()
-        settings.ytDlpMode = .off
-        invite.accept(into: &settings, mode: nil, keychain: InMemoryKeychainStore(), defaults: defaults)
-        #expect(settings.ytDlpMode == .off)
-        invite.accept(into: &settings, mode: .always, keychain: InMemoryKeychainStore(), defaults: defaults)
-        #expect(settings.ytDlpMode == .always)
-    }
-
     @Test("accepting stores the URL and the token in the Keychain, and keeps the yt-dlp mode")
     func acceptSavesTokenAndURL() throws {
         let invite = try #require(

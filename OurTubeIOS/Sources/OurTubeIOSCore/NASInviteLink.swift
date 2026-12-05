@@ -34,16 +34,4 @@ public struct NASInviteLink: Equatable, Sendable {
         settings.ytDlpServerURL = serverURL
         YtDlpServerConfig.saveToken(token, keychain: keychain, defaults: defaults)
     }
-
-    /// Like `accept(into:keychain:defaults:)`, and also sets the yt-dlp mode when `mode` is given.
-    /// Passing nil leaves the mode as it is.
-    public func accept(
-        into settings: inout AppSettings,
-        mode: YtDlpMode?,
-        keychain: any KeychainStore = SystemKeychainStore(),
-        defaults: UserDefaults = .standard
-    ) {
-        accept(into: &settings, keychain: keychain, defaults: defaults)
-        if let mode { settings.ytDlpMode = mode }
-    }
 }

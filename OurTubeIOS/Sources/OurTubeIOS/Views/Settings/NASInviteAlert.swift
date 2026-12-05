@@ -8,10 +8,10 @@ extension View {
     public func nasInviteAlert(_ controller: NASInviteController, settings: SettingsStore) -> some View {
         let choosing = Binding(
             get: { controller.state == .pending },
-            set: { if !$0, controller.state == .pending { controller.decline() } })
+            set: { NASInviteAlertText.setChoosing($0, controller: controller) })
         let reporting = Binding(
             get: { NASInviteAlertText.isReport(controller.state) },
-            set: { if !$0, NASInviteAlertText.isReport(controller.state) { controller.dismissResult() } })
+            set: { NASInviteAlertText.setReporting($0, controller: controller) })
         return
             self
             .overlay {
@@ -23,10 +23,10 @@ extension View {
             }
             .alert("Use this NAS server?", isPresented: choosing, presenting: controller.pending) { _ in
                 Button("Set up everything") {
-                    Task { await controller.accept(choice: .setUpEverything, into: settings) }
+                    controller.beginAccept(choice: .setUpEverything, into: settings)
                 }
                 Button("Just connect") {
-                    Task { await controller.accept(choice: .justConnect, into: settings) }
+                    controller.beginAccept(choice: .justConnect, into: settings)
                 }
                 Button("Not now", role: .cancel) { controller.decline() }
             } message: { invite in
@@ -50,6 +50,13 @@ extension View {
 /// Wording of the result alert, kept out of the view so it can be read in one place.
 @MainActor
 enum NASInviteAlertText {
+    /// Binding setters run when SwiftUI closes an alert, which also happens after a button tap that has
+    /// already moved the controller on. They must not change controller state: every way out of the
+    /// alert is a button that calls the controller itself ("Not now", "OK", "Cancel").
+    static func setChoosing(_ presented: Bool, controller: NASInviteController) {}
+
+    static func setReporting(_ presented: Bool, controller: NASInviteController) {}
+
     static func isReport(_ state: NASInviteController.State) -> Bool {
         switch state {
         case .failed, .unreachable, .done: return true

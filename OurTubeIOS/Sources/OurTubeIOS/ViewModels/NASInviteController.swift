@@ -77,14 +77,31 @@ public final class NASInviteController {
         decline()
     }
 
-    /// Verifies the invite against the server, then saves it according to `choice`.
-    public func accept(choice: NASInviteChoice, into store: SettingsStore) async {
-        guard let invite = pending, state == .pending else { return }
+    /// Starts verifying. The move to `.verifying` happens synchronously, before this returns, so an
+    /// alert dismissal that follows the button tap can no longer see `.pending`. Returns the running
+    /// task (nil when there is nothing to accept); the alert ignores it, tests await it.
+    @discardableResult
+    public func beginAccept(choice: NASInviteChoice, into store: SettingsStore) -> Task<Void, Never>? {
+        guard let invite = pending, state == .pending else { return nil }
         generation += 1
         let mine = generation
         state = .verifying
         let client = makeClient(invite.serverURL, invite.token)
-        let outcome = await Self.verify(client)
+        return Task { [weak self] in
+            let outcome = await Self.verify(client)
+            self?.finish(outcome, invite: invite, generation: mine, choice: choice, store: store)
+        }
+    }
+
+    /// Verifies the invite against the server, then saves it according to `choice`.
+    public func accept(choice: NASInviteChoice, into store: SettingsStore) async {
+        await beginAccept(choice: choice, into: store)?.value
+    }
+
+    private func finish(
+        _ outcome: Outcome, invite: NASInviteLink, generation mine: Int, choice: NASInviteChoice,
+        store: SettingsStore
+    ) {
         guard mine == generation, pending == invite else { return }
         switch outcome {
         case .verified(let me):
@@ -95,6 +112,10 @@ public final class NASInviteController {
             inviteLog.notice("invite refused: the server did not accept the token")
             pending = nil
             state = .failed(message: Self.badTokenMessage)
+        case .unexpected(let detail):
+            inviteLog.notice("invite not verified: \(detail, privacy: .public)")
+            pending = nil
+            state = .failed(message: Self.unexpectedMessage(detail))
         case .unreachable:
             state = .unreachable
         }
@@ -114,6 +135,11 @@ public final class NASInviteController {
     public static let badTokenMessage =
         "The server did not accept this invite's token. It may have been revoked. "
         + "Ask the person who runs the server for a new invite. Nothing was changed."
+
+    public static func unexpectedMessage(_ detail: String) -> String {
+        "The server answered, but not the way an OurTube server should (\(detail)). Nothing was changed. "
+            + "Check the address with the person who runs the server."
+    }
 
     public static func confirmMessage(for invite: NASInviteLink) -> String {
         let host = invite.serverURL.host() ?? invite.serverURL.absoluteString
@@ -136,25 +162,35 @@ public final class NASInviteController {
         case verified(YtDlpMe?)
         case badToken
         case unreachable
+        /// The server answered with something other than success or a refused token (403, 5xx, bad body).
+        case unexpected(String)
+    }
+
+    /// Only "never got an answer" counts as unreachable; any HTTP answer or unreadable body does not.
+    private static func classify(_ error: Error) -> Outcome {
+        if let error = error as? YtDlpServerError {
+            if error.status == 401 { return .badToken }
+            if error.status == nil, error.isTransient || error.message.hasPrefix("Could not reach") {
+                return .unreachable
+            }
+            return .unexpected(error.status.map { "HTTP \($0)" } ?? "unreadable reply")
+        }
+        return error is URLError ? .unreachable : .unexpected("unknown error")
     }
 
     /// `/v1/me` first. A server older than that (404) is checked with a one-item library request.
     private static func verify(_ client: any YtDlpServerClient) async -> Outcome {
         do {
             return .verified(try await client.me())
-        } catch let error as YtDlpServerError where error.status == 401 {
-            return .badToken
         } catch let error as YtDlpServerError where error.status == 404 {
             do {
                 _ = try await client.library(cursor: nil, limit: 1)
                 return .verified(nil)
-            } catch let error as YtDlpServerError where error.status == 401 {
-                return .badToken
             } catch {
-                return .unreachable
+                return classify(error)
             }
         } catch {
-            return .unreachable
+            return classify(error)
         }
     }
 
