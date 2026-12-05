@@ -375,7 +375,8 @@ public final class YtDlpServerFetcher: DownloadFetching {
         try await resolve(video: video, maxHeight: nil)
     }
 
-    public func resolve(video: Video, audioOnly: Bool, forceServer: Bool, maxHeight: Int?) async throws -> DownloadPlan {
+    public func resolve(video: Video, audioOnly: Bool, forceServer: Bool, maxHeight: Int?) async throws -> DownloadPlan
+    {
         try await resolve(video: video, maxHeight: maxHeight)
     }
 
@@ -548,7 +549,8 @@ public final class ConfigurableDownloadFetcher: DownloadFetching {
         try await resolve(video: video, audioOnly: audioOnly, forceServer: forceServer, maxHeight: nil)
     }
 
-    public func resolve(video: Video, audioOnly: Bool, forceServer: Bool, maxHeight: Int?) async throws -> DownloadPlan {
+    public func resolve(video: Video, audioOnly: Bool, forceServer: Bool, maxHeight: Int?) async throws -> DownloadPlan
+    {
         guard forceServer else { return try await resolve(video: video, audioOnly: audioOnly, maxHeight: maxHeight) }
         // The NAS list download: the file is known to be on the server, so skip the mode and the check.
         let cfg = config()
@@ -573,7 +575,7 @@ public final class ConfigurableDownloadFetcher: DownloadFetching {
                 throw DownloadFetchError(message: "The yt-dlp server is not set up (Settings > Downloads)")
             }
             return try await makeServer(cfg).resolve(
-                    video: video, audioOnly: audioOnly, forceServer: true, maxHeight: maxHeight)
+                video: video, audioOnly: audioOnly, forceServer: true, maxHeight: maxHeight)
         case .fallback:
             // Server first when it is set up. Audio-only is skipped: the server returns a full MP4.
             if cfg.isConfigured, !audioOnly, try await serverHasReadyFile(videoId: video.id, cfg) {

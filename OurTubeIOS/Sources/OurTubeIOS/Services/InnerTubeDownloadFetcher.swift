@@ -45,7 +45,8 @@ extension DownloadFetching {
         try await resolve(video: video, audioOnly: audioOnly)
     }
 
-    public func resolve(video: Video, audioOnly: Bool, forceServer: Bool, maxHeight: Int?) async throws -> DownloadPlan {
+    public func resolve(video: Video, audioOnly: Bool, forceServer: Bool, maxHeight: Int?) async throws -> DownloadPlan
+    {
         try await resolve(video: video, audioOnly: audioOnly, forceServer: forceServer)
     }
 
