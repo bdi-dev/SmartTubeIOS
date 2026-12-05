@@ -32,7 +32,8 @@ struct RecordingDefaults: SettingsServerDefaultsApplying {
     // swiftlint:disable:next async_without_await
     func applyServerDefaults(onlyForKeys unstampedKeys: Set<String>) async {
         recorder.add(
-            "defaults after \(remote.fetchCount) fetch(es), playbackSpeed unstamped=\(unstampedKeys.contains("playbackSpeed"))")
+            "defaults after \(remote.fetchCount) fetch(es), playbackSpeed unstamped=\(unstampedKeys.contains("playbackSpeed"))"
+        )
     }
 }
 
@@ -170,7 +171,8 @@ struct SettingsSyncCoordinatorTests {
         for revision in 2...4 {
             env.remote.queueConflict(
                 SettingsRemoteSnapshot(
-                    revision: revision, blob: SettingsBlob(entries: ["hideShorts": entry(.bool(true), Int64(revision))])))
+                    revision: revision, blob: SettingsBlob(entries: ["hideShorts": entry(.bool(true), Int64(revision))])
+                ))
         }
         env.userChange { $0.playbackSpeed = 2 }
         await env.coordinator.flushPendingPush()
@@ -187,7 +189,8 @@ struct SettingsSyncCoordinatorTests {
             "playbackSpeed": entry(.number(1.5), 100), "hideShorts": entry(.bool(true), 200),
         ])
         let env = Env(
-            cloud: FakeCloudStore(data: try SettingsBlobCodec.encode(cloudBlob)), remote: FakeRemoteStore(configured: false))
+            cloud: FakeCloudStore(data: try SettingsBlobCodec.encode(cloudBlob)),
+            remote: FakeRemoteStore(configured: false))
         env.coordinator.start()
         await env.coordinator.startupSync?.value
         #expect(env.host.currentSettings.playbackSpeed == 1.5)
@@ -325,7 +328,8 @@ struct SettingsSyncCoordinatorTests {
         #expect(env.host.currentSettings.settingsPINHash == "my-pin-hash")
         #expect(env.host.currentSettings.gridColumnsPortrait == AppSettings().gridColumnsPortrait)
         #expect(env.host.currentSettings.ytDlpServerURL == nil)  // class I from the NAS is not accepted
-        let nasText = String(bytes: try SettingsBlobCodec.encode(try #require(env.remote.current.blob)), encoding: .utf8) ?? ""
+        let nasText =
+            String(bytes: try SettingsBlobCodec.encode(try #require(env.remote.current.blob)), encoding: .utf8) ?? ""
         let cloudText = String(bytes: try #require(env.cloud.stored), encoding: .utf8) ?? ""
         for text in [nasText, cloudText] {
             #expect(!text.contains("my-pin-hash") && !text.contains("settingsPINHash"))

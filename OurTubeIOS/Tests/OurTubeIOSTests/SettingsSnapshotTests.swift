@@ -131,7 +131,9 @@ struct SettingsSnapshotTests {
         second.sponsorBlockActions = [:]
         for category in SponsorSegment.Category.allCases { first.sponsorBlockActions[category] = .skip }
         for category in SponsorSegment.Category.allCases.reversed() { second.sponsorBlockActions[category] = .skip }
-        #expect(SettingsSnapshot.values(of: first)["sponsorBlockActions"] == SettingsSnapshot.values(of: second)["sponsorBlockActions"])
+        #expect(
+            SettingsSnapshot.values(of: first)["sponsorBlockActions"]
+                == SettingsSnapshot.values(of: second)["sponsorBlockActions"])
     }
 
     // MARK: Apply
@@ -255,7 +257,10 @@ struct SettingsSnapshotValidationTests {
     @Test("Server addresses: applied when empty, pending when replacing, rejected when hostile or malformed")
     func addresses() {
         let nas = entry(.string("https://nas.example.com:8443"))
-        #expect(SettingsSnapshot.apply(entries: ["ytDlpServerURL": nas], to: AppSettings()).appliedKeys == ["ytDlpServerURL"])
+        #expect(
+            SettingsSnapshot.apply(entries: ["ytDlpServerURL": nas], to: AppSettings()).appliedKeys == [
+                "ytDlpServerURL"
+            ])
 
         var existing = AppSettings()
         existing.ytDlpServerURL = URL(string: "http://192.168.1.5:8080")
@@ -272,11 +277,18 @@ struct SettingsSnapshotValidationTests {
             entries: ["ytDlpServerURL": nas], to: existing, allowReplacing: ["ytDlpServerURL"])
         #expect(confirmed.settings.ytDlpServerURL == URL(string: "https://nas.example.com:8443"))
 
-        for hostile in ["file:///etc/passwd", "javascript:alert(1)", "ftp://nas.example.com", "https://", "https://user:pw@nas.example.com", "https://user@nas.example.com", "not a url", " https://x.com", ""] {
-            let result = SettingsSnapshot.apply(entries: ["poTokenServiceURL": entry(.string(hostile))], to: AppSettings())
+        for hostile in [
+            "file:///etc/passwd", "javascript:alert(1)", "ftp://nas.example.com", "https://",
+            "https://user:pw@nas.example.com", "https://user@nas.example.com", "not a url", " https://x.com", "",
+        ] {
+            let result = SettingsSnapshot.apply(
+                entries: ["poTokenServiceURL": entry(.string(hostile))], to: AppSettings())
             #expect(result.rejectedKeys == ["poTokenServiceURL"], "\(hostile) should be rejected")
         }
-        #expect(SettingsSnapshot.apply(entries: ["ytDlpServerURL": entry(.number(5))], to: AppSettings()).rejectedKeys == ["ytDlpServerURL"])
+        #expect(
+            SettingsSnapshot.apply(entries: ["ytDlpServerURL": entry(.number(5))], to: AppSettings()).rejectedKeys == [
+                "ytDlpServerURL"
+            ])
     }
 
     @Test("poTokenServiceURL follows the same replace rule")
@@ -294,7 +306,8 @@ struct SettingsSnapshotValidationTests {
             guard let label = child.label, Mirror(reflecting: child.value).displayStyle == .optional else { return nil }
             return label
         }
-        let missing = Set(optional).intersection(SettingsSyncPolicy.trackedKeys).subtracting(SettingsSnapshot.optionalKeys)
+        let missing = Set(optional).intersection(SettingsSyncPolicy.trackedKeys).subtracting(
+            SettingsSnapshot.optionalKeys)
         #expect(missing.isEmpty, "Add to SettingsSnapshot.optionalKeys: \(missing.sorted())")
         #expect(SettingsSnapshot.optionalKeys.isSubset(of: Set(optional)))
     }

@@ -76,8 +76,18 @@ final class FakeCloudStore: SettingsCloudStore, @unchecked Sendable {
 
     var isAvailable: Bool { available }
     var unavailableReason: String { "iCloud sync is not part of this build" }
-    func read() -> Data? { lock.withLock { reads += 1; return data } }
-    func write(_ data: Data) { lock.withLock { self.data = data; writes.append(data) } }
+    func read() -> Data? {
+        lock.withLock {
+            reads += 1
+            return data
+        }
+    }
+    func write(_ data: Data) {
+        lock.withLock {
+            self.data = data
+            writes.append(data)
+        }
+    }
 
     var readCount: Int { lock.withLock { reads } }
     var writeCount: Int { lock.withLock { writes.count } }

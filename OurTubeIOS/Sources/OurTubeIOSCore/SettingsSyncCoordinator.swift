@@ -404,7 +404,9 @@ public final class SettingsSyncCoordinator {
 
     /// The blob to store: merged tracked entries for `destination`, plus what already lives only in
     /// this store (unknown keys, unknown fields, malformed entries), with this app's schema.
-    private func target(for copy: StoreCopy, merged: SettingsBlob, destination: SettingsSyncDestination)
+    private func target(
+        for copy: StoreCopy, merged: SettingsBlob, destination: SettingsSyncDestination
+    )
         -> SettingsBlob
     {
         var blob = SettingsSyncPolicy.projection(of: merged, for: destination)

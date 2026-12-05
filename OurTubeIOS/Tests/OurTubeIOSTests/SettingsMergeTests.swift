@@ -161,7 +161,8 @@ struct SettingsMergeTests {
             // Few distinct stamps so ties are common; some beyond the skew bound.
             let stamps: [Int64] = [10, 20, 30, nowMs + 9_000_000]
             let stamp = stamps.randomElement(using: &rng) ?? 10
-            entries[key] = SettingsEntry(value: value, stamp: stamp, device: [Optional("p"), "q", nil].randomElement(using: &rng) ?? nil)
+            entries[key] = SettingsEntry(
+                value: value, stamp: stamp, device: [Optional("p"), "q", nil].randomElement(using: &rng) ?? nil)
         }
         return SettingsBlob(schema: Int.random(in: 1...3, using: &rng), entries: entries)
     }

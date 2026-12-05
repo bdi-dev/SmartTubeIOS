@@ -63,7 +63,10 @@ struct SettingsSyncPolicyTests {
         let nas = SettingsSyncPolicy.projection(of: blob, for: .nas)
         #expect(Set(nas.entries.keys) == ["themeName", "new"])
         #expect(nas.extras == ["x": .null])
-        #expect(Set(SettingsSyncPolicy.projection(of: blob, for: .iCloud).entries.keys) == ["themeName", "ytDlpServerURL", "new"])
+        #expect(
+            Set(SettingsSyncPolicy.projection(of: blob, for: .iCloud).entries.keys) == [
+                "themeName", "ytDlpServerURL", "new",
+            ])
     }
 
     @Test("No synced or iCloud key is named like a secret")

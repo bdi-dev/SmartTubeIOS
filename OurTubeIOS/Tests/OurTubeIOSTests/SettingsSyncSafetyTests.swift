@@ -42,7 +42,8 @@ struct SettingsSyncCoordinatorSafetyTests {
     @Test("A store with a newer schema is read but never written; the other store is still written")
     func newerSchemaReadOnly() async throws {
         let newer = SettingsBlob(schema: 2, entries: ["themeName": entry(.string("Dark"), 50)])
-        let env = Env(cloud: FakeCloudStore(data: try cloudData(newer)), remote: FakeRemoteStore(revision: 3, blob: newer))
+        let env = Env(
+            cloud: FakeCloudStore(data: try cloudData(newer)), remote: FakeRemoteStore(revision: 3, blob: newer))
         env.userChange { $0.playbackSpeed = 2 }
         await env.coordinator.flushPendingPush()
         #expect(env.host.currentSettings.themeName == .dark)  // still read
@@ -67,9 +68,11 @@ struct SettingsSyncCoordinatorSafetyTests {
     @Test("Unknown keys stay in the store they came from and are not copied to the other")
     func unknownKeysStayPut() async throws {
         let nasOnly = SettingsBlob(
-            entries: ["nasFuture": SettingsEntry(value: .bool(true), stamp: 5, extras: ["n": .number(1)])], extras: ["x": .null])
+            entries: ["nasFuture": SettingsEntry(value: .bool(true), stamp: 5, extras: ["n": .number(1)])],
+            extras: ["x": .null])
         let cloudOnly = SettingsBlob(entries: ["cloudFuture": entry(.number(7), 6)])
-        let env = Env(cloud: FakeCloudStore(data: try cloudData(cloudOnly)), remote: FakeRemoteStore(revision: 1, blob: nasOnly))
+        let env = Env(
+            cloud: FakeCloudStore(data: try cloudData(cloudOnly)), remote: FakeRemoteStore(revision: 1, blob: nasOnly))
         env.userChange { $0.playbackSpeed = 2 }
         await env.coordinator.flushPendingPush()
         let nas = try #require(env.remote.current.blob)
@@ -97,7 +100,9 @@ struct SettingsSyncCoordinatorSafetyTests {
 
     @Test("Out-of-range remote values are rejected and reported")
     func rangeRejected() async throws {
-        let blob = SettingsBlob(entries: ["playbackSpeed": entry(.number(99), 5), "seekBackSeconds": entry(.number(0), 5)])
+        let blob = SettingsBlob(entries: [
+            "playbackSpeed": entry(.number(99), 5), "seekBackSeconds": entry(.number(0), 5),
+        ])
         let env = Env(cloud: FakeCloudStore(data: try cloudData(blob)), remote: FakeRemoteStore(configured: false))
         await env.coordinator.syncNow()
         #expect(env.host.currentSettings.playbackSpeed == AppSettings().playbackSpeed)
@@ -284,14 +289,16 @@ struct SettingsSyncCoordinatorSafetyTests {
         // 99 is out of range for this build; a newer build may allow it. It is newer than our own entry.
         let theirs = SettingsBlob(entries: ["playbackSpeed": entry(.number(99), 5_000)])
         let cloudData = try cloudData(theirs)
-        let env = Env(cloud: FakeCloudStore(data: cloudData), remote: FakeRemoteStore(revision: 1, blob: SettingsBlob()))
+        let env = Env(
+            cloud: FakeCloudStore(data: cloudData), remote: FakeRemoteStore(revision: 1, blob: SettingsBlob()))
         env.stamping.writeStamps(["playbackSpeed": 10])
         env.host.currentSettings.playbackSpeed = 1.5
         await env.coordinator.syncNow()
         #expect(env.cloud.stored == cloudData)  // untouched: not reverted to 1.5, not deleted
         #expect(env.cloud.writeCount == 0)
         #expect(env.host.currentSettings.playbackSpeed == 1.5)
-        #expect(env.remote.current.blob?.entries["playbackSpeed"]?.value == .number(1.5))  // store lacking it gets local
+        // store lacking it gets local
+        #expect(env.remote.current.blob?.entries["playbackSpeed"]?.value == .number(1.5))
         let (writes, puts) = (env.cloud.writeCount, env.remote.putCount)
         await env.coordinator.syncNow()
         await env.coordinator.syncNow()
@@ -363,7 +370,8 @@ struct SettingsSyncCoordinatorSafetyTests {
         let remote = FakeRemoteStore(revision: 1, blob: SettingsBlob(entries: ["hideShorts": entry(.bool(true), 5)]))
         let env = Env(remote: remote, migrated: false)
         await env.coordinator.syncNow()
-        #expect(env.stamping.readStamps().keys.contains("hideShorts"))  // stamped by the remote apply, with its own stamp
+        // stamped by the remote apply, with its own stamp
+        #expect(env.stamping.readStamps().keys.contains("hideShorts"))
         #expect(env.stamping.readStamps()["hideShorts"] == 5)
         #expect(env.host.currentSettings.hideShorts)
         #expect(env.cloud.stored.flatMap { try? SettingsBlobCodec.decode($0) }?.entries.count == 1)
