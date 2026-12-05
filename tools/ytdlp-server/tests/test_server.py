@@ -1234,6 +1234,49 @@ class SettingsSyncTests(unittest.TestCase):
         self.assertEqual(self.jcall("GET", "/v1/settings")[1]["revision"], 0)
         self.assertEqual(self.put(0, self.blob(pad=60 * 1024))[0], 200)
 
+    def test_size_cap_counts_utf8_bytes_not_characters(self):
+        def blob(chars):
+            return {"schema": 1, "entries": {"a": {"v": "é" * chars, "t": 1}}}
+
+        overhead = len(json.dumps(blob(0), separators=(",", ":"), ensure_ascii=False).encode())
+        fits = (server.SETTINGS_MAX_BYTES - overhead) // 2  # each e-acute is 2 bytes
+        self.assertEqual(self.put(0, blob(fits))[0], 200)
+        self.assertEqual(self.put(1, blob(fits + 1))[0], 413)
+        self.assertEqual(self.put(1, blob(server.SETTINGS_MAX_BYTES // 2 + 100))[0], 413)  # < 64K chars, > 64 KiB bytes
+
+    def test_nan_and_infinity_are_400(self):
+        for raw in (b'{"baseRevision":0,"blob":{"schema":1,"entries":{"a":{"v":NaN,"t":1}}}}',
+                    b'{"baseRevision":0,"blob":{"schema":1,"entries":{"a":{"v":Infinity,"t":1}}}}'):
+            req = urllib.request.Request(self.base + "/v1/settings", data=raw, method="PUT")
+            req.add_header("Authorization", "Bearer " + TOKEN)
+            with self.assertRaises(urllib.error.HTTPError) as cm:
+                urllib.request.urlopen(req)
+            self.assertEqual(cm.exception.code, 400)
+            cm.exception.close()
+
+    def test_bad_content_length_is_400(self):
+        import http.client
+        conn = http.client.HTTPConnection("127.0.0.1", self.srv.server_address[1])
+        conn.putrequest("PUT", "/v1/settings")
+        conn.putheader("Authorization", "Bearer " + TOKEN)
+        conn.putheader("Content-Length", "abc")
+        conn.endheaders()
+        self.assertEqual(conn.getresponse().status, 400)
+        conn.close()
+
+    def test_corrupt_file_is_an_error_not_revision_zero(self):
+        self.put(0, self.blob())
+        path = os.path.join(self.tmp.name, "settings", "admin.json")
+        with open(path, "w") as f:
+            f.write("{not json")
+        self.assertEqual(self.jcall("GET", "/v1/settings")[0], 500)
+        self.assertEqual(self.put(0, self.blob(2))[0], 500)
+        self.assertEqual(self.jcall("GET", "/v1/admin/users")[0], 200)
+        self.assertEqual(self.jcall("DELETE", "/v1/settings")[0], 200)  # reset recovers it
+        code, got = self.jcall("GET", "/v1/settings")
+        self.assertEqual((code, got["blob"]), (200, None))
+        self.assertGreater(got["revision"], 1)
+
     def test_bad_shapes_are_400(self):
         for blob in ([], "x", None, {"entries": {}}, {"schema": "1", "entries": {}}, {"schema": True},
                      {"schema": 1, "entries": []}, {"schema": 1, "entries": {"a": 5}},

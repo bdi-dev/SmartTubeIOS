@@ -493,12 +493,17 @@ class JobManager:
         return os.path.join(self.config.data_dir, "settings", pid + ".json")
 
     def _settings_doc(self, pid):
+        """The stored document, None if there is none; a corrupt file is a 500, never revision 0."""
         try:
             with open(self._settings_path(pid)) as f:
                 doc = json.load(f)
-            return doc if isinstance(doc, dict) and isinstance(doc.get("revision"), int) else None
-        except (OSError, ValueError):
+        except FileNotFoundError:
             return None
+        except (OSError, ValueError):
+            doc = None
+        if not isinstance(doc, dict) or isinstance(doc.get("revision"), bool) or not isinstance(doc.get("revision"), int):
+            raise ApiError(500, "settings unreadable")
+        return doc
 
     def _settings_write(self, pid, doc):
         os.makedirs(os.path.dirname(self._settings_path(pid)), exist_ok=True)
@@ -522,12 +527,19 @@ class JobManager:
     def reset_settings(self, pid):
         """Clears the blob but keeps the revision rising, so a stale base can never match again."""
         with self.lock:
-            doc = self._settings_doc(pid)
-            if doc and doc.get("blob") is not None:
-                self._settings_write(pid, {"revision": doc["revision"] + 1, "updatedAt": None, "blob": None})
+            try:
+                doc = self._settings_doc(pid)
+                rev = doc["revision"] + 1 if doc and doc.get("blob") is not None else None
+            except ApiError:
+                rev = int(time.time())  # corrupt file: restart above any revision a client could hold
+            if rev is not None:
+                self._settings_write(pid, {"revision": rev, "updatedAt": None, "blob": None})
 
     def _settings_row(self, pid):
-        doc = self._settings_doc(pid)
+        try:
+            doc = self._settings_doc(pid)
+        except ApiError:
+            return None
         if not doc or doc.get("blob") is None:
             return None
         return {"bytes": os.path.getsize(self._settings_path(pid)), "updatedAt": doc.get("updatedAt"),
@@ -1015,6 +1027,10 @@ def decode_cursor(cursor):
     return (downloaded_at, video_id)
 
 
+def _no_constant(name):
+    raise ValueError(name)
+
+
 def parse_settings_blob(blob):
     """Checks the shape only (the server never interprets or merges entries); raises ValueError."""
     if not isinstance(blob, dict):
@@ -1029,7 +1045,7 @@ def parse_settings_blob(blob):
         t = entry.get("t") if isinstance(entry, dict) else None
         if not isinstance(entry, dict) or "v" not in entry or isinstance(t, bool) or not isinstance(t, int):
             raise ValueError("entries")
-    if len(json.dumps(blob, separators=(",", ":")).encode()) > SETTINGS_MAX_BYTES:
+    if len(json.dumps(blob, separators=(",", ":"), ensure_ascii=False).encode("utf-8")) > SETTINGS_MAX_BYTES:
         raise ApiError(413, "settings too large")
 
 
@@ -1553,8 +1569,8 @@ def make_handler(config, manager):
                 return None
             return profile
 
-        def _body(self):
-            """The request body as a JSON object, or None if it is not one."""
+        def _body(self, strict=False):
+            """The request body as a JSON object, or None if it is not one (strict: no NaN/Infinity)."""
             try:
                 length = int(self.headers.get("Content-Length", "0"))
             except ValueError:
@@ -1562,7 +1578,7 @@ def make_handler(config, manager):
             if length < 0 or length > MAX_BODY:
                 return None
             try:
-                body = json.loads(self.rfile.read(length) or b"{}")
+                body = json.loads(self.rfile.read(length) or b"{}", parse_constant=_no_constant if strict else None)
             except ValueError:
                 return None
             return body if isinstance(body, dict) else None
@@ -1595,7 +1611,10 @@ def make_handler(config, manager):
             if path == "/v1/library":
                 return self._library(me["id"], query)
             if path == "/v1/settings":
-                return self._json(200, manager.get_settings(me["id"]))
+                try:
+                    return self._json(200, manager.get_settings(me["id"]))
+                except ApiError as e:
+                    return self._api_error(e)
             if path == "/v1/admin/users":
                 if me["role"] != "admin":
                     return self._json(403, {"error": "forbidden"})
@@ -1707,9 +1726,13 @@ def make_handler(config, manager):
             self._json(200, {"ok": True, "keep": keep})
 
         def _put_settings(self, pid):
-            if int(self.headers.get("Content-Length") or 0) > MAX_BODY:
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                return self._json(400, {"error": "bad Content-Length"})
+            if length > MAX_BODY:
                 return self._json(413, {"error": "settings too large"})
-            body = self._body()
+            body = self._body(strict=True)
             base = body.get("baseRevision") if body is not None else None
             if isinstance(base, bool) or not isinstance(base, int) or base < 0:
                 return self._json(400, {"error": "bad baseRevision"})
