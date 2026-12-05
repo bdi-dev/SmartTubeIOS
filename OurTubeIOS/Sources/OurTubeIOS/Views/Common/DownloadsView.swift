@@ -24,6 +24,7 @@ struct DownloadsView: View {
 
     @State private var deleteConfirmationVideoId: String?
     @State private var showNASStatus = false
+    @State private var showSettings = false
 
     var body: some View {
         #if os(iOS)
@@ -34,36 +35,8 @@ struct DownloadsView: View {
     }
 
     #if os(iOS)
-    /// The two download switches, always visible at the top.
-    private var downloadToggles: some View {
-        @Bindable var settings = settingsStore
-        return VStack(spacing: 0) {
-            Toggle("Enable downloads", isOn: $settings.settings.downloadsEnabled)
-                .accessibilityIdentifier(AccessibilityID.Downloads.enableToggle)
-                .onChange(of: settings.settings.downloadsEnabled) { _, _ in downloadService.refreshPolicy() }
-            Divider().padding(.vertical, 6)
-            Toggle("Enable cellular", isOn: $settings.settings.allowCellularDownloads)
-                .accessibilityIdentifier(AccessibilityID.Downloads.cellularToggle)
-                .disabled(!settings.settings.downloadsEnabled)
-                .onChange(of: settings.settings.allowCellularDownloads) { _, _ in downloadService.refreshPolicy() }
-        }
-        .padding(.horizontal)
-        .padding(.bottom, 10)
-    }
-
     private var iOSBody: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text("Downloads")
-                    .font(.headline)
-                Spacer()
-                storageSummary
-            }
-            .padding(.horizontal)
-            .padding(.vertical, 12)
-
-            downloadToggles
-
             if let error = downloadStore.persistenceError {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(error)
@@ -82,35 +55,7 @@ struct DownloadsView: View {
             } else {
                 List {
                     ForEach(downloadStore.entries.sorted { $0.downloadedAt > $1.downloadedAt }) { entry in
-                        Group {
-                            if let video = downloadStore.video(for: entry) {
-                                Button {
-                                    playerRouter.openLocal(video: video)
-                                } label: {
-                                    downloadedRow(entry)
-                                        .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(Text("Play \(entry.title)"))
-                            } else {
-                                downloadedRow(entry)
-                            }
-                        }
-                        .contextMenu {
-                            if entry.status == .complete {
-                                ShareLink(
-                                    item: DownloadExportItem(
-                                        source: downloadStore.fileURL(for: entry),
-                                        fileName: DownloadExport.fileName(for: entry),
-                                        isAudioOnly: entry.isAudioOnly),
-                                    preview: SharePreview(entry.title)
-                                ) {
-                                    Label("Share / Save to Files", systemImage: "square.and.arrow.up")
-                                }
-                                .accessibilityIdentifier(AccessibilityID.Downloads.share(entry.videoId))
-                            }
-                        }
-                        .accessibilityIdentifier(AccessibilityID.Downloads.videoRow(entry.videoId))
+                        deviceRow(entry)
                     }
                     .onDelete { indexSet in
                         let sorted = downloadStore.entries.sorted { $0.downloadedAt > $1.downloadedAt }
@@ -121,6 +66,9 @@ struct DownloadsView: View {
                     if let nas = nasLibrary, nas.isVisible {
                         nasSection(nas)
                     }
+                    storageSummary
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .listRowSeparator(.hidden)
                 }
                 .listStyle(.plain)
                 .refreshable { await refreshNAS() }
@@ -135,9 +83,23 @@ struct DownloadsView: View {
                 await rebuildNAS()
             }
         }
+        .navigationTitle("Downloads")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showSettings = true
+                } label: {
+                    Image(systemName: AppSymbol.settings)
+                }
+                .accessibilityLabel("Download settings")
+                .accessibilityIdentifier(AccessibilityID.Downloads.settingsButton)
+            }
+        }
         .sheet(isPresented: $showNASStatus) { NASStatusSheet() }
+        .sheet(isPresented: $showSettings) { DownloadSettingsSheet() }
         .alert(
-            "Delete Download",
+            DownloadsCopy.deleteAlertTitle,
             isPresented: Binding(
                 get: { deleteConfirmationVideoId != nil },
                 set: { if !$0 { deleteConfirmationVideoId = nil } }
@@ -154,18 +116,63 @@ struct DownloadsView: View {
                 deleteConfirmationVideoId = nil
             }
         } message: {
-            Text("This video will be removed from your device. You can re-download it from the player.")
+            Text(DownloadsCopy.deleteAlertMessage)
         }
     }
 
-    private func downloadedRow(_ entry: DownloadedVideo) -> some View {
-        DownloadedVideoRow(
-            entry: entry,
-            holdReason: downloadService.holdReason,
-            onRetry: { downloadService.retry(videoId: entry.videoId) },
-            onPause: { downloadService.pause(videoId: entry.videoId) },
-            onResume: { downloadService.resume(videoId: entry.videoId) }
+    @ViewBuilder
+    private func deviceRow(_ entry: DownloadedVideo) -> some View {
+        LibraryRow(
+            model: LibraryRowModel(entry: entry, store: downloadStore),
+            detail: DownloadTransferDetail.text(for: entry, holdReason: downloadService.holdReason),
+            onAction: { handleDeviceAction($0, entry: entry) }
         )
+        .contentShape(Rectangle())
+        .onTapGesture { handleDeviceAction(.play, entry: entry) }
+        .contextMenu {
+            if entry.status == .complete {
+                ShareLink(
+                    item: DownloadExportItem(
+                        source: downloadStore.fileURL(for: entry),
+                        fileName: DownloadExport.fileName(for: entry),
+                        isAudioOnly: entry.isAudioOnly),
+                    preview: SharePreview(entry.title)
+                ) {
+                    Label("Share / Save to Files", systemImage: "square.and.arrow.up")
+                }
+                .accessibilityIdentifier(AccessibilityID.Downloads.share(entry.videoId))
+            }
+        }
+    }
+
+    private func handleDeviceAction(_ action: LibraryRowModel.Action, entry: DownloadedVideo) {
+        switch action {
+        case .play:
+            if entry.status == .complete, let video = downloadStore.video(for: entry) {
+                playerRouter.openLocal(video: video)
+            }
+        case .pause: downloadService.pause(videoId: entry.videoId)
+        case .resume: downloadService.resume(videoId: entry.videoId)
+        case .retry: downloadService.retry(videoId: entry.videoId)
+        case .delete: deleteConfirmationVideoId = entry.videoId
+        case .downloadToDevice, .keep, .unkeep: break
+        }
+    }
+
+    /// NAS row actions. Play does nothing: the file is not on the device. Delete has no
+    /// confirmation (deliberate).
+    private func handleNASAction(
+        _ action: LibraryRowModel.Action, item: YtDlpLibraryItem, nas: NASLibraryViewModel
+    ) {
+        switch action {
+        case .downloadToDevice:
+            downloadService.enqueue(video: Video(libraryItem: item), forceServer: true)
+        case .keep, .unkeep:
+            Task { await nas.setKeep(videoId: item.videoId, keep: !item.keep) }
+        case .delete:
+            Task { await nas.deleteFromNAS(videoId: item.videoId) }
+        case .play, .pause, .resume, .retry: break
+        }
     }
 
     /// Changes whenever the server URL or token does (the token only as a hash, so it is not kept
@@ -245,10 +252,9 @@ struct DownloadsView: View {
     private func nasSection(_ nas: NASLibraryViewModel) -> some View {
         Section {
             ForEach(nas.available) { item in
-                NASLibraryRow(
-                    item: item,
-                    onDownload: { downloadService.enqueue(video: Video(libraryItem: item), forceServer: true) },
-                    onToggleKeep: { Task { await nas.setKeep(videoId: item.videoId, keep: !item.keep) } }
+                LibraryRow(
+                    model: LibraryRowModel(nasItem: item),
+                    onAction: { handleNASAction($0, item: item, nas: nas) }
                 )
                 .contextMenu {
                     Button {
@@ -288,7 +294,6 @@ struct DownloadsView: View {
                     .accessibilityIdentifier(AccessibilityID.Downloads.nasKeep(item.videoId))
                 }
                 .task(id: item.videoId) { await nas.loadMoreIfNeeded(after: item.videoId) }
-                .accessibilityIdentifier(AccessibilityID.Downloads.nasRow(item.videoId))
             }
             if let message = nas.message {
                 VStack(alignment: .leading, spacing: 8) {
@@ -330,14 +335,11 @@ struct DownloadsView: View {
         let used = downloadStore.totalBytes()
         let free = DownloadStore.availableBytes(at: downloadStore.downloadsDirectory)
         let low = downloadStore.isLowOnDisk()
-        return VStack(alignment: .trailing, spacing: 2) {
-            Text(
-                free.map { "\(formatByteCount(used)) used · \(formatByteCount($0)) free" }
-                    ?? "\(formatByteCount(used)) used"
-            )
-            .font(.caption)
-            .foregroundStyle(low ? Color.orange : Color.secondary)
-            .accessibilityIdentifier(AccessibilityID.Downloads.storageSummary)
+        return VStack(alignment: .center, spacing: 2) {
+            Text(DownloadsCopy.storageSummary(usedBytes: used, freeBytes: free))
+                .font(.caption)
+                .foregroundStyle(low ? Color.orange : Color.secondary)
+                .accessibilityIdentifier(AccessibilityID.Downloads.storageSummary)
             if low {
                 Text("Low storage — new downloads may fail")
                     .font(.caption2)
@@ -371,227 +373,3 @@ struct DownloadsView: View {
         .accessibilityIdentifier("downloads.emptyState")
     }
 }
-
-// MARK: - DownloadedVideoRow
-
-private struct DownloadedVideoRow: View {
-    let entry: DownloadedVideo
-    var holdReason: DownloadHoldReason?
-    let onRetry: () -> Void
-    var onPause: () -> Void = {}
-    var onResume: () -> Void = {}
-    @Environment(DownloadStore.self) private var downloadStore
-
-    private static let dateFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateStyle = .medium
-        f.timeStyle = .none
-        return f
-    }()
-
-    private var fileSizeDescription: String {
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: downloadStore.fileURL(for: entry).path),
-            let bytes = attrs[.size] as? Int64
-        else { return "" }
-        let gb = Double(bytes) / 1_000_000_000
-        if gb >= 1 { return String(format: "%.1f GB", gb) }
-        let mb = Double(bytes) / 1_000_000
-        return String(format: "%.0f MB", mb)
-    }
-
-    private var durationDescription: String {
-        guard entry.duration > 0 else { return "" }
-        return formatDuration(entry.duration)
-    }
-
-    private var percentText: String { "\(Int((entry.progress * 100).rounded()))%" }
-
-    /// "Paused", or "34 MB of 80 MB · 3.1 MB/s" while data is flowing.
-    private var transferDetail: String {
-        if entry.isPaused { return String(localized: "Paused", bundle: .module) }
-        switch holdReason {
-        case .disabled: return String(localized: "Downloads are off", bundle: .module)
-        case .waitingForWiFi: return String(localized: "Waiting for Wi-Fi", bundle: .module)
-        case nil: break
-        }
-        var parts: [String] = []
-        if entry.bytesExpected > 0 {
-            parts.append(
-                "\(formatByteCount(entry.bytesReceived)) of \(formatByteCount(entry.bytesExpected))")
-        }
-        if entry.bytesPerSecond > 0 {
-            parts.append("\(formatByteCount(Int64(entry.bytesPerSecond)))/s")
-        }
-        return parts.isEmpty ? String(localized: "Starting…", bundle: .module) : parts.joined(separator: " · ")
-    }
-
-    @ViewBuilder private var statusView: some View {
-        switch entry.status {
-        case .complete:
-            EmptyView()
-        case .queued:
-            Text("Queued").font(.caption).foregroundStyle(.secondary)
-                .accessibilityIdentifier(AccessibilityID.Downloads.status(entry.videoId))
-        case .downloading:
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 8) {
-                    ProgressView(value: entry.progress)
-                        .tint(entry.isPaused ? .secondary : .accentColor)
-                        .accessibilityIdentifier(AccessibilityID.Downloads.progress(entry.videoId))
-                    Text(percentText)
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier(AccessibilityID.Downloads.percent(entry.videoId))
-                    Button {
-                        entry.isPaused ? onResume() : onPause()
-                    } label: {
-                        Image(systemName: entry.isPaused ? "play.fill" : "pause.fill")
-                            .frame(width: 28, height: 28)
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityLabel(entry.isPaused ? "Resume download" : "Pause download")
-                    .accessibilityIdentifier(
-                        entry.isPaused ? "downloads.resume.\(entry.videoId)" : "downloads.pause.\(entry.videoId)")
-                }
-                Text(transferDetail)
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier(AccessibilityID.Downloads.status(entry.videoId))
-            }
-        case .merging:
-            Text("Merging…").font(.caption).foregroundStyle(.secondary)
-                .accessibilityIdentifier(AccessibilityID.Downloads.status(entry.videoId))
-        case .failed:
-            HStack(spacing: 8) {
-                Text(entry.errorMessage ?? String(localized: "Download failed", bundle: .module))
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .lineLimit(2)
-                Button("Retry", action: onRetry)
-                    .font(.caption)
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier(AccessibilityID.Downloads.retry(entry.videoId))
-            }
-        }
-    }
-
-    var body: some View {
-        HStack(spacing: 12) {
-            AsyncImage(url: entry.thumbnailURL) { phase in
-                switch phase {
-                case .success(let image):
-                    image.resizable().aspectRatio(contentMode: .fill)
-                default:
-                    Rectangle().foregroundStyle(.secondary.opacity(0.3))
-                }
-            }
-            .frame(width: 100, height: 56)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(entry.title)
-                    .font(.subheadline)
-                    .lineLimit(2)
-                Text(entry.channelTitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                statusView
-                HStack(spacing: 8) {
-                    if entry.isAudioOnly {
-                        HStack(spacing: 3) {
-                            Image(systemName: AppSymbol.audioDownload)
-                            Text("Audio")
-                        }
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
-                        .accessibilityIdentifier(AccessibilityID.Downloads.audioBadge(entry.videoId))
-                    }
-                    if !durationDescription.isEmpty {
-                        Text(durationDescription)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                    if entry.status == .complete, !fileSizeDescription.isEmpty {
-                        Text(fileSizeDescription)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                    Text(Self.dateFormatter.string(from: entry.downloadedAt))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Spacer()
-        }
-        .padding(.vertical, 4)
-    }
-}
-
-// MARK: - NASLibraryRow
-
-#if os(iOS)
-/// One "Available on NAS" row: thumbnail, title, channel, duration, size, and a pin when kept.
-private struct NASLibraryRow: View {
-    let item: YtDlpLibraryItem
-    let onDownload: () -> Void
-    let onToggleKeep: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            AsyncImage(url: item.thumbnailURL.flatMap(URL.init(string:))) { phase in
-                switch phase {
-                case .success(let image):
-                    image.resizable().scaledToFill()
-                default:
-                    Rectangle().foregroundStyle(.secondary.opacity(0.3))
-                }
-            }
-            .frame(width: 100, height: 56)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(item.title)
-                    .font(.subheadline)
-                    .lineLimit(2)
-                Text(item.channelTitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                HStack(spacing: 8) {
-                    if let duration = item.duration, duration > 0 {
-                        Text(formatDuration(duration))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                    if let size = item.fileSize {
-                        Text(formatByteCount(size))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-            Spacer()
-            Button(action: onToggleKeep) {
-                Image(systemName: item.keep ? AppSymbol.pin : AppSymbol.pinOutline)
-                    .font(.body)
-                    .foregroundStyle(item.keep ? Color.accentColor : Color.secondary)
-                    .frame(minWidth: 36, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(item.keep ? "Kept on NAS. Tap to unkeep" : "Not kept. Tap to keep on NAS")
-            .accessibilityIdentifier(AccessibilityID.Downloads.nasPin(item.videoId))
-            Button(action: onDownload) {
-                Image(systemName: AppSymbol.download)
-                    .font(.title3)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Download to device")
-            .accessibilityIdentifier(AccessibilityID.Downloads.nasDownload(item.videoId))
-        }
-        .padding(.vertical, 4)
-    }
-}
-#endif
