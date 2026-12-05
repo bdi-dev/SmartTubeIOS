@@ -208,4 +208,11 @@ struct AppSettingsMigrationTests {
         #expect(settings.sponsorBlockEnabled == defaults.sponsorBlockEnabled)
         #expect(settings.settingsVersion == 0, "Empty JSON should yield settingsVersion=0 (migration sentinel)")
     }
+
+    @Test("downloadQuality defaults to auto and leaves other download defaults unchanged")
+    func downloadQualityDefault() {
+        let settings = AppSettings()
+        #expect(settings.downloadQuality == .auto)
+        #expect(settings.allowCellularDownloads)
+    }
 }

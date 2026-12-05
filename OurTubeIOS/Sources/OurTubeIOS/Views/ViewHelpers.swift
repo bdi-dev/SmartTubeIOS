@@ -173,6 +173,9 @@ enum AppSymbol {
     static let trash = "trash"
     static let watchLater = "clock.badge"
     static let audioOnly = "waveform.circle"
+    /// Location badges on a Downloads row.
+    static let onDevice = "iphone"
+    static let onNAS = "externaldrive.fill"
 
     // MARK: - Status / info
     static let warning = "exclamationmark.triangle.fill"

@@ -471,10 +471,8 @@ public struct VideoCardView: View {
                 .overlay(alignment: .topLeading) {
                     if video.isLive { liveBadge }
                 }
-                .overlay(alignment: .topTrailing) {
-                    if WatchLaterMembershipStore.shared.contains(video.id) { watchLaterSavedBadge }
-                }
-                #if !os(tvOS)
+                .overlay(alignment: .topTrailing) { topTrailingControls }
+                #if !os(tvOS) && !os(iOS)
             .overlay(alignment: .topLeading) {
                 if isDownloaded { downloadedBadge }
             }
@@ -534,10 +532,8 @@ public struct VideoCardView: View {
                 .overlay(alignment: .bottomLeading) {
                     if let label = uploadDateLabel { durationBadge(label) }
                 }
-                .overlay(alignment: .topTrailing) {
-                    if WatchLaterMembershipStore.shared.contains(video.id) { watchLaterSavedBadge }
-                }
-                #if !os(tvOS)
+                .overlay(alignment: .topTrailing) { topTrailingControls }
+                #if !os(tvOS) && !os(iOS)
             .overlay(alignment: .topLeading) {
                 if isDownloaded { downloadedBadge }
             }
@@ -759,6 +755,18 @@ public struct VideoCardView: View {
             .accessibilityIdentifier(AccessibilityID.VideoCard.downloadedBadge)
     }
     #endif
+
+    /// Watch Later badge and, on iOS, the download button, stacked at the thumbnail's top corner.
+    private var topTrailingControls: some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            if WatchLaterMembershipStore.shared.contains(video.id) { watchLaterSavedBadge }
+            #if os(iOS)
+            DownloadButton(video: video) {
+                playerRouter.open(video: video, api: api)
+            }
+            #endif
+        }
+    }
 
     private var watchLaterSavedBadge: some View {
         Image(systemName: "bookmark.fill")

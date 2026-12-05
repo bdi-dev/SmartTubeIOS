@@ -9,26 +9,20 @@ import SwiftUI
 
 enum DownloadActionLabel {
     static func title(for status: DownloadedVideo.Status?) -> LocalizedStringKey {
-        switch status {
-        case .complete: return "Downloaded"
-        case .queued, .downloading, .merging: return "Downloading…"
-        case .failed, nil: return "Download"
-        }
+        title(for: DownloadButtonState(status: status), idle: "Download")
     }
 
     static func audioTitle(for status: DownloadedVideo.Status?) -> LocalizedStringKey {
-        switch status {
-        case .complete: return "Downloaded"
-        case .queued, .downloading, .merging: return "Downloading…"
-        case .failed, nil: return "Download Audio Only"
-        }
+        title(for: DownloadButtonState(status: status), idle: "Download Audio Only")
     }
 
     static func isEnabled(for status: DownloadedVideo.Status?) -> Bool {
-        switch status {
-        case .complete, .queued, .downloading, .merging: return false
-        case .failed, nil: return true
-        }
+        DownloadButtonState(status: status).canStartDownload
+    }
+
+    private static func title(for state: DownloadButtonState, idle: LocalizedStringKey) -> LocalizedStringKey {
+        if state == .complete { return "Downloaded" }
+        return state.isInFlight ? "Downloading…" : idle
     }
 }
 
