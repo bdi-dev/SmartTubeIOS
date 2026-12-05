@@ -279,8 +279,8 @@ class JobManager:
         migrated_defaults = False
         for p in self.profiles:
             self.owners[p["id"]] = self._load_owner_file(p["id"])
-            if "defaults" not in p:  # added in API 6; only when absent, so admin edits survive restarts
-                p["defaults"] = dict(NEW_PROFILE_DEFAULTS)
+            if "defaults" not in p:  # added in API 6: existing profiles get no suggestion; only new ones do
+                p["defaults"] = {}
                 migrated_defaults = True
             else:
                 try:
@@ -1212,6 +1212,8 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break:
     { key: "autoDownloadWatchLater", label: "Auto-download Watch Later", options: [["true", "On"], ["false", "Off"]], bool: true },
     { key: "autoDownloadOnlyOnWiFi", label: "Auto-download only on Wi-Fi", options: [["true", "On"], ["false", "Off"]], bool: true }
   ];
+  var defaultsOpenFor = null;   // user id whose Defaults panel is open
+  var defaultsSavedFor = null;  // user id to show "Saved" for after the reload
   function buildDefaultsForm(host, u) {
     host.replaceChildren();
     var current = u.defaults || {};
@@ -1239,6 +1241,11 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break:
     });
     host.appendChild(el("div", "Suggested settings for " + u.name + ". The app applies them only when they accept an invite with Set up everything, and never over a setting they changed.", "muted"));
     host.appendChild(grid);
+    host.appendChild(el("div", "Auto = the server decides (sends null). Don't set = leave the key out.", "muted"));
+    var saved = el("span", "", "muted");
+    saved.id = "def-saved-" + u.id;
+    saved.setAttribute("role", "status");
+    if (defaultsSavedFor === u.id) { saved.textContent = "Saved"; defaultsSavedFor = null; }
     host.appendChild(button("Save defaults", function () {
       var out = {};
       DEFAULT_FIELDS.forEach(function (f) {
@@ -1248,8 +1255,11 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break:
         else if (f.number) { out[f.key] = v === "null" ? null : parseInt(v, 10); }
         else { out[f.key] = v === "true"; }
       });
+      defaultsOpenFor = u.id;
+      defaultsSavedFor = u.id;
       patchUser(u.id, { defaults: out });
     }, "primary"));
+    host.appendChild(saved);
   }
 
   function renderUsers(users) {
@@ -1313,7 +1323,12 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break:
       actions.appendChild(button("Defaults", function () {
         if (defaultsRow.hidden) { buildDefaultsForm(defaultsTd, u); }
         defaultsRow.hidden = !defaultsRow.hidden;
+        defaultsOpenFor = defaultsRow.hidden ? null : u.id;
       }));
+      if (defaultsOpenFor === u.id) {  // keep the panel open across the reload that follows Save
+        buildDefaultsForm(defaultsTd, u);
+        defaultsRow.hidden = false;
+      }
       tr.appendChild(actions);
       body.appendChild(tr);
       body.appendChild(defaultsRow);

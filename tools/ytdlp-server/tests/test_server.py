@@ -902,7 +902,7 @@ class DefaultsTests(unittest.TestCase):
         code, _ = self.jcall("PATCH", "/v1/admin/users/admin", {"role": "user", "defaults": {}})
         self.assertEqual(code, 409)
 
-    def test_migration_adds_defaults_only_when_absent_and_is_idempotent(self):
+    def test_migration_gives_existing_profiles_no_suggestion_and_is_idempotent(self):
         with tempfile.TemporaryDirectory() as data:
             cfg = server.Config({"YTDLP_TOKEN": "mig", "YTDLP_BIN": FAKE, "YTDLP_DATA_DIR": data})
             old = {"id": "old-1", "name": "Old", "role": "user", "tokenHash": server.token_hash("t"),
@@ -912,14 +912,32 @@ class DefaultsTests(unittest.TestCase):
                 json.dump({"version": 1, "ownershipMigrated": True, "profiles": [old, custom]}, f)
             first = server.JobManager(cfg)
             by_id = {p["id"]: p for p in first.profiles}
-            self.assertEqual(by_id["old-1"]["defaults"], {"ytDlpMode": "always"})
-            self.assertEqual(by_id["old-2"]["defaults"], {"ytDlpMode": "off"})
-            first.update_user("old-1", {"defaults": {}})  # an admin clears it; a restart must not refill it
-            again = server.JobManager(cfg)
-            self.assertEqual({p["id"]: p["defaults"] for p in again.profiles}["old-1"], {})
+            self.assertEqual(by_id["old-1"]["defaults"], {})  # existing profile: no household-wide suggestion
+            self.assertEqual(by_id["old-2"]["defaults"], {"ytDlpMode": "off"})  # never overwritten
+            first.update_user("old-1", {"defaults": {"downloadsEnabled": True}})
+            again = server.JobManager(cfg)  # restart: an admin's edit is not refilled or reset
+            self.assertEqual({p["id"]: p["defaults"] for p in again.profiles}["old-1"], {"downloadsEnabled": True})
             with open(os.path.join(data, "profiles.json")) as f:
                 saved = {p["id"]: p["defaults"] for p in json.load(f)["profiles"]}
             self.assertEqual(saved["old-2"], {"ytDlpMode": "off"})
+            _, token = again.create_user("New", "user")  # only new profiles start with the NAS mode on
+            self.assertEqual(again.authenticate(token)["defaults"], {"ytDlpMode": "always"})
+
+    def test_patched_defaults_survive_a_restart(self):
+        uid, _ = self.make_user("Ann")
+        wanted = {"ytDlpMode": "fallback", "downloadMaxHeight": 480, "autoDownloadWatchLater": True}
+        self.assertEqual(self.jcall("PATCH", "/v1/admin/users/" + uid, {"defaults": wanted})[0], 200)
+        cfg = server.Config({"YTDLP_TOKEN": TOKEN, "YTDLP_BIN": FAKE, "YTDLP_DATA_DIR": self.tmp.name})
+        restarted = server.JobManager(cfg)
+        self.assertEqual({p["id"]: p["defaults"] for p in restarted.profiles}[uid], wanted)
+
+    def test_bool_is_rejected_for_int_typed_keys_by_the_bool_guard_alone(self):
+        # With the range minimum lowered to 0, True (== 1) passes the range check: only the guard rejects it.
+        with unittest.mock.patch.object(server, "DEFAULT_HEIGHT_MIN", 0):
+            self.assertEqual(server.parse_defaults({"downloadMaxHeight": 1}), {"downloadMaxHeight": 1})
+            for value in (True, False):
+                with self.assertRaises(ValueError):
+                    server.parse_defaults({"downloadMaxHeight": value})
 
     def test_corrupt_stored_defaults_become_empty(self):
         with tempfile.TemporaryDirectory() as data:
@@ -935,7 +953,7 @@ class DefaultsTests(unittest.TestCase):
         html = raw.decode()
         for needle in ("buildDefaultsForm", "Save defaults", "Don't set", "downloadMaxHeight", "ytDlpMode",
                        "autoDownloadOnlyOnWiFi", "allowCellularDownloads", "autoDownloadWatchLater",
-                       "downloadsEnabled", '{ defaults: out }'):
+                       "downloadsEnabled", '{ defaults: out }', "Saved", "Don't set = leave the key out"):
             self.assertIn(needle, html)
         self.assertNotIn("innerHTML", html)
 

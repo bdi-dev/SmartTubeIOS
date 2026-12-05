@@ -73,9 +73,9 @@ that is absent means "no suggestion":
 | `downloadMaxHeight` | integer 144 to 4320, or `null` (auto) |
 | `allowCellularDownloads`, `downloadsEnabled`, `autoDownloadWatchLater`, `autoDownloadOnlyOnWiFi` | `true` / `false` |
 
-New profiles start with `{"ytDlpMode": "always"}`. On the first start of API 6, existing profiles that
-have no `defaults` get the same value once; after that an admin's edits (including an empty object)
-are kept. `add-user` prints the defaults it assigned. The invite link format is unchanged.
+New profiles (`add-user`, `POST /v1/admin/users`) start with `{"ytDlpMode": "always"}`. On the first
+start of API 6, existing profiles that have no `defaults` get `{}` (no suggestion); an admin can set
+them on the page. A stored `defaults` is never overwritten by the migration. `add-user` prints the defaults it assigned. The invite link format is unchanged.
 
 ### Command line (inside the container)
 
