@@ -26494,6 +26494,54 @@
           }
         }
       }
+    },
+    "This video will be removed from this device. If it is also on your NAS, the NAS copy stays." : {
+      "comment" : "Delete alert message on the Downloads tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This video will be removed from this device. If it is also on your NAS, the NAS copy stays."
+          }
+        }
+      }
+    },
+    "Download settings" : {
+      "comment" : "Title of the Downloads settings sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download settings"
+          }
+        }
+      }
+    },
+    "Enable downloads" : {
+      "comment" : "Downloads setting.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable downloads"
+          }
+        }
+      }
+    },
+    "Enable cellular" : {
+      "comment" : "Downloads setting.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable cellular"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

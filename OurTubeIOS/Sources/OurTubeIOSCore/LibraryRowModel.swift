@@ -137,7 +137,8 @@ public struct LibraryRowModel: Sendable, Equatable, Identifiable {
         case .failed:
             return [.retry, .delete]
         case .ready:
-            var actions: [Action] = [.play]
+            // A NAS-only copy cannot be played from the device, so it has no Play action.
+            var actions: [Action] = location == .nas ? [] : [.play]
             switch location {
             case .device:
                 break
