@@ -22,6 +22,10 @@ public struct RootView: View {
     private let downloadStore: DownloadStore
 
     public init(downloadStore: DownloadStore = .shared) {
+        // Before any thumbnail loads, so the larger shared URL cache is in place from the start. This
+        // assumes nothing sends a `URLSession.shared` request earlier (the app entry point is
+        // lint-baselined, so it is not configured there); such a request keeps the old cache.
+        ThumbnailPrefetcher.configureSharedCache()
         self.downloadStore = downloadStore
     }
 

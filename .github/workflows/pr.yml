@@ -19,6 +19,8 @@ jobs:
         run: brew install just swiftlint
       - name: Placeholder secrets (fork-safe)
         run: cp OurTubeApp/Config/Secrets.xcconfig.example OurTubeApp/Config/Secrets.xcconfig
+      - name: Placeholder Firebase config (the real file is gitignored)
+        run: cp OurTubeApp/OurTubeApp/GoogleService-Info.plist.example OurTubeApp/OurTubeApp/GoogleService-Info.plist
       - name: Cache SPM
         uses: actions/cache@v4
         with:

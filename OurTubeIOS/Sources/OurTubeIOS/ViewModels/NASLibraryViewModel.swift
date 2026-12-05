@@ -19,6 +19,9 @@ final class NASLibraryViewModel {
     static let minimumVisibleRows = 20
     /// The first server API version with the library, keep and delete endpoints.
     static let minimumAPIVersion = 2
+    /// A reused model reloads quietly when its screen reappears, but not more often than this (seconds),
+    /// so quick tab flips do not hammer the server.
+    static let quietReloadInterval: TimeInterval = 20
     /// Download states in which this device already holds, or is fetching, a video. Those rows leave
     /// the list so a second tap cannot silently do nothing.
     static let localStatuses: Set<DownloadedVideo.Status> = [.queued, .downloading, .merging, .complete]
@@ -36,16 +39,38 @@ final class NASLibraryViewModel {
     /// nil when no server is configured; the section then stays hidden.
     private let client: (any YtDlpServerClient)?
     private let store: DownloadStore
+    /// Set once a page has loaded. Tells "loaded, nothing there" from "not loaded yet".
     private(set) var hasLoadedPage = false
     private var healthPassed = false
+    /// Set once the first attempt to check the server and load a page has ended, with or without a
+    /// result. Ends the checking state even when the attempt produced nothing to show.
+    private var firstAttemptFinished = false
+    private var lastLoadedAt: Date?
+    private let now: @Sendable () -> Date
 
-    init(client: (any YtDlpServerClient)?, store: DownloadStore) {
+    /// How long to wait before the one retry of a failed first health check. A first request to a
+    /// LAN server can fail while iOS is still showing the Local Network permission prompt.
+    private let gateRetryDelay: Duration
+
+    init(
+        client: (any YtDlpServerClient)?, store: DownloadStore, gateRetryDelay: Duration = .seconds(2),
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
         self.client = client
         self.store = store
+        self.gateRetryDelay = gateRetryDelay
+        self.now = now
+        // Visible as soon as a server is configured: a failed check shows a message with a retry
+        // instead of hiding the section.
         self.gate = client == nil ? .hidden : .visible
     }
 
     var isVisible: Bool { gate == .visible }
+
+    /// `true` until the first attempt to check the server and load a page has ended, whatever its
+    /// outcome (or the section has been ruled out). The screen shows a loading state instead of "No
+    /// Downloaded Videos" meanwhile, so the empty state does not flash before the NAS rows appear.
+    var isChecking: Bool { client != nil && gate != .hidden && !firstAttemptFinished }
 
     /// The loaded rows that this device does not hold or fetch.
     var available: [YtDlpLibraryItem] {
@@ -56,15 +81,32 @@ final class NASLibraryViewModel {
     // MARK: - Loading
 
     /// Called when the screen appears. Checks health once, then loads the first page.
+    /// A reused model keeps its rows and reloads them quietly, at most once per `quietReloadInterval`.
     func appear() async {
-        guard isVisible, !hasLoadedPage else { return }
-        await reload()
+        if isVisible {
+            if !hasLoadedPage {
+                await reload()
+            } else if let last = lastLoadedAt, now().timeIntervalSince(last) >= Self.quietReloadInterval,
+                items.count <= Self.pageSize
+            {
+                // A quiet reload replaces every loaded page with page 1, which would shorten the list
+                // under a user who has scrolled deeper. Past page 1 it is skipped; pull to refresh
+                // still reloads.
+                await reload()
+            }
+        }
+        endFirstAttempt()
     }
 
     /// Reloads page 1, checking health again if it has not yet passed.
     func refresh() async {
-        guard isVisible else { return }
-        await reload()
+        if isVisible { await reload() }
+        endFirstAttempt()
+    }
+
+    /// A cancelled attempt did not finish, so the screen keeps its loading state for the next one.
+    private func endFirstAttempt() {
+        if !Task.isCancelled { firstAttemptFinished = true }
     }
 
     /// Called when a row appears. The last visible row loads the next page.
@@ -108,9 +150,10 @@ final class NASLibraryViewModel {
             }
             nextCursor = page.nextCursor
             hasLoadedPage = true
+            if cursor == nil { lastLoadedAt = now() }
             message = nil
             return true
-        } catch is CancellationError {
+        } catch  where Self.isCancellation(error) {
             return false
         } catch {
             nasLog.notice("NAS library page failed: \(error.localizedDescription, privacy: .public)")
@@ -126,27 +169,46 @@ final class NASLibraryViewModel {
         }
     }
 
+    /// Checks the server's health, retrying once after a transient network failure. A failure sets
+    /// the section's message. A cancelled check sets none and leaves the state as it was.
     private func checkHealth() async -> Bool {
         guard let client else { return false }
-        do {
-            let health = try await client.health()
-            guard health.ok else {
-                message = String(localized: "NAS unreachable", bundle: .module)
+        for attempt in 0..<2 {
+            do {
+                let health = try await client.health()
+                guard health.ok else {
+                    message = String(localized: "NAS unreachable", bundle: .module)
+                    return false
+                }
+                guard (health.apiVersion ?? 0) >= Self.minimumAPIVersion else {
+                    message = String(localized: "NAS server version is incompatible", bundle: .module)
+                    return false
+                }
+                healthPassed = true
+                message = nil
+                return true
+            } catch  where Self.isCancellation(error) {
                 return false
+            } catch {
+                guard attempt == 0, Self.isTransient(error) else {
+                    message = Self.message(for: error)
+                    return false
+                }
+                do { try await Task.sleep(for: gateRetryDelay) } catch { return false }
             }
-            guard (health.apiVersion ?? 0) >= Self.minimumAPIVersion else {
-                message = String(localized: "NAS server version is incompatible", bundle: .module)
-                return false
-            }
-            healthPassed = true
-            message = nil
-            return true
-        } catch is CancellationError {
-            return false
-        } catch {
-            message = Self.message(for: error)
-            return false
         }
+        return false
+    }
+
+    private static func isCancellation(_ error: Error) -> Bool {
+        error is CancellationError || (error as? URLError)?.code == .cancelled
+    }
+
+    /// Failures a repeat can fix: the connection is not up yet, refused, timed out or dropped.
+    private static func isTransient(_ error: Error) -> Bool {
+        if let serverError = error as? YtDlpServerError { return serverError.isTransient }
+        if let urlError = error as? URLError { return YtDlpServerError.isTransient(urlError) }
+        return false
     }
 
     // MARK: - Actions
@@ -160,6 +222,8 @@ final class NASLibraryViewModel {
                 items[index].keep = keep
             }
             message = nil
+        } catch  where Self.isCancellation(error) {
+            return
         } catch {
             message = Self.message(for: error)
         }
@@ -172,6 +236,8 @@ final class NASLibraryViewModel {
             try await client.deleteFromServer(videoId: videoId)
             items.removeAll { $0.videoId == videoId }
             message = nil
+        } catch  where Self.isCancellation(error) {
+            return
         } catch let error as YtDlpServerError where error.status == 409 {
             message = String(localized: "Still downloading on the NAS", bundle: .module)
         } catch {
