@@ -6,7 +6,8 @@ import Testing
 /// Answers every request from a closure the test sets, and records the requests it saw.
 private class ClientStubProtocol: URLProtocol, @unchecked Sendable {
     private static let lock = NSLock()
-    nonisolated(unsafe) private static var reply: @Sendable (URLRequest) -> Result<Int, URLError> = { _ in .success(200) }
+    nonisolated(unsafe) private static var reply: @Sendable (URLRequest) -> Result<Int, URLError> = { _ in .success(200)
+    }
     nonisolated(unsafe) private static var seen: [URLRequest] = []
 
     static func set(_ reply: @escaping @Sendable (URLRequest) -> Result<Int, URLError>) {

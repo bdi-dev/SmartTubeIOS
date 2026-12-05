@@ -143,7 +143,10 @@ final class ThumbnailPrefetcher {
         inFlightURLs.remove(url)
         inFlight -= 1
         pump()
-        if inFlight == 0 && pending.isEmpty { idleWaiters.forEach { $0.resume() }; idleWaiters = [] }
+        if inFlight == 0 && pending.isEmpty {
+            idleWaiters.forEach { $0.resume() }
+            idleWaiters = []
+        }
     }
 
     private var idleWaiters: [CheckedContinuation<Void, Never>] = []

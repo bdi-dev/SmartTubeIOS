@@ -161,7 +161,6 @@ struct NASLibraryViewModelGateTests {
     }
 }
 
-
 /// A client that suspends in `health` or `library` until its task is cancelled, then reports how it
 /// ended. Lets a test cancel a task that is really suspended in the view model.
 private final class SuspendingClient: YtDlpServerClient, @unchecked Sendable {

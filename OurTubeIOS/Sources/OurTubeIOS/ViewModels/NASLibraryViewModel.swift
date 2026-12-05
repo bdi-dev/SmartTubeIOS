@@ -153,7 +153,7 @@ final class NASLibraryViewModel {
             if cursor == nil { lastLoadedAt = now() }
             message = nil
             return true
-        } catch where Self.isCancellation(error) {
+        } catch  where Self.isCancellation(error) {
             return false
         } catch {
             nasLog.notice("NAS library page failed: \(error.localizedDescription, privacy: .public)")
@@ -187,7 +187,7 @@ final class NASLibraryViewModel {
                 healthPassed = true
                 message = nil
                 return true
-            } catch where Self.isCancellation(error) {
+            } catch  where Self.isCancellation(error) {
                 return false
             } catch {
                 guard attempt == 0, Self.isTransient(error) else {
@@ -222,7 +222,7 @@ final class NASLibraryViewModel {
                 items[index].keep = keep
             }
             message = nil
-        } catch where Self.isCancellation(error) {
+        } catch  where Self.isCancellation(error) {
             return
         } catch {
             message = Self.message(for: error)
@@ -236,7 +236,7 @@ final class NASLibraryViewModel {
             try await client.deleteFromServer(videoId: videoId)
             items.removeAll { $0.videoId == videoId }
             message = nil
-        } catch where Self.isCancellation(error) {
+        } catch  where Self.isCancellation(error) {
             return
         } catch let error as YtDlpServerError where error.status == 409 {
             message = String(localized: "Still downloading on the NAS", bundle: .module)
