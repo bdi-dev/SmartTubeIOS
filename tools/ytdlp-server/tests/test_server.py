@@ -74,7 +74,7 @@ class ServerTests(unittest.TestCase):
         code, body, _ = self.call("GET", "/v1/health", token=None)
         self.assertEqual(code, 200)
         self.assertEqual(json.loads(body)["ytdlpVersion"], "2099.01.01")
-        self.assertEqual(json.loads(body)["apiVersion"], 6)
+        self.assertEqual(json.loads(body)["apiVersion"], 7)
         self.assertIs(json.loads(body)["ok"], True)
 
     def test_requires_token(self):
@@ -1035,7 +1035,7 @@ class StatusTests(unittest.TestCase):
     def test_empty_store(self):
         _, user_token = self.make_user("Ann")
         admin, _ = self.status(TOKEN)
-        self.assertEqual(admin["apiVersion"], 6)
+        self.assertEqual(admin["apiVersion"], 7)
         self.assertEqual(admin["ytdlpVersion"], "2099.01.01")
         self.assertGreaterEqual(admin["uptimeSeconds"], 0)
         self.assertGreater(admin["disk"]["totalBytes"], 0)
@@ -1163,12 +1163,166 @@ class StatusTests(unittest.TestCase):
 
     def test_older_routes_are_unchanged(self):
         code, health, _ = self.jcall("GET", "/v1/health", token=None)
-        self.assertEqual((code, health["apiVersion"], health["ok"]), (200, 6, True))
+        self.assertEqual((code, health["apiVersion"], health["ok"]), (200, 7, True))
         _, ann = self.make_user("Ann")
         code, me, _ = self.jcall("GET", "/v1/me", token=ann)
         self.assertEqual(set(me), {"id", "name", "role", "capBytes", "defaults"})  # old keys intact, one additive key
         code, library, _ = self.jcall("GET", "/v1/library", token=ann)
         self.assertEqual(set(library), {"items", "nextCursor"})
+
+
+class SettingsSyncTests(unittest.TestCase):
+    """Per-profile settings blob: /v1/settings, revisions, admin visibility (settings-sync plan S6)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        cfg = server.Config(
+            {"YTDLP_TOKEN": TOKEN, "YTDLP_BIN": FAKE, "YTDLP_DATA_DIR": self.tmp.name, "YTDLP_PORT": "0"}
+        )
+        self.srv = server.build_server(cfg)
+        self.base = "http://127.0.0.1:%d" % self.srv.server_address[1]
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.addCleanup(self.srv.shutdown)
+        self.addCleanup(self.srv.server_close)
+
+    def jcall(self, method, path, body=None, token=TOKEN):
+        code, raw, _ = http(self.base, method, path, body, token)
+        return code, json.loads(raw) if raw else None
+
+    def make_user(self, name):
+        code, data = self.jcall("POST", "/v1/admin/users", {"name": name, "role": "user"})
+        self.assertEqual(code, 201)
+        return data["user"]["id"], data["token"]
+
+    @staticmethod
+    def blob(n=1, pad=0):
+        return {"schema": 1, "entries": {"theme": {"v": "dark" + "x" * pad, "t": 1000 + n, "d": "ab12"}}}
+
+    def put(self, base, blob, token=TOKEN):
+        return self.jcall("PUT", "/v1/settings", {"baseRevision": base, "blob": blob}, token)
+
+    def test_needs_a_token(self):
+        self.assertEqual(self.jcall("GET", "/v1/settings", token=None)[0], 401)
+        self.assertEqual(self.put(0, self.blob(), token=None)[0], 401)
+        self.assertEqual(self.jcall("DELETE", "/v1/settings", token=None)[0], 401)
+
+    def test_empty_get_is_revision_zero_and_null_blob(self):
+        self.assertEqual(self.jcall("GET", "/v1/settings"), (200, {"revision": 0, "updatedAt": None, "blob": None}))
+
+    def test_put_then_get_round_trips_unknown_fields(self):
+        blob = self.blob()
+        blob["future"] = [1, 2]
+        blob["entries"]["theme"]["extra"] = {"k": True}
+        code, put = self.put(0, blob)
+        self.assertEqual((code, put["revision"]), (200, 1))
+        code, got = self.jcall("GET", "/v1/settings")
+        self.assertEqual((code, got["revision"], got["blob"], got["updatedAt"]), (200, 1, blob, put["updatedAt"]))
+        self.assertEqual(self.put(1, self.blob(2))[1]["revision"], 2)
+
+    def test_stale_base_revision_conflicts_with_the_current_blob(self):
+        self.put(0, self.blob(1))
+        current = self.blob(2)
+        self.put(1, current)
+        code, body = self.put(1, self.blob(3))
+        self.assertEqual((code, body), (409, {"error": "conflict", "revision": 2, "blob": current}))
+        self.assertEqual(self.jcall("GET", "/v1/settings")[1]["blob"], current)
+
+    def test_over_64_kb_is_413(self):
+        self.assertEqual(self.put(0, self.blob(pad=server.SETTINGS_MAX_BYTES))[0], 413)
+        self.assertEqual(self.put(0, self.blob(pad=200 * 1024))[0], 413)
+        self.assertEqual(self.jcall("GET", "/v1/settings")[1]["revision"], 0)
+        self.assertEqual(self.put(0, self.blob(pad=60 * 1024))[0], 200)
+
+    def test_bad_shapes_are_400(self):
+        for blob in ([], "x", None, {"entries": {}}, {"schema": "1", "entries": {}}, {"schema": True},
+                     {"schema": 1, "entries": []}, {"schema": 1, "entries": {"a": 5}},
+                     {"schema": 1, "entries": {"a": {"v": 1}}}, {"schema": 1, "entries": {"a": {"t": 1}}},
+                     {"schema": 1, "entries": {"a": {"v": 1, "t": "1"}}}):
+            self.assertEqual(self.put(0, blob)[0], 400, blob)
+        for base in (None, "0", -1, 1.5, True):
+            self.assertEqual(self.put(base, self.blob())[0], 400, base)
+        self.assertEqual(self.jcall("PUT", "/v1/settings", {"blob": self.blob()})[0], 400)
+        self.assertEqual(self.jcall("GET", "/v1/settings")[1]["revision"], 0)
+
+    def test_users_only_see_their_own_blob(self):
+        _, a = self.make_user("Ann")
+        _, b = self.make_user("Ben")
+        self.put(0, self.blob(1), token=a)
+        self.assertEqual(self.jcall("GET", "/v1/settings", token=b)[1]["blob"], None)
+        self.assertEqual(self.jcall("GET", "/v1/settings")[1]["blob"], None)  # nor the admin
+        self.assertEqual(self.put(0, self.blob(2), token=b)[0], 200)
+        self.assertEqual(self.jcall("GET", "/v1/settings", token=a)[1]["blob"], self.blob(1))
+
+    def test_delete_resets_and_a_stale_writer_still_conflicts(self):
+        self.put(0, self.blob())
+        self.assertEqual(self.jcall("DELETE", "/v1/settings"), (200, {"deleted": True}))
+        code, got = self.jcall("GET", "/v1/settings")
+        self.assertEqual((code, got["blob"], got["updatedAt"]), (200, None, None))
+        self.assertEqual(self.put(1, self.blob())[0], 409)  # revision never goes back to a value a client holds
+        self.assertEqual(self.put(got["revision"], self.blob())[0], 200)
+
+    def test_admin_list_shows_size_and_date_but_no_contents(self):
+        uid, a = self.make_user("Ann")
+        rows = {u["id"]: u for u in self.jcall("GET", "/v1/admin/users")[1]["users"]}
+        self.assertIsNone(rows[uid]["settings"])
+        _, put = self.put(0, self.blob(), token=a)
+        code, raw, _ = http(self.base, "GET", "/v1/admin/users")
+        row = {u["id"]: u for u in json.loads(raw)["users"]}[uid]
+        self.assertEqual(set(row["settings"]), {"bytes", "updatedAt", "revision"})
+        self.assertGreater(row["settings"]["bytes"], 0)
+        self.assertEqual((row["settings"]["updatedAt"], row["settings"]["revision"]), (put["updatedAt"], 1))
+        self.assertNotIn(b"dark", raw)
+
+    def test_admin_reset_clears_and_is_admin_only(self):
+        uid, a = self.make_user("Ann")
+        _, b = self.make_user("Ben")
+        self.put(0, self.blob(), token=a)
+        self.assertEqual(self.jcall("DELETE", "/v1/admin/users/%s/settings" % uid, token=b)[0], 403)
+        self.assertEqual(self.jcall("DELETE", "/v1/admin/users/nobody/settings")[0], 404)
+        self.assertEqual(self.jcall("DELETE", "/v1/admin/users/%s/settings" % uid), (200, {"deleted": True}))
+        self.assertIsNone(self.jcall("GET", "/v1/settings", token=a)[1]["blob"])
+        rows = {u["id"]: u for u in self.jcall("GET", "/v1/admin/users")[1]["users"]}
+        self.assertIsNone(rows[uid]["settings"])
+
+    def test_deleting_a_user_removes_the_file(self):
+        uid, a = self.make_user("Ann")
+        self.put(0, self.blob(), token=a)
+        path = os.path.join(self.tmp.name, "settings", uid + ".json")
+        self.assertTrue(os.path.exists(path))
+        self.assertEqual(self.jcall("DELETE", "/v1/admin/users/" + uid)[0], 200)
+        self.assertFalse(os.path.exists(path))
+
+    def test_revoked_token_cannot_put(self):
+        uid, a = self.make_user("Ann")
+        self.assertEqual(self.jcall("DELETE", "/v1/admin/users/%s/token" % uid)[0], 200)
+        self.assertEqual(self.put(0, self.blob(), token=a)[0], 401)
+        self.assertEqual(self.jcall("GET", "/v1/settings", token=a)[0], 401)
+
+    def test_concurrent_puts_with_the_same_base_have_one_winner(self):
+        codes = []
+        gate = threading.Barrier(2)
+
+        def worker(n):
+            gate.wait()
+            codes.append(self.put(0, self.blob(n))[0])
+
+        threads = [threading.Thread(target=worker, args=(n,)) for n in range(2)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(sorted(codes), [200, 409])
+        self.assertEqual(self.jcall("GET", "/v1/settings")[1]["revision"], 1)
+
+    def test_health_is_public_and_reports_version_7(self):
+        code, health = self.jcall("GET", "/v1/health", token=None)
+        self.assertEqual((code, health["apiVersion"]), (200, 7))
+
+    def test_admin_page_has_a_reset_settings_button(self):
+        _, raw, _ = http(self.base, "GET", "/admin", None, None)
+        self.assertIn(b"Reset settings", raw)
+        self.assertIn(b'"/settings"', raw)
 
 
 if __name__ == "__main__":
