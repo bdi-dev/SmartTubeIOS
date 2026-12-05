@@ -554,3 +554,57 @@ struct YtDlpJobMetadataTests {
         #expect(request.duration == nil)
     }
 }
+
+@Suite("YtDlpJobRequest maxHeight")
+struct YtDlpJobRequestMaxHeightTests {
+    @Test("the JSON carries maxHeight only when set")
+    func jsonCarriesMaxHeightOnlyWhenSet() {
+        #expect(YtDlpJobRequest(video: video()).jsonObject["maxHeight"] == nil)
+        #expect(YtDlpJobRequest(video: video(), maxHeight: 720).jsonObject["maxHeight"] as? Int == 720)
+    }
+
+    @Test("values the server rejects are dropped, not sent")
+    func dropsOutOfRange() {
+        #expect(YtDlpJobRequest(videoId: "x", maxHeight: 143).maxHeight == nil)
+        #expect(YtDlpJobRequest(videoId: "x", maxHeight: 4321).maxHeight == nil)
+        #expect(YtDlpJobRequest(videoId: "x", maxHeight: 144).maxHeight == 144)
+        #expect(YtDlpJobRequest(videoId: "x", maxHeight: 4320).maxHeight == 4320)
+    }
+
+    @Test("the server fetcher sends the cap on the job it creates")
+    func serverFetcherSendsCap() async throws {
+        let client = FakeClient([.init(status: "ready")])
+        _ = try await fetcher(client).resolve(
+            video: video(), audioOnly: false, forceServer: true, maxHeight: DownloadQuality.p720.maxHeight)
+        #expect(client.requests.first?.maxHeight == 720)
+    }
+
+    @Test("the cap is left out when none is given")
+    func noCapByDefault() async throws {
+        let client = FakeClient([.init(status: "ready")])
+        _ = try await fetcher(client).resolve(video: video())
+        #expect(client.requests.first?.maxHeight == nil)
+    }
+
+    @Test("the configurable fetcher passes the cap to the server on a forced NAS download")
+    func configurablePassesCapWhenForced() async throws {
+        let client = FakeClient([.init(status: "ready")])
+        let downloader = ConfigurableDownloadFetcher(
+            native: FakeAssembler(),
+            config: { YtDlpServerConfig(mode: .off, baseURL: base, token: "tok") },
+            makeServer: { _ in fetcher(client) })
+        _ = try await downloader.resolve(video: video(), audioOnly: false, forceServer: true, maxHeight: 720)
+        #expect(client.requests.first?.maxHeight == 720)
+    }
+
+    @Test("the configurable fetcher passes the cap in always mode")
+    func configurablePassesCapInAlwaysMode() async throws {
+        let client = FakeClient([.init(status: "ready")])
+        let downloader = ConfigurableDownloadFetcher(
+            native: FakeAssembler(),
+            config: { YtDlpServerConfig(mode: .always, baseURL: base, token: "tok") },
+            makeServer: { _ in fetcher(client) })
+        _ = try await downloader.resolve(video: video(), audioOnly: false, forceServer: false, maxHeight: 1080)
+        #expect(client.requests.first?.maxHeight == 1080)
+    }
+}
