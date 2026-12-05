@@ -1,6 +1,8 @@
 # NAS multiple users — feature plan
 
-> Status: proposed, not started. Personal-use build only (sideloaded, never submitted).
+> Status: implemented (server API 4; `/v1/status` and per-profile `defaults` followed in API 5 and 6;
+> app side shipped). The plan text below is kept as history. The invite scheme is `ourtube://nas?...`
+> (the legacy `smarttube://` is still accepted). Personal-use build only (sideloaded, never submitted).
 > Follows [NAS library](2026-11-23-nas-library.md). Do one task at a time, verify, then commit.
 > Transport security is its own plan: [NAS HTTPS over Tailscale](2026-11-25-nas-https-tailscale.md).
 

@@ -9,8 +9,8 @@ Status: server (Phase 0) and app side (Phase 1) are built. In the app: Settings 
 **yt-dlp server** (Off / Fallback / Always), the server URL, the token (kept in the Keychain) and a
 "Test connection" button that also checks the token. *Fallback* tries the app's own extractor first
 and only asks the server when that fails; *Always* always asks the server. Use an `https://` address
-(Tailscale gives you one); plain `http://` only works for IP addresses such as `127.0.0.1` because of
-App Transport Security.
+(Tailscale gives you one). Plain `http://` works on any host, because the app allows arbitrary loads,
+but the token then travels in cleartext, so prefer `https://` (Tailscale) wherever you can.
 
 ## Set up
 
@@ -59,6 +59,24 @@ unknown token gets `401`.
 
 Lost device: an admin revokes the token and issues a new one. The user's list is untouched.
 
+### Per-profile defaults
+
+Each profile carries `defaults`: a small object of suggested app settings that the app applies only when
+the person accepts an invite with "Set up everything" (never later, never over a setting they changed,
+no secrets). Only an admin can change it (`/admin` page or `PATCH /v1/admin/users/<id>`); users can read
+their own in `GET /v1/me`. Allowed keys (any other key, or a wrong type, is `400 bad defaults`); a key
+that is absent means "no suggestion":
+
+| Key | Values |
+|---|---|
+| `ytDlpMode` | `"off"`, `"fallback"`, `"always"` |
+| `downloadMaxHeight` | integer 144 to 4320, or `null` (auto) |
+| `allowCellularDownloads`, `downloadsEnabled`, `autoDownloadWatchLater`, `autoDownloadOnlyOnWiFi` | `true` / `false` |
+
+New profiles (`add-user`, `POST /v1/admin/users`) start with `{"ytDlpMode": "always"}`. On the first
+start of API 6, existing profiles that have no `defaults` get `{}` (no suggestion); an admin can set
+them on the page. A stored `defaults` is never overwritten by the migration. `add-user` prints the defaults it assigned. The invite link format is unchanged.
+
 ### Command line (inside the container)
 
 ```bash
@@ -76,7 +94,8 @@ docker exec -it <container> python server.py reissue-user sam         # new toke
 kept in `sessionStorage` for the tab only, and is sent only to this server.
 
 The page shows a users table: name, role, last seen, video count, unkept usage against the cap (with
-an editable cap), and actions: promote or demote, new token, revoke token, delete. **Add user** shows
+an editable cap), and actions: promote or demote, new token, revoke token, delete, and **Defaults**
+(an inline editor for the person's suggested app settings, see below). **Add user** shows
 the token once, with an invite link `ourtube://nas?url=<server url>&token=<token>` and a copy button.
 It shows counts and sizes only, never other users' titles. Deleting a user removes their ownership;
 files nobody else owns are deleted. At least one admin always remains: the last admin cannot be
@@ -87,8 +106,8 @@ deleted or demoted.
 ```bash
 B=http://127.0.0.1:8787; A="Authorization: Bearer $YTDLP_TOKEN"; ID=dQw4w9WgXcQ
 
-curl -s $B/v1/health                                   # {"ok": true, "apiVersion": 5, "ytdlpVersion": "..."}
-curl -s -H "$A" $B/v1/me                               # {"id": "admin", "name": "Admin", "role": "admin", "capBytes": 21474836480}
+curl -s $B/v1/health                                   # {"ok": true, "apiVersion": 6, "ytdlpVersion": "..."}
+curl -s -H "$A" $B/v1/me                               # {"id": "admin", "name": "Admin", "role": "admin", "capBytes": 21474836480, "defaults": {"ytDlpMode": "always"}}
 curl -s -H "$A" $B/v1/status                           # your usage, jobs and recent failures (see Status)
 curl -s -X POST -H "$A" -d "{\"videoId\":\"$ID\",\"title\":\"A video\",\"keep\":true}" $B/v1/jobs   # 202 {"status":"queued",...}
 curl -s -H "$A" $B/v1/jobs/$ID                         # poll: queued | running | ready | failed
@@ -103,8 +122,8 @@ curl -s -H "$A" $B/v1/admin/users                      # admin only: users with 
 
 | Method & path | Notes |
 |---|---|
-| `GET /v1/health` | No auth. `{ok, apiVersion, ytdlpVersion}`; `apiVersion` 4 adds profiles, ownership and the admin API; 5 adds `/v1/status`. |
-| `GET /v1/me` | `{id, name, role, capBytes}` for the caller. |
+| `GET /v1/health` | No auth. `{ok, apiVersion, ytdlpVersion}`; `apiVersion` 4 adds profiles, ownership and the admin API; 5 adds `/v1/status`; 6 adds per-profile `defaults`. |
+| `GET /v1/me` | `{id, name, role, capBytes, defaults}` for the caller. `defaults` is always an object (see Per-profile defaults). Older apps ignore it. |
 | `GET /v1/status` | `{apiVersion, ytdlpVersion, uptimeSeconds, disk, you, jobs, recentFailures}` for the caller; `server` for admins only. See Status. |
 | `POST /v1/jobs` `{videoId, maxHeight?, title?, channelTitle?, duration?, thumbnailURL?, keep?}` | Idempotent per caller. Dedup and joining as described above. `keep` defaults to `true`. `202` with the job state. |
 | `GET /v1/jobs/{id}` | `{status, progress, error?, fileSize?}`; `404` unless you own the video or requested it. |
@@ -113,9 +132,9 @@ curl -s -H "$A" $B/v1/admin/users                      # admin only: users with 
 | `PUT /v1/files/{id}/keep` `{keep}` | Your keep flag. `{ok, keep}`; `404` unless you own the video. |
 | `DELETE /v1/files/{id}` | Removes your ownership. `200 {deleted: true}`, `404 {deleted: false}`, `409` while still downloading. |
 | `GET /admin` | The admin page. No auth; it holds no data. |
-| `GET /v1/admin/users` | Admin only. `{users: [{id, name, role, createdAt, lastSeen, capBytes, hasToken, videoCount, totalBytes, unkeptBytes}]}`. |
+| `GET /v1/admin/users` | Admin only. `{users: [{id, name, role, createdAt, lastSeen, capBytes, hasToken, defaults, videoCount, totalBytes, unkeptBytes}]}`. |
 | `POST /v1/admin/users` `{name, role?}` | Admin only. `201 {user, token}`; the token is shown once. `role` defaults to `user`. |
-| `PATCH /v1/admin/users/{id}` `{name?, role?, capBytes?}` | Admin only. `200 {user}`. `409` if it would leave no admin. |
+| `PATCH /v1/admin/users/{id}` `{name?, role?, capBytes?, defaults?}` | Admin only. `200 {user}`. `defaults` replaces the whole object (`null` clears it to `{}`); `400 {"error": "bad defaults"}` if invalid. `409` if it would leave no admin. |
 | `POST /v1/admin/users/{id}/token` | Admin only. New token, `200 {user, token}`; the old token stops working. |
 | `DELETE /v1/admin/users/{id}/token` | Admin only. Revokes the token, `200 {user}`; the list is kept. |
 | `DELETE /v1/admin/users/{id}` | Admin only. Removes the profile and its ownership, `200 {deleted: true}`. `409` for the last admin. |
@@ -130,7 +149,7 @@ the field, e.g. `{"error": "bad keep"}`).
 
 ```json
 {
-  "apiVersion": 5,
+  "apiVersion": 6,
   "ytdlpVersion": "2099.01.01",
   "uptimeSeconds": 86400,
   "disk": {"freeBytes": 18892943360, "totalBytes": 245107195904},
@@ -178,4 +197,4 @@ line inside `dockerfile_inline`. **Gzip it before base64**: a plain base64 copy 
 `server.py` is over 64 KB, and a single Dockerfile line that long fails the build. A failed update makes
 Portainer roll the stack file back and leave no container running, so the server goes down until you
 redeploy a working file. Always keep a copy of the last good stack file before updating. Any change to
-`server.py` (including this one, for `/v1/status`) means the stack must embed the new file gzipped, as above.
+`server.py` (including this one, for `defaults`) means the stack must embed the new file gzipped, as above.
