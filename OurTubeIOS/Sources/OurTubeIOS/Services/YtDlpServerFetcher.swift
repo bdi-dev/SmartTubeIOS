@@ -106,10 +106,13 @@ public struct YtDlpJobRequest: Sendable, Equatable {
     public let duration: Double?
     public let thumbnailURL: String?
     public let keep: Bool?
+    /// Height cap in pixels. Only values the server accepts (144 to 4320) are kept; others are dropped.
+    public let maxHeight: Int?
+    static let maxHeightRange = 144...4320
 
     public init(
         videoId: String, title: String? = nil, channelTitle: String? = nil, duration: Double? = nil,
-        thumbnailURL: String? = nil, keep: Bool? = nil
+        thumbnailURL: String? = nil, keep: Bool? = nil, maxHeight: Int? = nil
     ) {
         self.videoId = videoId
         self.title = title
@@ -117,11 +120,12 @@ public struct YtDlpJobRequest: Sendable, Equatable {
         self.duration = duration
         self.thumbnailURL = thumbnailURL
         self.keep = keep
+        self.maxHeight = maxHeight.flatMap { Self.maxHeightRange.contains($0) ? $0 : nil }
     }
 
     /// Builds the request for a video. Empty metadata (such as the placeholder title used when only
     /// streaming) is omitted rather than sent as an empty string.
-    public init(video: Video, keep: Bool? = nil) {
+    public init(video: Video, keep: Bool? = nil, maxHeight: Int? = nil) {
         self.init(
             videoId: video.id,
             title: Self.clip(video.title, max: 300),
@@ -130,7 +134,7 @@ public struct YtDlpJobRequest: Sendable, Equatable {
             thumbnailURL: video.thumbnailURL.flatMap {
                 $0.scheme == "https" && $0.absoluteString.count <= 500 ? $0.absoluteString : nil
             },
-            keep: keep)
+            keep: keep, maxHeight: maxHeight)
     }
 
     private static func clip(_ text: String, max: Int) -> String? {
@@ -146,6 +150,7 @@ public struct YtDlpJobRequest: Sendable, Equatable {
         if let duration { object["duration"] = duration }
         if let thumbnailURL { object["thumbnailURL"] = thumbnailURL }
         if let keep { object["keep"] = keep }
+        if let maxHeight { object["maxHeight"] = maxHeight }
         return object
     }
 }
@@ -367,8 +372,17 @@ public final class YtDlpServerFetcher: DownloadFetching {
     }
 
     public func resolve(video: Video) async throws -> DownloadPlan {
+        try await resolve(video: video, maxHeight: nil)
+    }
+
+    public func resolve(video: Video, audioOnly: Bool, forceServer: Bool, maxHeight: Int?) async throws -> DownloadPlan
+    {
+        try await resolve(video: video, maxHeight: maxHeight)
+    }
+
+    private func resolve(video: Video, maxHeight: Int?) async throws -> DownloadPlan {
         let id = video.id
-        var state = try await client.createJob(YtDlpJobRequest(video: video, keep: keep))
+        var state = try await client.createJob(YtDlpJobRequest(video: video, keep: keep, maxHeight: maxHeight))
         var polls = 0
         while true {
             try Task.checkCancellation()
@@ -532,16 +546,26 @@ public final class ConfigurableDownloadFetcher: DownloadFetching {
     }
 
     public func resolve(video: Video, audioOnly: Bool, forceServer: Bool) async throws -> DownloadPlan {
-        guard forceServer else { return try await resolve(video: video, audioOnly: audioOnly) }
+        try await resolve(video: video, audioOnly: audioOnly, forceServer: forceServer, maxHeight: nil)
+    }
+
+    public func resolve(video: Video, audioOnly: Bool, forceServer: Bool, maxHeight: Int?) async throws -> DownloadPlan
+    {
+        guard forceServer else { return try await resolve(video: video, audioOnly: audioOnly, maxHeight: maxHeight) }
         // The NAS list download: the file is known to be on the server, so skip the mode and the check.
         let cfg = config()
         guard cfg.isConfigured else {
             throw DownloadFetchError(message: "The yt-dlp server is not set up (Settings > Downloads)")
         }
-        return try await makeServer(cfg).resolve(video: video, audioOnly: audioOnly)
+        return try await makeServer(cfg).resolve(
+            video: video, audioOnly: audioOnly, forceServer: true, maxHeight: maxHeight)
     }
 
     public func resolve(video: Video, audioOnly: Bool) async throws -> DownloadPlan {
+        try await resolve(video: video, audioOnly: audioOnly, maxHeight: nil)
+    }
+
+    private func resolve(video: Video, audioOnly: Bool, maxHeight: Int?) async throws -> DownloadPlan {
         let cfg = config()
         switch cfg.mode {
         case .off:
@@ -550,11 +574,13 @@ public final class ConfigurableDownloadFetcher: DownloadFetching {
             guard cfg.isConfigured else {
                 throw DownloadFetchError(message: "The yt-dlp server is not set up (Settings > Downloads)")
             }
-            return try await makeServer(cfg).resolve(video: video, audioOnly: audioOnly)
+            return try await makeServer(cfg).resolve(
+                video: video, audioOnly: audioOnly, forceServer: true, maxHeight: maxHeight)
         case .fallback:
             // Server first when it is set up. Audio-only is skipped: the server returns a full MP4.
             if cfg.isConfigured, !audioOnly, try await serverHasReadyFile(videoId: video.id, cfg) {
-                return try await makeServer(cfg).resolve(video: video, audioOnly: audioOnly)
+                return try await makeServer(cfg).resolve(
+                    video: video, audioOnly: audioOnly, forceServer: true, maxHeight: maxHeight)
             }
             do {
                 return try await native.resolve(video: video, audioOnly: audioOnly)
@@ -565,7 +591,8 @@ public final class ConfigurableDownloadFetcher: DownloadFetching {
                 ytDlpLog.notice(
                     "native extractor failed, trying the yt-dlp server: \(error.localizedDescription, privacy: .public)"
                 )
-                return try await makeServer(cfg).resolve(video: video, audioOnly: audioOnly)
+                return try await makeServer(cfg).resolve(
+                    video: video, audioOnly: audioOnly, forceServer: true, maxHeight: maxHeight)
             }
         }
     }

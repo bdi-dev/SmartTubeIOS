@@ -27,7 +27,8 @@ struct LibraryRow: View {
             .padding(.vertical, 4)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(model.accessibilityLabel)
-            .accessibilityAddTraits(.isButton)
+            // Only a row with a primary action (Play) is a button; NAS-only rows act through their buttons.
+            .accessibilityAddTraits(model.availableActions.contains(.play) ? .isButton : [])
             .accessibilityIdentifier(rowIdentifier)
             .rowAction(.play, model: model, perform: onAction)
             .rowAction(.downloadToDevice, model: model, perform: onAction)
