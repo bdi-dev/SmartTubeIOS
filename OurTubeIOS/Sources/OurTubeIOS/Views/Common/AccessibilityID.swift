@@ -44,6 +44,8 @@ enum AccessibilityID {
         static let ytDlpModePicker = "settings.ytDlpModePicker"
         static let ytDlpURLField = "settings.ytDlpURLField"
         static let ytDlpTokenField = "settings.ytDlpTokenField"
+        static let ytDlpURLHint = "settings.ytDlpURLHint"
+        static let ytDlpTokenHint = "settings.ytDlpTokenHint"
         static let ytDlpTestButton = "settings.ytDlpTestButton"
         static let ytDlpTestResult = "settings.ytDlpTestResult"
         static let ytDlpAccountRow = "settings.ytDlpAccountRow"

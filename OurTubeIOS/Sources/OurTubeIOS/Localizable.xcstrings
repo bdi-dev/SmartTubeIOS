@@ -26542,6 +26542,294 @@
           }
         }
       }
+    },
+    "New Watch Later videos (up to 5 at a time, under 3 hours) are downloaded when you open the app. New upload alerts are local notifications for channels you follow in OurTube and for your signed-in subscriptions. The optional yt-dlp server is your own machine running tools/ytdlp-server; reach it over Tailscale (https is safer). It also fetches videos the app cannot play itself. Downloads are never deleted automatically." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Watch Later videos (up to 5 at a time, under 3 hours) are downloaded when you open the app. New upload alerts are local notifications for channels you follow in OurTube and for your signed-in subscriptions. The optional yt-dlp server is your own machine running tools/ytdlp-server; reach it over Tailscale (https is safer). It also fetches videos the app cannot play itself. Downloads are never deleted automatically."
+          }
+        }
+      }
+    },
+    "Fallback" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fallback"
+          }
+        }
+      }
+    },
+    "Always" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always"
+          }
+        }
+      }
+    },
+    "yt-dlp server" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yt-dlp server"
+          }
+        }
+      }
+    },
+    "Server URL" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server URL"
+          }
+        }
+      }
+    },
+    "Token" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token"
+          }
+        }
+      }
+    },
+    "Test connection" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test connection"
+          }
+        }
+      }
+    },
+    "NAS status" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAS status"
+          }
+        }
+      }
+    },
+    "The address must start with http:// or https://" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The address must start with http:// or https://"
+          }
+        }
+      }
+    },
+    "The address is missing the server name" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The address is missing the server name"
+          }
+        }
+      }
+    },
+    "The token is too short. Copy all of it." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The token is too short. Copy all of it."
+          }
+        }
+      }
+    },
+    "The token cannot contain spaces" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The token cannot contain spaces"
+          }
+        }
+      }
+    },
+    "The token is too long" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The token is too long"
+          }
+        }
+      }
+    },
+    "The token can only contain letters, numbers, - and _" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The token can only contain letters, numbers, - and _"
+          }
+        }
+      }
+    },
+    "Signed in as %@" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signed in as %@"
+          }
+        }
+      }
+    },
+    "Token revoked or wrong" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token revoked or wrong"
+          }
+        }
+      }
+    },
+    "NAS unreachable" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAS unreachable"
+          }
+        }
+      }
+    },
+    "The server reported a problem (HTTP %lld). Try again in a moment." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server reported a problem (HTTP %lld). Try again in a moment."
+          }
+        }
+      }
+    },
+    "Could not reach %@. Check the address, and that you are on home Wi-Fi or Tailscale." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not reach %@. Check the address, and that you are on home Wi-Fi or Tailscale."
+          }
+        }
+      }
+    },
+    "The server sent a reply the app could not read." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server sent a reply the app could not read."
+          }
+        }
+      }
+    },
+    "Connected. Signed in as %@. Server version %lld." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected. Signed in as %@. Server version %lld."
+          }
+        }
+      }
+    },
+    "Connected. Server version %lld." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected. Server version %lld."
+          }
+        }
+      }
+    },
+    "The server did not accept the token. Check it, or ask for a new invite link." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server did not accept the token. Check it, or ask for a new invite link."
+          }
+        }
+      }
+    },
+    "That address answered, but it is not an OurTube server. Check the address." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That address answered, but it is not an OurTube server. Check the address."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
