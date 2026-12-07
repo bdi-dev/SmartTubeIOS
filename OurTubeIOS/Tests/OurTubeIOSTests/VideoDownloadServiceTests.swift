@@ -368,6 +368,28 @@ struct VideoDownloadServiceTests {
         #expect(harness.store.entry(for: "nas")?.maxHeight == 720)
     }
 
+    @Test("Events name the video; a cancelled download produces none")
+    func downloadEvents() async throws {
+        let fetcher = FakeFetcher()
+        fetcher.setPlan(.resolveFails("boom"), for: "bad")
+        let harness = makeHarness(fetcher: fetcher, maxConcurrent: 1)
+        var events = harness.service.downloadEvents().makeAsyncIterator()
+
+        harness.service.enqueue(video: makeVideo("gone"))
+        harness.service.enqueue(video: makeVideo("queued"))
+        #expect(await waitUntil { harness.transfer.startedVideoIds == ["gone"] })
+        harness.service.cancel(videoId: "queued")
+        harness.service.cancel(videoId: "gone")
+
+        harness.service.enqueue(video: makeVideo("ok"))
+        #expect(await waitUntil { harness.transfer.startedVideoIds == ["gone", "ok"] })
+        try harness.transfer.finish(tid("ok", .muxed))
+        #expect(await events.next() == .completed(videoId: "ok", title: "Title ok"))
+
+        harness.service.enqueue(video: makeVideo("bad"))
+        #expect(await events.next() == .failed(videoId: "bad", title: "Title bad", message: "boom"))
+    }
+
     @Test("Cancelling a queued item removes it from the queue without resolving")
     func cancelQueued() async throws {
         let harness = makeHarness(maxConcurrent: 1)

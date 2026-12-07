@@ -26542,6 +26542,42 @@
           }
         }
       }
+    },
+    "Saved: %@" : {
+      "comment" : "Toast after a download finishes. %@ = video title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved: %@"
+          }
+        }
+      }
+    },
+    "Failed: %@" : {
+      "comment" : "Toast and notification when a download fails. %@ = video title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed: %@"
+          }
+        }
+      }
+    },
+    "download.notification.saved" : {
+      "comment" : "Notification when a download finishes in the background. %@ = video title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ saved"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

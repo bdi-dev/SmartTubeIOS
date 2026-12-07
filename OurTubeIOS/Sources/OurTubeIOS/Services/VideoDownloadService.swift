@@ -64,6 +64,8 @@ public final class VideoDownloadService {
     @ObservationIgnored private let liveActivitiesEnabled: Bool
     @ObservationIgnored private let holdReasonProvider: (@MainActor (Bool?) -> DownloadHoldReason?)?
     @ObservationIgnored private let defaultQuality: @MainActor () -> DownloadQuality
+    @ObservationIgnored private let notifier: DownloadNotifier?
+    @ObservationIgnored private var subscribers: [UUID: AsyncStream<DownloadEvent>.Continuation] = [:]
     @ObservationIgnored private var pending: [Video] = []
     /// Videos occupying a concurrency slot (resolving, transferring or post-processing).
     @ObservationIgnored private var active: Set<String> = []
@@ -107,7 +109,8 @@ public final class VideoDownloadService {
         liveActivitiesEnabled: Bool = true,
         autoRecover: Bool = true,
         holdReasonProvider: (@MainActor (Bool?) -> DownloadHoldReason?)? = nil,
-        defaultQuality: @escaping @MainActor () -> DownloadQuality = { AppSettings.loadPersisted().downloadQuality }
+        defaultQuality: @escaping @MainActor () -> DownloadQuality = { AppSettings.loadPersisted().downloadQuality },
+        notifier: DownloadNotifier? = nil
     ) {
         self.store = store
         self.fetcher = fetcher ?? ConfigurableDownloadFetcher(native: InnerTubeDownloadFetcher(api: api))
@@ -117,6 +120,7 @@ public final class VideoDownloadService {
         self.liveActivitiesEnabled = liveActivitiesEnabled
         self.holdReasonProvider = holdReasonProvider
         self.defaultQuality = defaultQuality
+        self.notifier = notifier
         self.recoveryPending = autoRecover
 
         let events = self.transfer.events
@@ -132,6 +136,17 @@ public final class VideoDownloadService {
     }
 
     // MARK: - Public
+
+    /// Each finished or failed download from now on. Every caller gets its own stream.
+    public func downloadEvents() -> AsyncStream<DownloadEvent> {
+        let (stream, continuation) = AsyncStream.makeStream(of: DownloadEvent.self)
+        let id = UUID()
+        subscribers[id] = continuation
+        continuation.onTermination = { [weak self] _ in
+            Task { @MainActor in self?.subscribers[id] = nil }
+        }
+        return stream
+    }
 
     /// Queues `video` for download. Ignored if it is already queued, downloading, merging or
     /// complete. A previously failed entry is re-queued.
@@ -173,6 +188,7 @@ public final class VideoDownloadService {
                     forceServer: forceServer,
                     maxHeight: options.maxHeight))
         else { return }
+        if let notifier { Task { await notifier.requestPermissionOnce() } }
         pending.append(video)
         if !state.isActive { state = .fetching }
         pump()
@@ -622,10 +638,27 @@ extension VideoDownloadService {
         if leadVideoId == nil { leadVideoId = active.first }
         // `.done` / `.failed` are momentary results for the UI; the next progress event or
         // `reset()` restores the aggregate.
+        let title = store.entry(for: videoId)?.title ?? videoId
         switch failure {
-        case nil: state = .done
-        case Self.cancelledMessage: refreshAggregate()
-        case .some(let reason): state = .failed(reason)
+        case nil:
+            state = .done
+            publish(.completed(videoId: videoId, title: title))
+        case Self.cancelledMessage:
+            refreshAggregate()
+        case .some(let reason):
+            state = .failed(reason)
+            publish(.failed(videoId: videoId, title: title, message: reason))
+        }
+    }
+
+    private func publish(_ event: DownloadEvent) {
+        for subscriber in subscribers.values { subscriber.yield(event) }
+        guard let notifier else { return }
+        // Holds the process open until the notification is handed to the system.
+        let endWork = workScope.begin(onExpire: {})
+        Task {
+            await notifier.handle(event)
+            endWork()
         }
     }
 

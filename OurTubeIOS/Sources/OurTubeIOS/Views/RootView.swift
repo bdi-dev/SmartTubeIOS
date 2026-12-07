@@ -31,11 +31,6 @@ public struct RootView: View {
 
     public var body: some View {
         @Bindable var browseVM = browseVM
-        // Explicitly read cardDownloadService.state in body so SwiftUI's
-        // @Observable tracking engine registers this view as a subscriber.
-        // Without this, onChange(of: cardDownloadService.state) may not fire
-        // when the state changes on an environment-injected @Observable object.
-        let _ = cardDownloadService.state
         Group {
             #if os(tvOS)
             if store.settings.useSidebarHome {
@@ -58,24 +53,12 @@ public struct RootView: View {
         .tint(store.settings.accentColor.color)
         .preferredColorScheme(store.settings.themeName.colorScheme)
         #if !os(tvOS)
-        .onChange(of: cardDownloadService.state) { _, newState in
-            // PlayerView shows (and resets) the alert itself while it is on screen.
-            guard !cardDownloadService.playerOwnsCompletionAlert else { return }
-            switch newState {
-            case .done:
-                cardDownloadAlertItem = DownloadAlertItem(
-                    title: String(localized: "Download Complete", bundle: .module),
-                    message: String(localized: "Video has been saved to Downloads.", bundle: .module)
-                )
+        .task {
+            // PlayerView shows the toast itself while it is on screen.
+            for await event in cardDownloadService.downloadEvents()
+            where !cardDownloadService.playerOwnsCompletionAlert {
+                cardDownloadAlertItem = DownloadAlertItem(title: event.alert.title, message: event.alert.message)
                 cardDownloadService.reset()
-            case .failed(let reason):
-                cardDownloadAlertItem = DownloadAlertItem(
-                    title: String(localized: "Download Failed", bundle: .module),
-                    message: reason
-                )
-                cardDownloadService.reset()
-            default:
-                break
             }
         }
         .toast(item: $cardDownloadAlertItem)
