@@ -28,6 +28,14 @@ Then `just ci` before the commit. If `just` is not installed, run what its recip
 - A Claude Code hook (`scripts/hooks/swift-post-edit.sh`, registered in `.claude/settings.json`) runs after every Edit/Write of a `.swift` file: it formats the file, then reports any SwiftLint or swift-format violation the edit added compared with the committed version (exit 2 sends the message back to the agent). It does not replace the checks above or `just ci`.
 - A subagent does not read this file unless told to. When you brief one to edit Swift, put these commands in its brief and ask for the before and after violation counts in its report.
 
+## Disk space: clear build output (the build Mac's disk fills up)
+Run `just clean-builds` (this project's build output only; keeps source and the exported `.ipa`):
+- **after every deploy** (once the SideStore `.ipa` is built and copied out, or the NAS is updated);
+- **when build output is stale**: after a branch or PR is merged, before starting a new batch of work, and whenever free space is under 30 GB (`df -h ~`).
+- When a worktree's branch is merged and the worktree is clean, remove it too (`git worktree remove <path>`): each holds gigabytes of build output.
+- Brief subagents that build to delete their worktree's `OurTubeIOS/.build` and any derived data they made before reporting done, unless a review will build in that worktree next.
+- Never clean while another build is running (the script refuses).
+
 ## Rules that differ from defaults
 - Swift 6 strict concurrency everywhere. View models are `@MainActor @Observable`. No `ObservableObject`, `@Published`, Combine, `DispatchQueue`, completion handlers in new code.
 - `OurTubeIOSCore` must stay Foundation-only (no SwiftUI/UIKit/AVFoundation/WebKit). Put platform code in `OurTubeIOS`.

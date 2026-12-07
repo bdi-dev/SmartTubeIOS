@@ -78,6 +78,10 @@ test-ui-one id:
 ci: secrets-check doc-links format-check lint test-unit-sim
     @echo "CI gate passed"
 
+# delete this project's build output (run after a deploy or when stale; see AGENTS.md)
+clean-builds *args:
+    {{root}}/scripts/clean-build-files.sh {{args}}
+
 # regenerate the Unreleased section of CHANGELOG.md from Conventional Commits since the last tag
 changelog:
     git-cliff --config {{root}}/cliff.toml --unreleased --prepend {{root}}/CHANGELOG.md
