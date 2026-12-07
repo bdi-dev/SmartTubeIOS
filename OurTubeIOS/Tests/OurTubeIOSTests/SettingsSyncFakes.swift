@@ -9,6 +9,8 @@ final class InMemoryStamping: SettingsStamping, @unchecked Sendable {
     private var migrated: Bool
 
     /// `migrated` defaults to true so tests that are not about the upgrade step see no extra stamps.
+    private var owner: SettingsOwner?
+
     init(_ initial: [String: Int64] = [:], migrated: Bool = true) {
         table = initial
         self.migrated = migrated
@@ -18,6 +20,8 @@ final class InMemoryStamping: SettingsStamping, @unchecked Sendable {
     func writeStamps(_ stamps: [String: Int64]) { lock.withLock { table = stamps } }
     func isMigrationDone() -> Bool { lock.withLock { migrated } }
     func markMigrationDone() { lock.withLock { migrated = true } }
+    func readOwner() -> SettingsOwner? { lock.withLock { owner } }
+    func writeOwner(_ new: SettingsOwner) { lock.withLock { owner = new } }
 }
 
 /// A one-shot gate a fake can suspend on, without sleeping. `entered` tells the test the fake is waiting.
@@ -120,6 +124,10 @@ final class FakeRemoteStore: SettingsRemoteStore, @unchecked Sendable {
     }
 
     var isConfigured: Bool { configured }
+    var credentialFingerprint: String? { configured ? "fake-credentials" : nil }
+    func pinned() -> any SettingsRemoteStore { self }
+    // swiftlint:disable:next async_without_await
+    func identity() async throws -> String { "fake-profile" }
     var fetchCount: Int { lock.withLock { fetches } }
     var putCount: Int { lock.withLock { puts.count } }
     var current: SettingsRemoteSnapshot { lock.withLock { snapshot } }

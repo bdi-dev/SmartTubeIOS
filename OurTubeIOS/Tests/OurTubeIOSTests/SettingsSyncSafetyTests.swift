@@ -294,8 +294,10 @@ struct SettingsSyncCoordinatorSafetyTests {
         env.stamping.writeStamps(["playbackSpeed": 10])
         env.host.currentSettings.playbackSpeed = 1.5
         await env.coordinator.syncNow()
-        #expect(env.cloud.stored == cloudData)  // untouched: not reverted to 1.5, not deleted
-        #expect(env.cloud.writeCount == 0)
+        // Written once, to mark whose copy it is; the entry is not reverted to 1.5 and not deleted.
+        let stored = try SettingsBlobCodec.decode(try #require(env.cloud.stored))
+        #expect(stored.entries == theirs.entries)
+        #expect(env.cloud.writeCount == 1)
         #expect(env.host.currentSettings.playbackSpeed == 1.5)
         // store lacking it gets local
         #expect(env.remote.current.blob?.entries["playbackSpeed"]?.value == .number(1.5))
@@ -353,15 +355,15 @@ struct SettingsSyncCoordinatorSafetyTests {
 
     // MARK: Upgrade migration
 
-    @Test("First sync of an installed app stamps customised settings so they upload and beat an older remote")
+    @Test("First sync of an installed app uploads customised settings where the copy has none")
     func migrationUploads() async {
-        let remote = FakeRemoteStore(revision: 1, blob: SettingsBlob(entries: ["hideShorts": entry(.bool(false), 5)]))
+        let remote = FakeRemoteStore(revision: 1, blob: SettingsBlob(entries: ["themeName": entry(.string("Dark"), 5)]))
         let env = Env(remote: remote, migrated: false)
         env.host.currentSettings.hideShorts = true  // customised before sync existed, no stamp
         await env.coordinator.syncNow()
         #expect(env.host.currentSettings.hideShorts)
         #expect(env.remote.current.blob?.entries["hideShorts"]?.value == .bool(true))
-        #expect(env.stamping.readStamps()["hideShorts"] != nil)
+        #expect(env.stamping.readStamps()["hideShorts"] == SettingsChangeTracker.migrationStamp)
         #expect(env.stamping.isMigrationDone())
     }
 

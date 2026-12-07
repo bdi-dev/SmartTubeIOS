@@ -130,6 +130,59 @@ struct SettingsStoreSyncTests {
         #expect(rig.remote.current.blob?.entries["ytDlpMode"]?.value == .string("always"))
     }
 
+    @Test("reset with sync on reaches the other copies and keeps the server addresses")
+    func resetPropagates() async {
+        let rig = Rig()
+        rig.store.settings.ytDlpServerURL = URL(string: "http://mine.local:8080")
+        rig.store.settings.loopEnabled = true
+        await rig.settle()
+
+        rig.store.reset()
+        await rig.settle()
+
+        #expect(!rig.store.settings.loopEnabled)
+        #expect(rig.store.settings.ytDlpServerURL?.host() == "mine.local")
+        #expect(rig.remote.current.blob?.entries["loopEnabled"]?.value == .bool(false))
+    }
+
+    @Test("reset with sync off is never pushed, and the synced copy comes back")
+    func resetWhileOff() async {
+        let rig = Rig()
+        rig.store.settings.loopEnabled = true
+        await rig.settle()
+        let puts = rig.remote.putCount
+        rig.store.isSyncEnabled = false
+
+        rig.store.reset()
+        #expect(!rig.store.settings.loopEnabled)
+        rig.store.isSyncEnabled = true
+        await rig.settle()
+
+        #expect(rig.store.settings.loopEnabled)
+        #expect(rig.remote.putCount == puts)
+        #expect(rig.remote.current.blob?.entries["loopEnabled"]?.value == .bool(true))
+    }
+
+    @Test("signing in to another profile drops the previous person's stamps before the defaults")
+    func adoptBeforeDefaults() {
+        let rig = Rig(remote: FakeRemoteStore(configured: false))
+        rig.store.adoptNASOwner(SettingsOwner(identity: "someone", fingerprint: "a"))
+        rig.store.settings.downloadQuality = .p1080
+
+        rig.store.adoptNASOwner(SettingsOwner(identity: "someone-else", fingerprint: "b"))
+        rig.store.applyServerDefaults { settings, unstamped in
+            NASDefaultsApplier.apply(NASSetupDefaults(downloadMaxHeight: 720), to: &settings, onlyForKeys: unstamped)
+        }
+
+        #expect(rig.store.settings.downloadQuality == .p720)
+    }
+
+    @Test("the reset warning says who is affected")
+    func resetWarning() {
+        #expect(SettingsSyncText.resetWarning(syncEnabled: true).contains("every device"))
+        #expect(SettingsSyncText.resetWarning(syncEnabled: false).contains("this device only"))
+    }
+
     @Test("a different server address from iCloud waits for the person")
     func addressNeedsConfirmation() async throws {
         let cloud = FakeCloudStore()

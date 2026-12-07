@@ -81,6 +81,8 @@ enum AccessibilityID {
         static let nasStatusList = "settings.nasStatusList"
         static let nasStatusRefreshButton = "settings.nasStatusRefreshButton"
         static let nasStatusMessage = "settings.nasStatusMessage"
+        static let resetAllButton = "settings.resetAllButton"
+        static let resetAllConfirmButton = "settings.resetAllConfirmButton"
         static let settingsSyncToggle = "settings.settingsSyncToggle"
         static let settingsSyncCloudStatus = "settings.settingsSyncCloudStatus"
         static let settingsSyncNASStatus = "settings.settingsSyncNASStatus"

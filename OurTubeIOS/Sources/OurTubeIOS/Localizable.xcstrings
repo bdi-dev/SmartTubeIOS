@@ -27825,6 +27825,66 @@
           }
         }
       }
+    },
+    "Put your settings back to the defaults?" : {
+      "comment" : "Settings > Settings sync and reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put your settings back to the defaults?"
+          }
+        }
+      }
+    },
+    "iCloud holds settings for another NAS profile" : {
+      "comment" : "Settings > Settings sync and reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud holds settings for another NAS profile"
+          }
+        }
+      }
+    },
+    "Waiting for the NAS to say whose profile this is" : {
+      "comment" : "Settings > Settings sync and reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for the NAS to say whose profile this is"
+          }
+        }
+      }
+    },
+    "This resets your settings on this device and on every device that syncs them with it. Sign-ins and server addresses are kept." : {
+      "comment" : "Settings > Settings sync and reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This resets your settings on this device and on every device that syncs them with it. Sign-ins and server addresses are kept."
+          }
+        }
+      }
+    },
+    "This resets settings on this device only. Settings synced elsewhere come back when you switch Sync settings on." : {
+      "comment" : "Settings > Settings sync and reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This resets settings on this device only. Settings synced elsewhere come back when you switch Sync settings on."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

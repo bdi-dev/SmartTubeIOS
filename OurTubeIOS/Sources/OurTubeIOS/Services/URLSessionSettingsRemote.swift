@@ -31,6 +31,41 @@ public struct URLSessionSettingsRemote: SettingsRemoteStore {
 
     public var isConfigured: Bool { config().isConfigured }
 
+    public var credentialFingerprint: String? {
+        let current = config()
+        guard let url = current.baseURL, let token = current.token, !token.isEmpty else { return nil }
+        return SettingsOwner.fingerprint(url: url, token: token)
+    }
+
+    public func pinned() -> any SettingsRemoteStore {
+        let current = config()
+        return URLSessionSettingsRemote(config: { current }, transport: transport)
+    }
+
+    private struct MeReply: Decodable {
+        var id: String?
+    }
+
+    /// `GET /v1/me`. A server without profiles (404, or no id) is told apart by the token instead; any
+    /// other failure is an error, so that being offline never looks like a different person.
+    public func identity() async throws -> String {
+        let current = config()
+        guard let url = current.baseURL, let token = current.token, !token.isEmpty else {
+            throw SettingsRemoteError.failed("The NAS is not set up")
+        }
+        let (data, status) = try await perform(path: "v1/me", method: "GET", body: nil)
+        switch status {
+        case 200..<300:
+            guard let reply = try? JSONDecoder().decode(MeReply.self, from: data) else { throw Self.badReply }
+            guard let id = reply.id, !id.isEmpty else { return SettingsOwner.tokenIdentity(url: url, token: token) }
+            return SettingsOwner.profileIdentity(url: url, profileID: id)
+        case 404:
+            return SettingsOwner.tokenIdentity(url: url, token: token)
+        default:
+            throw Self.error(for: status)
+        }
+    }
+
     private struct GetReply: Decodable {
         var revision: Int
         var blob: JSONValue?
@@ -106,7 +141,7 @@ public struct URLSessionSettingsRemote: SettingsRemoteStore {
         return blob
     }
 
-    private func perform(method: String, body: Data?) async throws -> (Data, Int) {
+    private func perform(path: String = "v1/settings", method: String, body: Data?) async throws -> (Data, Int) {
         let current = config()
         guard let baseURL = current.baseURL, let token = current.token, !token.isEmpty else {
             throw SettingsRemoteError.failed("The NAS is not set up")
@@ -114,7 +149,7 @@ public struct URLSessionSettingsRemote: SettingsRemoteStore {
         // Reuses the yt-dlp client's URL and bearer-header construction.
         let client = URLSessionYtDlpServerClient(baseURL: baseURL, token: token)
         var request: URLRequest
-        do { request = try client.request("v1/settings", method: method) } catch {
+        do { request = try client.request(path, method: method) } catch {
             throw SettingsRemoteError.failed("The NAS address is not valid")
         }
         if let body {

@@ -133,6 +133,33 @@ struct SettingsSyncSection: View {
     }
 }
 
+// MARK: - ResetAllSettingsButton
+
+/// "Reset All Settings" asks first, and says whether the other devices are affected.
+struct ResetAllSettingsButton: View {
+    @Environment(SettingsStore.self) private var store
+    @State private var confirming = false
+
+    var body: some View {
+        Button("Reset All Settings", role: .destructive) { confirming = true }
+            .accessibilityIdentifier(AccessibilityID.Settings.resetAllButton)
+            .alert(Text("Put your settings back to the defaults?", bundle: .module), isPresented: $confirming) {
+                Button(role: .cancel) {
+                } label: {
+                    Text("Cancel", bundle: .module)
+                }
+                Button(role: .destructive) {
+                    store.reset()
+                } label: {
+                    Text("Reset", bundle: .module)
+                }
+                .accessibilityIdentifier(AccessibilityID.Settings.resetAllConfirmButton)
+            } message: {
+                Text(SettingsSyncText.resetWarning(syncEnabled: store.isSyncEnabled))
+            }
+    }
+}
+
 // MARK: - SettingsSyncText
 
 /// The wording of the sync section. A server without the settings route is a normal state, not an error.
@@ -142,7 +169,11 @@ enum SettingsSyncText {
     static func cloud(_ status: SettingsSyncStatus) -> String {
         switch status {
         case .off: String(localized: "iCloud: off", bundle: .module)
-        // The cloud store's reasons already name iCloud.
+        // The reasons already name iCloud or the NAS profile.
+        case .unavailable(SettingsSyncCoordinator.foreignCloudMessage):
+            String(localized: "iCloud holds settings for another NAS profile", bundle: .module)
+        case .unavailable(SettingsSyncCoordinator.unknownProfileMessage):
+            String(localized: "Waiting for the NAS to say whose profile this is", bundle: .module)
         case .unavailable(let reason): reason
         case .idle(nil): String(localized: "iCloud: ready", bundle: .module)
         case .idle(let date?): String(localized: "iCloud: synced \(relative(date))", bundle: .module)
@@ -170,6 +201,18 @@ enum SettingsSyncText {
         case .idle, .failed: true
         case .off, .unavailable, .syncing: false
         }
+    }
+
+    static func resetWarning(syncEnabled: Bool) -> String {
+        syncEnabled
+            ? String(
+                localized:
+                    "This resets your settings on this device and on every device that syncs them with it. Sign-ins and server addresses are kept.",
+                bundle: .module)
+            : String(
+                localized:
+                    "This resets settings on this device only. Settings synced elsewhere come back when you switch Sync settings on.",
+                bundle: .module)
     }
 
     static func replacementTitle(for key: String) -> String {

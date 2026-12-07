@@ -113,8 +113,29 @@ public final class SettingsStore: SettingsSyncHost {
         iCloudSyncManager.shared.syncEnabled = settings.iCloudSyncEnabled
     }
 
+    /// "Reset All Settings". With sync on, the defaults are a change like any other and reach the
+    /// other devices; the server addresses are kept, like the token, so that they can. With sync off
+    /// the stamps are dropped instead, so nothing is pushed later and the synced copy comes back.
     public func reset() {
-        settings = AppSettings()
+        guard isSyncEnabled else {
+            tracker?.clearStamps()
+            writeUnstamped(AppSettings())
+            return
+        }
+        var defaults = AppSettings()
+        defaults.ytDlpServerURL = settings.ytDlpServerURL
+        defaults.poTokenServiceURL = settings.poTokenServiceURL
+        settings = defaults
+    }
+
+    /// A sign-in that already knows whose profile it is calls this before writing anything for it.
+    func adoptNASOwner(_ owner: SettingsOwner) {
+        if let sync {
+            sync.adopt(owner)
+        } else if let tracker {
+            tracker.migrateIfNeeded(settings: settings)
+            tracker.adopt(owner)
+        }
     }
 
     // MARK: - Change stamps
@@ -224,9 +245,12 @@ private final class EphemeralSettingsStamping: SettingsStamping, @unchecked Send
     private let lock = NSLock()
     private var table: [String: Int64] = [:]
     private var migrated = false
+    private var owner: SettingsOwner?
 
     func readStamps() -> [String: Int64] { lock.withLock { table } }
     func writeStamps(_ stamps: [String: Int64]) { lock.withLock { table = stamps } }
     func isMigrationDone() -> Bool { lock.withLock { migrated } }
     func markMigrationDone() { lock.withLock { migrated = true } }
+    func readOwner() -> SettingsOwner? { lock.withLock { owner } }
+    func writeOwner(_ new: SettingsOwner) { lock.withLock { owner = new } }
 }

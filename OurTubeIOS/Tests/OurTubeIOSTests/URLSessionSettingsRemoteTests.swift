@@ -150,4 +150,40 @@ struct URLSessionSettingsRemoteTests {
         #expect(transport.seen.isEmpty)
         #expect(URLSessionSettingsRemote(config: { config() }, transport: transport).isConfigured)
     }
+
+    @Test("identity is the profile from /v1/me, else the token; an error is never an identity")
+    func identity() async throws {
+        let url = try #require(URL(string: "https://nas.example:8787"))
+        let (remote, transport) = store([
+            .success((200, #"{"id":"sam-1","name":"Sam","role":"user"}"#)),
+            .success((404, "")),
+            .success((500, "")),
+            .failure(URLError(.notConnectedToInternet)),
+        ])
+        #expect(try await remote.identity() == SettingsOwner.profileIdentity(url: url, profileID: "sam-1"))
+        #expect(transport.seen.first?.url?.path == "/v1/me")
+        #expect(try await remote.identity() == SettingsOwner.tokenIdentity(url: url, token: "tok"))
+        await #expect(throws: SettingsRemoteError.self) { try await remote.identity() }
+        await #expect(throws: SettingsRemoteError.self) { try await remote.identity() }
+    }
+
+    @Test("a pinned store keeps the token it was made with")
+    func pinned() async throws {
+        let tokens = Tokens()
+        let transport = FakeTransport([.success((200, #"{"revision":1,"blob":null}"#))])
+        let remote = URLSessionSettingsRemote(config: { config(token: tokens.current) }, transport: transport)
+        let pinned = remote.pinned()
+        let before = pinned.credentialFingerprint
+        tokens.current = "other"
+
+        _ = try await pinned.fetch()
+
+        #expect(transport.seen.first?.value(forHTTPHeaderField: "Authorization") == "Bearer tok")
+        #expect(pinned.credentialFingerprint == before)
+        #expect(remote.credentialFingerprint != before)
+    }
+}
+
+private final class Tokens: @unchecked Sendable {
+    var current = "tok"
 }

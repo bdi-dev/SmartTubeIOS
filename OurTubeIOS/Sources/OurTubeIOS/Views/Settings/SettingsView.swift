@@ -442,8 +442,7 @@ public struct SettingsView: View {
             }
             .disabled(reportSent || store.settings.disableAnalytics)
             .accessibilityIdentifier("settings.sendDiagnosticReportButton")
-            Button("Reset All Settings", role: .destructive) { store.reset() }
-                .accessibilityIdentifier("settings.resetAllButton")
+            ResetAllSettingsButton()
         } header: {
             Text("About")
         }

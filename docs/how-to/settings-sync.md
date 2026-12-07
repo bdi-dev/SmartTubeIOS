@@ -58,6 +58,7 @@ arrive by themselves, possibly after a short delay.
 | iCloud sync is not part of this build | Free-account build. Expected; the NAS still syncs. |
 | NAS: sign in to sync | No server address and token on this device. |
 | NAS: this server does not support settings sync yet | The server is older than API 7. Update it (see the [server README](../../tools/ytdlp-server/README.md)), then press **Sync now**. Nothing else is affected. |
+| iCloud holds settings for another NAS profile | See "Several people". The NAS still syncs. |
 | NAS: The NAS did not accept the sign-in | The token was revoked or is wrong. |
 
 ## Reset
@@ -65,13 +66,33 @@ arrive by themselves, possibly after a short delay.
 - **Reset NAS copy** (Settings sync): deletes your copy on the server. Settings on the device stay and
   are uploaded again at the next sync, from this and your other devices.
 - The admin page has **Reset settings** per user, with the same effect.
-- **Reset All Settings** (About) is a change like any other: the defaults become the newest values and
-  sync to your other devices. To reset one device only, switch **Sync settings** off first.
+- **Reset All Settings** (About) asks first. With **Sync settings** on, the defaults become the newest
+  values and sync to your other devices; sign-ins and the two server addresses are kept. With it off,
+  only this device is reset, nothing is uploaded later, and the synced settings come back when you
+  switch it on again.
+
+## Several people
+
+Settings belong to a NAS profile (server address plus the profile the token belongs to).
+
+- When a device is signed in to a different profile than before, **that profile's copy wins**. Nothing
+  changed by the previous person is uploaded to it. Values the new profile has never set stay on the
+  device as they were, but are not uploaded until somebody changes them there.
+- To notice such a change, the app asks the server whose token it is (`/v1/me`) even while **Sync
+  settings** is off. No settings are sent or read then.
+- A new token for the same profile changes nothing. On a server without profiles every new token counts
+  as a new person.
+- The same profile reached under another address (home address to Tailscale name, say) also counts as
+  different: the NAS copy wins on that device.
+- iCloud follows the Apple ID, not the NAS profile. The iCloud copy is marked with the profile it
+  belongs to; a device signed in to a different one neither reads nor writes it (apart from reading the
+  server addresses) and shows **iCloud holds settings for another NAS profile**. There is no way yet to
+  hand the iCloud copy over to another profile.
 
 ## Limits
 
 - One iCloud copy per Apple ID: two people sharing an Apple ID share it. NAS copies are per profile.
-- Signing a device in to another person's NAS profile merges this device's changed settings into that
-  profile (newest wins).
+- Settings customised before sync existed are uploaded only where the copy has no value yet; any real
+  change on another device beats them.
 - The copy is capped at 64 KB. If the blocked or excluded channel lists make it larger, those two lists
   are left out of the upload.

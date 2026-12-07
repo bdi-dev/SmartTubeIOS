@@ -29,6 +29,13 @@ public enum SettingsRemoteError: Error, Equatable, Sendable {
 public protocol SettingsRemoteStore: Sendable {
     /// `false` when no NAS URL and token are set up. The coordinator then syncs iCloud only.
     var isConfigured: Bool { get }
+    /// `SettingsOwner.fingerprint` of the address and token set up now; nil when not configured.
+    var credentialFingerprint: String? { get }
+    /// A store bound to the address and token as they are now. One sync uses one of these, so a copy
+    /// read with one person's token can never be written with another's.
+    func pinned() -> any SettingsRemoteStore
+    /// `SettingsOwner.identity` of whoever the token belongs to (asks the server).
+    func identity() async throws -> String
     func fetch() async throws -> SettingsRemoteSnapshot
     /// Stores `blob` if the server is still at `baseRevision`; returns the new revision.
     /// Throws `SettingsRemoteError.conflict` otherwise.
