@@ -34,7 +34,7 @@ extension SettingsView {
             Toggle("Only on Wi-Fi", isOn: $store.settings.autoDownloadOnlyOnWiFi)
                 .disabled(!store.settings.autoDownloadWatchLater)
                 .accessibilityIdentifier(AccessibilityID.Settings.autoDownloadWiFiOnlyToggle)
-            YtDlpServerSettingsRows()
+            YtDlpServerSettingsRows(draft: nasDraft, focus: $nasFocus)
             #if os(iOS)
             Toggle("New upload alerts", isOn: $store.settings.notifyNewUploads)
                 .accessibilityIdentifier(AccessibilityID.Settings.notifyNewUploadsToggle)
@@ -46,7 +46,8 @@ extension SettingsView {
             Text("Downloads")
         } footer: {
             Text(
-                "New Watch Later videos (up to 5 at a time, under 3 hours) are downloaded when you open the app. New upload alerts are local notifications for channels you follow in OurTube and for your signed-in subscriptions. The optional yt-dlp server is your own machine running tools/ytdlp-server; reach it over Tailscale (an http:// address is fine there). It also fetches videos the app cannot play itself. Downloads are never deleted automatically."
+                "New Watch Later videos (up to 5 at a time, under 3 hours) are downloaded when you open the app. New upload alerts are local notifications for channels you follow in OurTube and for your signed-in subscriptions. The optional yt-dlp server is your own machine running tools/ytdlp-server; reach it over Tailscale (https is safer). It also fetches videos the app cannot play itself. Downloads are never deleted automatically.",
+                bundle: .module
             )
         }
     }
@@ -57,115 +58,136 @@ extension SettingsView {
 
 #if !os(tvOS)
 /// Settings for the optional yt-dlp companion server: when to use it, where it is, its token
-/// (kept in the Keychain), and a connection test that also checks the token.
+/// (kept in the Keychain), and a connection test that also checks the token. Address and token are
+/// saved on Return, on leaving the field or by "Test connection", never per keystroke.
 private struct YtDlpServerSettingsRows: View {
     @Environment(SettingsStore.self) private var store
-    @State private var urlText = ""
-    @State private var tokenText = ""
-    @State private var testResult: String?
-    @State private var isTesting = false
-    @State private var account = NASAccountViewModel()
+    let draft: NASServerDraftModel
+    let focus: FocusState<NASServerDraftModel.Field?>.Binding
 
     var body: some View {
         @Bindable var store = store
-        Group {
-            Picker("yt-dlp server", selection: $store.settings.ytDlpMode) {
-                Text("Off").tag(YtDlpMode.off)
-                Text("Fallback").tag(YtDlpMode.fallback)
-                Text("Always").tag(YtDlpMode.always)
-            }
-            .accessibilityIdentifier(AccessibilityID.Settings.ytDlpModePicker)
-            if store.settings.ytDlpMode != .off {
-                TextField("Server URL", text: $urlText)
-                    #if os(iOS)
-                .keyboardType(.URL)
-                .textInputAutocapitalization(.never)
-                    #endif
-                    .autocorrectionDisabled()
-                    .accessibilityIdentifier(AccessibilityID.Settings.ytDlpURLField)
-                    .onChange(of: urlText) { _, text in
-                        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                        store.settings.ytDlpServerURL = URL(string: trimmed).flatMap {
-                            $0.scheme != nil && $0.host != nil ? $0 : nil
-                        }
-                        testResult = nil
-                    }
-                SecureField("Token", text: $tokenText)
-                    .autocorrectionDisabled()
-                    .accessibilityIdentifier(AccessibilityID.Settings.ytDlpTokenField)
-                    .onChange(of: tokenText) { _, text in
-                        YtDlpServerConfig.saveToken(text)
-                        testResult = nil
-                    }
-                Button {
-                    Task { await testConnection() }
-                } label: {
-                    HStack {
-                        Text("Test connection")
-                        if isTesting { ProgressView() }
-                    }
-                }
-                .disabled(isTesting || store.settings.ytDlpServerURL == nil || tokenText.isEmpty)
-                .accessibilityIdentifier(AccessibilityID.Settings.ytDlpTestButton)
-                if let testResult {
-                    Text(testResult)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier(AccessibilityID.Settings.ytDlpTestResult)
-                }
-                accountRow
-                if let target = NASStatusTarget(baseURL: store.settings.ytDlpServerURL, token: tokenText) {
-                    NavigationLink {
-                        NASStatusView(client: target.client, host: target.host)
-                    } label: {
-                        Text("NAS status")
-                    }
-                    .accessibilityIdentifier(AccessibilityID.Settings.nasStatusLink)
-                }
-                if !tokenText.isEmpty {
-                    Button("Sign out", role: .destructive) { signOut() }
-                        .accessibilityIdentifier(AccessibilityID.Settings.ytDlpSignOutButton)
-                }
-            }
+        Picker(selection: $store.settings.ytDlpMode) {
+            Text("Off", bundle: .module).tag(YtDlpMode.off)
+            Text("Fallback", bundle: .module).tag(YtDlpMode.fallback)
+            Text("Always", bundle: .module).tag(YtDlpMode.always)
+        } label: {
+            Text("yt-dlp server", bundle: .module)
         }
-        .onAppear {
-            urlText = store.settings.ytDlpServerURL?.absoluteString ?? ""
-            tokenText = YtDlpServerConfig.current().token ?? ""
-        }
-        // Re-asks the server whenever the URL or token changes (the token field saves on each edit).
-        .task(id: accountKey) {
-            await account.load(client: accountClient)
+        .accessibilityIdentifier(AccessibilityID.Settings.ytDlpModePicker)
+        if store.settings.ytDlpMode != .off {
+            serverRows
         }
     }
 
-    /// Changes with the URL or token, so the account check reruns.
-    private var accountKey: String {
-        "\(store.settings.ytDlpServerURL?.absoluteString ?? "")|\(tokenText)"
+    @ViewBuilder
+    private var serverRows: some View {
+        @Bindable var draft = draft
+        TextField(text: $draft.urlText) {
+            Text("Server URL", bundle: .module)
+        }
+        #if os(iOS)
+        .keyboardType(.URL)
+        .textInputAutocapitalization(.never)
+        #endif
+        .autocorrectionDisabled()
+        .focused(focus, equals: .url)
+        .onSubmit { draft.commit(.url, into: store) }
+        .accessibilityIdentifier(AccessibilityID.Settings.ytDlpURLField)
+        if let issue = draft.urlIssue {
+            hint(Self.hint(for: issue), id: AccessibilityID.Settings.ytDlpURLHint)
+        }
+        SecureField(text: $draft.tokenText) {
+            Text("Token", bundle: .module)
+        }
+        .autocorrectionDisabled()
+        .focused(focus, equals: .token)
+        .onSubmit { draft.commit(.token, into: store) }
+        .accessibilityIdentifier(AccessibilityID.Settings.ytDlpTokenField)
+        if let issue = draft.tokenIssue {
+            hint(Self.hint(for: issue), id: AccessibilityID.Settings.ytDlpTokenHint)
+        }
+        Button {
+            Task { await draft.testConnection(into: store) }
+        } label: {
+            HStack {
+                Text("Test connection", bundle: .module)
+                if draft.isTesting { ProgressView() }
+            }
+        }
+        .disabled(!draft.canTest)
+        .accessibilityIdentifier(AccessibilityID.Settings.ytDlpTestButton)
+        if let result = draft.testResult {
+            Text(result.message)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier(AccessibilityID.Settings.ytDlpTestResult)
+        } else {
+            accountRow
+        }
+        if let target = NASStatusTarget(baseURL: store.settings.ytDlpServerURL, token: draft.savedToken) {
+            NavigationLink {
+                NASStatusView(client: target.client, host: target.host)
+            } label: {
+                Text("NAS status", bundle: .module)
+            }
+            .accessibilityIdentifier(AccessibilityID.Settings.nasStatusLink)
+        }
+        if !draft.savedToken.isEmpty {
+            Button(role: .destructive) {
+                draft.signOut(store)
+            } label: {
+                Text("Sign Out", bundle: .module)
+            }
+            .accessibilityIdentifier(AccessibilityID.Settings.ytDlpSignOutButton)
+        }
     }
 
-    /// The client for the "Signed in as" check, or nil when no URL and token are entered.
-    private var accountClient: (any YtDlpServerClient)? {
-        let token = tokenText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let url = store.settings.ytDlpServerURL, !token.isEmpty else { return nil }
-        return URLSessionYtDlpServerClient(baseURL: url, token: token)
+    private func hint(_ text: String, id: String) -> some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(.red)
+            .accessibilityIdentifier(id)
+    }
+
+    private static func hint(for issue: NASCredentialValidator.URLIssue) -> String {
+        switch issue {
+        case .empty, .notHTTP:
+            String(localized: "The address must start with http:// or https://", bundle: .module)
+        case .missingHost:
+            String(localized: "The address is missing the server name", bundle: .module)
+        }
+    }
+
+    private static func hint(for issue: NASCredentialValidator.TokenIssue) -> String {
+        switch issue {
+        case .empty, .tooShort:
+            String(localized: "The token is too short. Copy all of it.", bundle: .module)
+        case .containsWhitespace:
+            String(localized: "The token cannot contain spaces", bundle: .module)
+        case .tooLong:
+            String(localized: "The token is too long", bundle: .module)
+        case .invalidCharacters:
+            String(localized: "The token can only contain letters, numbers, - and _", bundle: .module)
+        }
     }
 
     /// Only the states that say something: a server too old for `/v1/me` shows nothing.
     @ViewBuilder
     private var accountRow: some View {
-        switch account.state {
+        switch draft.account.state {
         case .signedIn(let name, _):
-            Text("Signed in as \(name)")
+            Text("Signed in as \(name)", bundle: .module)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier(AccessibilityID.Settings.ytDlpAccountRow)
         case .rejected:
-            Text("Token revoked or wrong")
+            Text("Token revoked or wrong", bundle: .module)
                 .font(.footnote)
                 .foregroundStyle(.red)
                 .accessibilityIdentifier(AccessibilityID.Settings.ytDlpAccountRow)
         case .unreachable:
-            Text("NAS unreachable")
+            Text("NAS unreachable", bundle: .module)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier(AccessibilityID.Settings.ytDlpAccountRow)
@@ -173,39 +195,38 @@ private struct YtDlpServerSettingsRows: View {
             EmptyView()
         }
     }
+}
 
-    /// Removes the personal token from the Keychain; the server URL stays, so a new token can be pasted.
-    private func signOut() {
-        tokenText = ""
-        YtDlpServerConfig.saveToken(nil)
-        testResult = nil
-    }
+// MARK: - Field lifecycle
 
-    /// Checks the server is reachable, then that the token is accepted (an unknown job id gives
-    /// 404 when the token is fine and 401 when it is not).
-    private func testConnection() async {
-        guard let url = store.settings.ytDlpServerURL else { return }
-        isTesting = true
-        defer { isTesting = false }
-        let client = URLSessionYtDlpServerClient(baseURL: url, token: tokenText)
-        do {
-            let health = try await client.health()
-            let version = health.ytdlpVersion.map { "yt-dlp \($0)" } ?? "yt-dlp not found on the server"
-            do {
-                _ = try await client.jobState(videoId: "AAAAAAAAAAA")
-                testResult = "Connected (\(version))."
-            } catch let error as YtDlpServerError where error.message.contains("does not know") {
-                testResult = "Connected (\(version)); token accepted."
-            } catch is CancellationError {
-                return
-            } catch {
-                testResult = error.localizedDescription
+/// Loading and committing for the server fields, attached to the Settings form: unlike a row, it
+/// stays put while the list scrolls.
+struct NASServerFieldCommits: ViewModifier {
+    let draft: NASServerDraftModel
+    let focus: NASServerDraftModel.Field?
+    let store: SettingsStore
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        content
+            .task(id: store.settings.ytDlpMode == .off) {
+                draft.load(from: store)
+                if store.settings.ytDlpMode != .off { await draft.refreshAccount(store) }
             }
-        } catch is CancellationError {
-            return
-        } catch {
-            testResult = error.localizedDescription
-        }
+            // An invite accepted while this screen is open changes the token, the address or both.
+            .task {
+                let changes = NotificationCenter.default.notifications(named: YtDlpServerConfig.tokenDidChange)
+                    .map { _ in () }
+                for await _ in changes { draft.reloadIfSavedChanged(store) }
+            }
+            .onChange(of: store.settings.ytDlpServerURL) { draft.reloadIfSavedChanged(store) }
+            .onChange(of: focus) { previous, _ in
+                if let previous { draft.commit(previous, into: store) }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active { draft.commitAll(into: store) }
+            }
+            .onDisappear { draft.commitAll(into: store) }
     }
 }
 #endif

@@ -11,6 +11,7 @@ The paid-account route (TestFlight, route B) is documented in [testflight.md](te
 | Capability | Where | Effect when switched off |
 |---|---|---|
 | iCloud key-value sync (`com.apple.developer.ubiquity-kvstore-identifier`) | iOS and macOS app entitlements | "Sync to iCloud" is disabled in Settings with an explanation; everything else works locally. |
+| Settings sync via iCloud (same entitlement) | `OurTubeICloudEntitled` in the app `Info.plist` files | Off: the app does not touch the iCloud store. NAS settings sync still works. |
 
 Not paid-only: Live Activities (an Info.plist key, no entitlement), background audio, local
 notifications, background app refresh. New features are designed to stay in this group (for
@@ -29,8 +30,10 @@ just free-account status  # show what is currently on/off
 just free-account off     # restore the committed (full) entitlements
 ```
 
-`on` edits only the working copies of the two app entitlements files; `off` runs `git checkout`
-on them. Do not commit while `on` is active.
+`on` edits only the working copies: it removes the key from the two app entitlements files and sets
+`OurTubeICloudEntitled` to `false` in the two app `Info.plist` files. `off` runs `git checkout` on the
+entitlements and sets the flag back to `true` (other `Info.plist` edits are left alone). Do not commit
+while `on` is active.
 
 ## When the bundle IDs belong to another team
 

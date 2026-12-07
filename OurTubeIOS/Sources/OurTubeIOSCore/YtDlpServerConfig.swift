@@ -19,6 +19,8 @@ public enum YtDlpMode: String, Codable, Sendable, CaseIterable {
 public struct YtDlpServerConfig: Sendable, Equatable {
     public static let keychainService = "com.bdi.ourtube.ytdlp"
     public static let keychainKey = "token"
+    /// Posted by `saveToken`, with no payload, so an open screen can reload what it shows.
+    public static let tokenDidChange = Notification.Name("ourtube.ytdlp.tokenDidChange")
 
     public var mode: YtDlpMode
     public var baseURL: URL?
@@ -70,5 +72,6 @@ public struct YtDlpServerConfig: Sendable, Equatable {
             defaults.removeObject(forKey: simulatorTokenKey)
         }
         #endif
+        NotificationCenter.default.post(name: tokenDidChange, object: nil)
     }
 }
