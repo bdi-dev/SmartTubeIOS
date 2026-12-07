@@ -43,6 +43,17 @@ enum AccessibilityID {
         static let batchUnkeep = "downloads.batch.unkeep"
         static let batchDeleteFromNAS = "downloads.batch.deleteFromNAS"
         static let batchDelete = "downloads.batch.delete"
+
+        static let firstRunCard = "downloads.firstRun.card"
+        static let firstRunPaste = "downloads.firstRun.paste"
+        static let firstRunEnter = "downloads.firstRun.enter"
+        static let firstRunDismiss = "downloads.firstRun.dismiss"
+        static let firstRunPasteError = "downloads.firstRun.pasteError"
+        static let firstRunURLField = "downloads.firstRun.url"
+        static let firstRunTokenField = "downloads.firstRun.token"
+        static let firstRunTest = "downloads.firstRun.test"
+        static let firstRunTestResult = "downloads.firstRun.testResult"
+        static let firstRunConnect = "downloads.firstRun.connect"
     }
 
     enum Settings {

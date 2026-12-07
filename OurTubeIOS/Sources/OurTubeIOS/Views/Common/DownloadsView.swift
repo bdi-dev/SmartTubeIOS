@@ -84,6 +84,7 @@ struct DownloadsView: View {
             }
         }
         .downloadsListControls(list, device: device, nasItems: nasItems, nas: nasLibrary)
+        .nasFirstRunCard()
         .sheet(isPresented: $showNASStatus) { NASStatusSheet() }
         .sheet(isPresented: $showSettings) { DownloadSettingsSheet() }
         .alert(
