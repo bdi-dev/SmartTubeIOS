@@ -27,3 +27,20 @@ public enum DownloadQuality: String, Codable, CaseIterable, Sendable {
         }
     }
 }
+
+/// What one download request asks for, as `VideoDownloadService` stores it on the entry.
+public struct DownloadOptions: Equatable, Sendable {
+    public let audioOnly: Bool
+    public let maxHeight: Int?
+
+    public init(audioOnly: Bool, maxHeight: Int?) {
+        self.audioOnly = audioOnly
+        self.maxHeight = maxHeight
+    }
+
+    /// The options for a quality choice. `audioOnly: true` wins over the quality.
+    public init(quality: DownloadQuality, audioOnly: Bool = false) {
+        let audio = audioOnly || quality.isAudioOnly
+        self.init(audioOnly: audio, maxHeight: audio ? nil : quality.maxHeight)
+    }
+}

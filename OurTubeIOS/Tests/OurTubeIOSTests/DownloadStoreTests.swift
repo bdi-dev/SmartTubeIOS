@@ -70,6 +70,24 @@ struct DownloadStoreLifecycleTests {
         #expect(decoded[0].status == .complete)
     }
 
+    @Test("The request options survive a round trip; an old entry decodes without them")
+    func requestOptionsDecode() throws {
+        let json = """
+            {"videoId":"x","title":"T","channelTitle":"C","duration":1,"fileName":"x.mp4",
+             "downloadedAt":1000,"status":"queued"}
+            """
+        let old = try JSONDecoder().decode(DownloadedVideo.self, from: Data(json.utf8))
+        #expect(old.maxHeight == nil)
+        #expect(old.forceServer == false)
+
+        let entry = DownloadedVideo(
+            videoId: "y", title: "T", channelTitle: "C", thumbnailURL: nil, duration: 1, fileName: "y.mp4",
+            downloadedAt: Date(timeIntervalSince1970: 1000), forceServer: true, maxHeight: 720)
+        let decoded = try JSONDecoder().decode(DownloadedVideo.self, from: JSONEncoder().encode(entry))
+        #expect(decoded.maxHeight == 720)
+        #expect(decoded.forceServer)
+    }
+
     @Test("Old manifest on disk loads and resolves against the current directory")
     func oldManifestResolvesAgainstCurrentDirectory() throws {
         let dir = makeTempDirectory()

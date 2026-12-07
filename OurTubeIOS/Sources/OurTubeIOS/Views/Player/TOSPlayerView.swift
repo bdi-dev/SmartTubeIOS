@@ -772,8 +772,8 @@ public struct TOSPlayerView: View {
                 .accessibilityIdentifier("tosPlayer.moreMenu.shareRow")
             }
 
-            DownloadActionButton(video: video)
-                .accessibilityIdentifier(AccessibilityID.TOSPlayer.moreMenuDownloadRow)
+            DownloadActionButton(video: video, accessibilityID: AccessibilityID.TOSPlayer.moreMenuDownloadRow)
+            DownloadQualityMenu(video: video)
 
             #if os(iOS)
             Button {

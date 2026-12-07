@@ -26543,6 +26543,114 @@
         }
       }
     },
+    "Saved: %@" : {
+      "comment" : "Toast after a download finishes. %@ = video title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved: %@"
+          }
+        }
+      }
+    },
+    "Failed: %@" : {
+      "comment" : "Toast and notification when a download fails. %@ = video title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed: %@"
+          }
+        }
+      }
+    },
+    "download.notification.saved" : {
+      "comment" : "Notification when a download finishes in the background. %@ = video title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ saved"
+          }
+        }
+      }
+    },
+    "Download…" : {
+      "comment" : "Submenu title: choose the quality for one download.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download…"
+          }
+        }
+      }
+    },
+    "Default quality" : {
+      "comment" : "Download setting: quality used when none is chosen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default quality"
+          }
+        }
+      }
+    },
+    "Resolution limits apply to downloads from your NAS." : {
+      "comment" : "Footer under the default download quality.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolution limits apply to downloads from your NAS."
+          }
+        }
+      }
+    },
+    "1080p" : {
+      "comment" : "Download quality choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1080p"
+          }
+        }
+      }
+    },
+    "720p" : {
+      "comment" : "Download quality choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "720p"
+          }
+        }
+      }
+    },
+    "Audio only" : {
+      "comment" : "Download quality choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio only"
+          }
+        }
+      }
+    },
     "New Watch Later videos (up to 5 at a time, under 3 hours) are downloaded when you open the app. New upload alerts are local notifications for channels you follow in OurTube and for your signed-in subscriptions. The optional yt-dlp server is your own machine running tools/ytdlp-server; reach it over Tailscale (https is safer). It also fetches videos the app cannot play itself. Downloads are never deleted automatically." : {
       "comment" : "Settings > Downloads, yt-dlp server rows.",
       "extractionState" : "manual",

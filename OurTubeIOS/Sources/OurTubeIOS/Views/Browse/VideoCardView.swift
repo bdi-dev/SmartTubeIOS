@@ -278,7 +278,7 @@ public struct VideoCardView: View {
             }
             #if !os(tvOS)
             DownloadActionButton(video: video)
-            DownloadAudioActionButton(video: video)
+            DownloadQualityMenu(video: video)
             #endif
             #if os(iOS)
             Button {

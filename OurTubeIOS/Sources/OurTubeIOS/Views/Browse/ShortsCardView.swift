@@ -167,6 +167,7 @@ struct ShortsCardView: View {
             }
             #if !os(tvOS)
             DownloadActionButton(video: video)
+            DownloadQualityMenu(video: video)
             #endif
         }
         .toast(item: $watchLaterAlert)

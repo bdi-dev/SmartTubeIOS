@@ -12,6 +12,7 @@ enum AccessibilityID {
         static let checking = "downloads.checking"
         static let settingsButton = "downloads.settingsButton"
         static let settingsDone = "downloads.settingsDone"
+        static let qualityPicker = "downloads.qualityPicker"
 
         static func videoRow(_ videoId: String) -> String { "downloads.videoRow.\(videoId)" }
         static func share(_ videoId: String) -> String { "downloads.share.\(videoId)" }
