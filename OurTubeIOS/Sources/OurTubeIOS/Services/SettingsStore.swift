@@ -113,18 +113,22 @@ public final class SettingsStore: SettingsSyncHost {
         iCloudSyncManager.shared.syncEnabled = settings.iCloudSyncEnabled
     }
 
+    /// Settings a reset leaves alone, so that the NAS stays set up and in use (as the token does).
+    private static let keptByReset: Set<String> = ["ytDlpServerURL", "poTokenServiceURL", "ytDlpMode"]
+
     /// "Reset All Settings". With sync on, the defaults are a change like any other and reach the
-    /// other devices; the server addresses are kept, like the token, so that they can. With sync off
-    /// the stamps are dropped instead, so nothing is pushed later and the synced copy comes back.
+    /// other devices. With sync off the stamps are dropped instead, so nothing is pushed later and
+    /// the synced copy comes back.
     public func reset() {
-        guard isSyncEnabled else {
-            tracker?.clearStamps()
-            writeUnstamped(AppSettings())
-            return
-        }
         var defaults = AppSettings()
         defaults.ytDlpServerURL = settings.ytDlpServerURL
         defaults.poTokenServiceURL = settings.poTokenServiceURL
+        defaults.ytDlpMode = settings.ytDlpMode
+        guard isSyncEnabled else {
+            tracker?.clearStamps(except: Self.keptByReset)
+            writeUnstamped(defaults)
+            return
+        }
         settings = defaults
     }
 
@@ -246,6 +250,7 @@ private final class EphemeralSettingsStamping: SettingsStamping, @unchecked Send
     private var table: [String: Int64] = [:]
     private var migrated = false
     private var owner: SettingsOwner?
+    private var unconfirmed: [String] = []
 
     func readStamps() -> [String: Int64] { lock.withLock { table } }
     func writeStamps(_ stamps: [String: Int64]) { lock.withLock { table = stamps } }
@@ -253,4 +258,6 @@ private final class EphemeralSettingsStamping: SettingsStamping, @unchecked Send
     func markMigrationDone() { lock.withLock { migrated = true } }
     func readOwner() -> SettingsOwner? { lock.withLock { owner } }
     func writeOwner(_ new: SettingsOwner) { lock.withLock { owner = new } }
+    func readUnconfirmed() -> [String] { lock.withLock { unconfirmed } }
+    func writeUnconfirmed(_ new: [String]) { lock.withLock { unconfirmed = new } }
 }

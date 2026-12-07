@@ -24,12 +24,17 @@ extension SettingsSyncCoordinator {
         case superseded
     }
 
+    /// The iCloud mark when the previous person was never matched to a profile; matches nobody.
+    static let unconfirmedOwnerTag = "unconfirmed"
+
     /// Records whose profile this device syncs with from now on. A different person than before drops
     /// the NAS-synced stamps and everything remembered about the old copy.
     public func adopt(_ owner: SettingsOwner) {
         tracker.migrateIfNeeded(settings: host.currentSettings)
-        guard let previous = tracker.adopt(owner) else { return }
-        claimCloud(for: previous)
+        guard let dropped = tracker.adopt(owner) else { return }
+        if let previous = dropped.previousIdentities {
+            claimCloud(for: previous.isEmpty ? [Self.unconfirmedOwnerTag] : previous)
+        }
         cachedRemote = nil
         remoteUnavailable = false
         clampWritten = []
@@ -38,15 +43,44 @@ extension SettingsSyncCoordinator {
         declined = []
     }
 
+    private enum Learned {
+        case known
+        case failed(Error)
+        /// The credentials changed while the server was answering.
+        case superseded
+    }
+
+    private func needsOwner(_ fingerprint: String) -> Bool {
+        tracker.owner?.fingerprint != fingerprint || tracker.hasUnconfirmedCredentials
+    }
+
+    /// Asks whose token `store` has. A token nobody could vouch for or refuse is remembered, so that
+    /// what is changed meanwhile never counts as the next person's.
+    private func learnOwner(_ store: any SettingsRemoteStore, fingerprint: String) async -> Learned {
+        func remember() {
+            if let digest = store.tokenDigest { tracker.noteUnconfirmed(tokenDigest: digest) }
+        }
+        do {
+            let owner = try await store.owner()
+            guard isCurrent(fingerprint) else {
+                remember()
+                return .superseded
+            }
+            adopt(owner)
+            return .known
+        } catch {
+            if (error as? SettingsRemoteError) != .rejected { remember() }
+            return isCurrent(fingerprint) ? .failed(error) : .superseded
+        }
+    }
+
     /// Learns whose profile the current credentials are without reading or writing any settings. Used
     /// while sync is off, so that a change of person is not missed.
     func recordOwner() async {
         let store = remote.pinned()
-        guard remote.isConfigured, let fingerprint = store.credentialFingerprint,
-            tracker.owner?.fingerprint != fingerprint,
-            let identity = try? await store.identity(), isCurrent(fingerprint)
+        guard remote.isConfigured, let fingerprint = store.credentialFingerprint, needsOwner(fingerprint)
         else { return }
-        adopt(SettingsOwner(identity: identity, fingerprint: fingerprint))
+        _ = await learnOwner(store, fingerprint: fingerprint)
     }
 
     /// Works out whose NAS profile the current credentials are, then reads that profile's copy.
@@ -56,16 +90,14 @@ extension SettingsSyncCoordinator {
             setRemote(.off)
             return .none
         }
-        if tracker.owner?.fingerprint != fingerprint {
+        if needsOwner(fingerprint) {
             setRemote(.syncing)
-            do {
-                let identity = try await store.identity()
-                guard isCurrent(fingerprint) else { return .superseded }
-                adopt(SettingsOwner(identity: identity, fingerprint: fingerprint))
-            } catch {
-                guard isCurrent(fingerprint) else { return .superseded }
+            switch await learnOwner(store, fingerprint: fingerprint) {
+            case .known: break
+            case .superseded: return .superseded
+            case .failed(let error):
                 handleRemoteFailure(error)
-                return tracker.owner == nil ? .none : .unknownProfile
+                return .unknownProfile
             }
         }
         guard !remoteUnavailable else {
@@ -99,31 +131,53 @@ extension SettingsSyncCoordinator {
 
     // MARK: iCloud ownership
 
-    private static func owner(of blob: SettingsBlob) -> String? {
-        guard case .string(let identity)? = blob.extras[ownerTag] else { return nil }
-        return identity
+    private static func owners(of blob: SettingsBlob) -> [String] {
+        guard case .array(let values)? = blob.extras[ownerTag] else { return [] }
+        return values.compactMap { if case .string(let identity) = $0 { identity } else { nil } }
+    }
+
+    private static func mark(_ blob: inout SettingsBlob, with identities: Set<String>) {
+        blob.extras[ownerTag] = .array(identities.sorted().map { .string($0) })
     }
 
     /// iCloud follows the Apple ID, not the NAS profile. Its copy is used only while it belongs to the
     /// same profile as this device; a device that knows no profile yet takes the copy's.
     func belongsToAnotherProfile(_ blob: SettingsBlob) -> Bool {
-        guard let theirs = Self.owner(of: blob) else { return false }
-        if tracker.owner == nil { tracker.adopt(SettingsOwner(identity: theirs, fingerprint: nil)) }
-        return theirs != tracker.owner?.identity
+        let theirs = Self.owners(of: blob)
+        guard !theirs.isEmpty else { return false }
+        let nobody = theirs == [Self.unconfirmedOwnerTag]
+        if !nobody { tracker.noteCloudOwner(theirs) }
+        guard let mine = tracker.owner?.identities else { return nobody }
+        return mine.isDisjoint(with: theirs)
     }
 
-    /// Marks an outgoing iCloud copy. Never creates a copy that would otherwise not be written.
+    /// Marks an outgoing iCloud copy with this person's addresses, keeping those it already names.
+    /// Never creates a copy that would otherwise not be written.
     func tagWithOwner(_ blob: inout SettingsBlob, exists: Bool) {
-        guard let identity = tracker.owner?.identity, exists || !blob.entries.isEmpty else { return }
-        blob.extras[Self.ownerTag] = .string(identity)
+        guard let mine = tracker.owner?.identities, exists || !blob.entries.isEmpty else { return }
+        Self.mark(&blob, with: mine.union(Self.owners(of: blob)))
     }
 
     /// An unmarked iCloud copy at the moment of a profile switch is the previous person's.
-    private func claimCloud(for previous: String) {
+    private func claimCloud(for previous: [String]) {
         guard cloud.isAvailable, let data = cloud.read(), var blob = try? SettingsBlobCodec.decode(data),
-            !blob.isFromNewerSchema, Self.owner(of: blob) == nil
+            !blob.isFromNewerSchema, Self.owners(of: blob).isEmpty
         else { return }
-        blob.extras[Self.ownerTag] = .string(previous)
+        Self.mark(&blob, with: Set(previous))
         if let claimed = try? SettingsBlobCodec.encode(blob) { cloud.write(claimed) }
+    }
+
+    /// The person chose to give the iCloud copy of another profile to this one: it is replaced with
+    /// this device's settings. Nothing of the other copy is read into this profile.
+    public func replaceForeignCloudCopy() async {
+        guard host.isSyncEnabled, cloudStatus == .unavailable(Self.foreignCloudMessage), let data = cloud.read(),
+            let theirs = try? SettingsBlobCodec.decode(data), !theirs.isFromNewerSchema
+        else { return }
+        var blob = tracker.blob(for: host.currentSettings, destination: .iCloud)
+        // A device that knows no profile leaves the copy unmarked, like any it writes.
+        if let mine = tracker.owner?.identities { Self.mark(&blob, with: mine) }
+        guard let replacement = try? SettingsBlobCodec.encode(blob) else { return }
+        cloud.write(replacement)
+        await syncNow()
     }
 }

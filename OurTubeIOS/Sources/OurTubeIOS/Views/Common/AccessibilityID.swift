@@ -88,6 +88,7 @@ enum AccessibilityID {
         static let settingsSyncNASStatus = "settings.settingsSyncNASStatus"
         static let settingsSyncNowButton = "settings.settingsSyncNowButton"
         static let settingsSyncResetButton = "settings.settingsSyncResetButton"
+        static let settingsSyncCloudTakeover = "settings.settingsSyncCloudTakeover"
         static func settingsSyncPending(_ key: String) -> String { "settings.settingsSyncPending.\(key)" }
         static func settingsSyncAccept(_ key: String) -> String { "settings.settingsSyncAccept.\(key)" }
         static func settingsSyncDecline(_ key: String) -> String { "settings.settingsSyncDecline.\(key)" }

@@ -24,6 +24,7 @@ struct SettingsSyncLifecycle: ViewModifier {
 struct SettingsSyncSection: View {
     @Environment(SettingsStore.self) private var store
     @State private var confirmingReset = false
+    @State private var confirmingCloudTakeover = false
 
     var body: some View {
         @Bindable var store = store
@@ -56,6 +57,9 @@ struct SettingsSyncSection: View {
         #else
         status(SettingsSyncText.nas(sync.remoteStatus), id: AccessibilityID.Settings.settingsSyncNASStatus)
         #endif
+        if sync.cloudStatus == .unavailable(SettingsSyncCoordinator.foreignCloudMessage) {
+            cloudTakeover(sync)
+        }
         ForEach(sync.pendingConfirmation, id: \.self) { key in
             replacementRows(for: key, sync: sync)
         }
@@ -87,6 +91,29 @@ struct SettingsSyncSection: View {
                     "Settings on this device do not change. They are uploaded again at the next sync.",
                     bundle: .module)
             }
+        }
+    }
+
+    private func cloudTakeover(_ sync: SettingsSyncCoordinator) -> some View {
+        Button(role: .destructive) {
+            confirmingCloudTakeover = true
+        } label: {
+            Text("Use iCloud for this profile", bundle: .module)
+        }
+        .accessibilityIdentifier(AccessibilityID.Settings.settingsSyncCloudTakeover)
+        .confirmationDialog(
+            Text("Replace the settings stored in iCloud?", bundle: .module),
+            isPresented: $confirmingCloudTakeover, titleVisibility: .visible
+        ) {
+            Button(role: .destructive) {
+                Task { await sync.replaceForeignCloudCopy() }
+            } label: {
+                Text("Use iCloud for this profile", bundle: .module)
+            }
+        } message: {
+            Text(
+                "The iCloud copy of the other profile is replaced with the settings on this device.",
+                bundle: .module)
         }
     }
 
@@ -207,11 +234,11 @@ enum SettingsSyncText {
         syncEnabled
             ? String(
                 localized:
-                    "This resets your settings on this device and on every device that syncs them with it. Sign-ins and server addresses are kept.",
+                    "This resets your settings on this device and on every device that syncs them with it, and removes the Settings PIN on this device. Sign-ins, server addresses and the NAS download mode are kept.",
                 bundle: .module)
             : String(
                 localized:
-                    "This resets settings on this device only. Settings synced elsewhere come back when you switch Sync settings on.",
+                    "This resets settings on this device only and removes the Settings PIN. Sign-ins, server addresses and the NAS download mode are kept. Settings synced elsewhere come back when you switch Sync settings on.",
                 bundle: .module)
     }
 

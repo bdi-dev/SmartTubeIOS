@@ -151,20 +151,33 @@ struct URLSessionSettingsRemoteTests {
         #expect(URLSessionSettingsRemote(config: { config() }, transport: transport).isConfigured)
     }
 
-    @Test("identity is the profile from /v1/me, else the token; an error is never an identity")
-    func identity() async throws {
+    @Test("the owner is the profile from /v1/me; the token only on a server older than that route")
+    func owner() async throws {
         let url = try #require(URL(string: "https://nas.example:8787"))
         let (remote, transport) = store([
             .success((200, #"{"id":"sam-1","name":"Sam","role":"user"}"#)),
             .success((404, "")),
-            .success((500, "")),
-            .failure(URLError(.notConnectedToInternet)),
+            .success((200, #"{"ok":true,"apiVersion":3}"#)),
         ])
-        #expect(try await remote.identity() == SettingsOwner.profileIdentity(url: url, profileID: "sam-1"))
-        #expect(transport.seen.first?.url?.path == "/v1/me")
-        #expect(try await remote.identity() == SettingsOwner.tokenIdentity(url: url, token: "tok"))
-        await #expect(throws: SettingsRemoteError.self) { try await remote.identity() }
-        await #expect(throws: SettingsRemoteError.self) { try await remote.identity() }
+        #expect(try await remote.owner() == SettingsOwner(url: url, token: "tok", profileID: "sam-1"))
+        #expect(try await remote.owner() == SettingsOwner(url: url, token: "tok", profileID: nil))
+        #expect(transport.seen.map { $0.url?.path } == ["/v1/me", "/v1/me", "/v1/health"])
+    }
+
+    @Test("anything else at the address is an error, never a person")
+    func notAnOwner() async {
+        let replies: [[Result<(Int, String), Error>]] = [
+            [.success((404, "<html>router</html>")), .success((404, ""))],
+            [.success((404, "")), .success((200, "<html>portal</html>"))],
+            [.success((404, "")), .success((200, #"{"ok":true,"apiVersion":7}"#))],
+            [.success((200, "{}"))],
+            [.success((500, ""))],
+            [.failure(URLError(.notConnectedToInternet))],
+        ]
+        for reply in replies {
+            let (remote, _) = store(reply)
+            await #expect(throws: SettingsRemoteError.self) { try await remote.owner() }
+        }
     }
 
     @Test("a pinned store keeps the token it was made with")

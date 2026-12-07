@@ -3,10 +3,28 @@ import Testing
 
 @testable import OurTubeIOSCore
 
+private let home = URL(string: "http://nas.local:8080")!
+private let away = URL(string: "http://nas.tailnet.example:8080")!
+
+private func person(_ profile: String, token: String, at url: URL = home) -> SettingsOwner {
+    SettingsOwner(url: url, token: token, profileID: profile)
+}
+
+private func mark(_ url: URL, _ profile: String) -> String {
+    SettingsOwner.profileIdentity(url: url, profileID: profile)
+}
+
+private func marks(_ data: Data?) throws -> [String] {
+    let blob = try SettingsBlobCodec.decode(try #require(data))
+    guard case .array(let values)? = blob.extras["nasProfile"] else { return [] }
+    return values.compactMap { if case .string(let identity) = $0 { identity } else { nil } }
+}
+
 /// A NAS with one settings copy per profile; the token decides which one a request reaches.
 private final class FakeNAS: SettingsRemoteStore, @unchecked Sendable {
     private let lock = NSLock()
     private var current: String? = "token-a"
+    private var address = home
     private var profiles = ["token-a": "A", "token-a2": "A", "token-b": "B"]
     private var copies: [String: SettingsRemoteSnapshot] = [:]
     private var writtenTo: [String] = []
@@ -14,6 +32,7 @@ private final class FakeNAS: SettingsRemoteStore, @unchecked Sendable {
     var fetchGate: AsyncGate?
 
     func signIn(_ token: String?) { lock.withLock { current = token } }
+    func move(to url: URL) { lock.withLock { address = url } }
     func failIdentity(_ error: SettingsRemoteError?) { lock.withLock { identityFailure = error } }
     func store(_ blob: SettingsBlob, for profile: String) {
         lock.withLock { copies[profile] = SettingsRemoteSnapshot(revision: 1, blob: blob) }
@@ -23,11 +42,13 @@ private final class FakeNAS: SettingsRemoteStore, @unchecked Sendable {
     var token: String? { lock.withLock { current } }
 
     var isConfigured: Bool { token != nil }
-    var credentialFingerprint: String? { token.map { "credentials-\($0)" } }
-    func pinned() -> any SettingsRemoteStore { Session(nas: self, token: token ?? "") }
+    var url: URL { lock.withLock { address } }
+    var credentialFingerprint: String? { token.map { SettingsOwner.fingerprint(url: url, token: $0) } }
+    var tokenDigest: String? { token.map(SettingsOwner.tokenDigest) }
+    func pinned() -> any SettingsRemoteStore { Session(nas: self, token: token ?? "", url: url) }
 
     // Only sessions talk to the server; the coordinator never calls these on the unpinned store.
-    func identity() throws -> String { throw SettingsRemoteError.failed("not pinned") }
+    func owner() throws -> SettingsOwner { throw SettingsRemoteError.failed("not pinned") }
     func fetch() throws -> SettingsRemoteSnapshot { throw SettingsRemoteError.failed("not pinned") }
     func put(baseRevision: Int, blob: SettingsBlob) throws -> Int { throw SettingsRemoteError.failed("not pinned") }
     func reset() throws { throw SettingsRemoteError.failed("not pinned") }
@@ -35,15 +56,17 @@ private final class FakeNAS: SettingsRemoteStore, @unchecked Sendable {
     private struct Session: SettingsRemoteStore {
         let nas: FakeNAS
         let token: String
+        let url: URL
 
         var isConfigured: Bool { true }
-        var credentialFingerprint: String? { "credentials-\(token)" }
+        var credentialFingerprint: String? { SettingsOwner.fingerprint(url: url, token: token) }
+        var tokenDigest: String? { SettingsOwner.tokenDigest(token) }
         func pinned() -> any SettingsRemoteStore { self }
         private var profile: String { nas.lock.withLock { nas.profiles[token] ?? "nobody" } }
 
-        func identity() throws -> String {
+        func owner() throws -> SettingsOwner {
             if let error = nas.lock.withLock({ nas.identityFailure }) { throw error }
-            return "profile-\(profile)"
+            return person(profile, token: token, at: url)
         }
 
         func fetch() async throws -> SettingsRemoteSnapshot {
@@ -261,7 +284,7 @@ struct SettingsSyncOwnerTests {
         await device.coordinator.syncNow()
         await device.userChange { $0.loopEnabled = true }
         let before = try #require(cloud.stored)
-        #expect(try SettingsBlobCodec.decode(before).extras["nasProfile"] == .string("profile-A"))
+        #expect(try marks(before) == [mark(home, "A")])
 
         await device.switchTo("token-b")
         await device.userChange { $0.shuffleEnabled = true }
@@ -274,7 +297,8 @@ struct SettingsSyncOwnerTests {
     @Test("settings restored from iCloud before signing in as somebody else are not uploaded")
     func restoredFromICloudThenOtherProfile() async throws {
         let blob = SettingsBlob(
-            entries: ["loopEnabled": entry(.bool(true), 1_000)], extras: ["nasProfile": .string("profile-A")])
+            entries: ["loopEnabled": entry(.bool(true), 1_000)],
+            extras: ["nasProfile": .array([.string(mark(home, "A"))])])
         let nas = FakeNAS()
         nas.signIn(nil)
         let device = Device(nas: nas, cloud: FakeCloudStore(data: try SettingsBlobCodec.encode(blob)))
@@ -291,15 +315,14 @@ struct SettingsSyncOwnerTests {
         let blob = SettingsBlob(entries: ["loopEnabled": entry(.bool(true), 1_000)])
         let cloud = FakeCloudStore(data: try SettingsBlobCodec.encode(blob))
         let stamping = InMemoryStamping()
-        stamping.writeOwner(SettingsOwner(identity: "profile-A", fingerprint: "credentials-token-a"))
+        stamping.writeOwner(person("A", token: "token-a"))
         let nas = FakeNAS()
         nas.signIn("token-b")
         let device = Device(nas: nas, cloud: cloud, stamping: stamping)
 
         await device.coordinator.syncNow()
 
-        let stored = try SettingsBlobCodec.decode(try #require(cloud.stored))
-        #expect(stored.extras["nasProfile"] == .string("profile-A"))
+        #expect(try marks(cloud.stored) == [mark(home, "A")])
         #expect(!device.host.currentSettings.loopEnabled)
         #expect(nas.copy(of: "B") == nil)
     }
@@ -316,6 +339,151 @@ struct SettingsSyncOwnerTests {
 
         #expect(!device.host.currentSettings.loopEnabled)
         #expect(nas.copy(of: "A")?.entries["shuffleEnabled"]?.stamp == SettingsChangeTracker.migrationStamp)
+    }
+
+    @Test("an unreachable first run does not hand the first person's changes to the next one")
+    func unreachableFirstRunThenOther() async throws {
+        let untagged = SettingsBlob(entries: ["hideShorts": entry(.bool(true), 1_000)])
+        let cloud = FakeCloudStore(data: try SettingsBlobCodec.encode(untagged))
+        let device = Device(cloud: cloud)
+        device.nas.failIdentity(.failed("offline"))
+        await device.coordinator.syncNow()
+        await device.userChange { $0.loopEnabled = true }
+        // Nobody is known yet, so iCloud is neither taken nor written.
+        #expect(!device.host.currentSettings.hideShorts)
+        #expect(cloud.writeCount == 0)
+        #expect(device.coordinator.cloudStatus == .unavailable(SettingsSyncCoordinator.unknownProfileMessage))
+
+        device.nas.failIdentity(nil)
+        await device.switchTo("token-b")
+
+        #expect(device.nas.copy(of: "B") == nil)
+        #expect(device.nas.writes.isEmpty)
+        #expect(!device.host.currentSettings.hideShorts)
+        #expect(try marks(cloud.stored) == ["unconfirmed"])
+    }
+
+    @Test("an unreachable first run still uploads once the same token is confirmed")
+    func unreachableFirstRunSamePerson() async {
+        let device = Device()
+        device.nas.failIdentity(.failed("offline"))
+        await device.coordinator.syncNow()
+        await device.userChange { $0.loopEnabled = true }
+
+        device.nas.failIdentity(nil)
+        await device.coordinator.syncNow()
+
+        #expect(device.nas.copy(of: "A")?.entries.keys.sorted() == ["loopEnabled"])
+    }
+
+    @Test("two people who were never reached do not mix either")
+    func twoUnconfirmed() async {
+        let device = Device()
+        device.nas.failIdentity(.failed("offline"))
+        await device.coordinator.syncNow()
+        await device.userChange { $0.loopEnabled = true }
+        await device.switchTo("token-b")
+
+        device.nas.failIdentity(nil)
+        await device.coordinator.syncNow()
+
+        #expect(device.nas.writes.isEmpty)
+    }
+
+    @Test("changes made under another token that never answered do not come back to the owner's copy")
+    func strangerThenBack() async {
+        let device = Device()
+        await device.coordinator.syncNow()
+        device.nas.failIdentity(.failed("offline"))
+        await device.switchTo("token-b")
+        await device.userChange { $0.loopEnabled = true }
+
+        device.nas.failIdentity(nil)
+        await device.switchTo("token-a")
+
+        #expect(device.nas.writes.isEmpty)
+    }
+
+    @Test("a refused token is nobody, so fixing it still uploads")
+    func refusedTokenIsNotAPerson() async {
+        let device = Device()
+        device.nas.signIn("typo")
+        device.nas.failIdentity(.rejected)
+        await device.coordinator.syncNow()
+        await device.userChange { $0.loopEnabled = true }
+
+        device.nas.failIdentity(nil)
+        await device.switchTo("token-a")
+
+        #expect(device.nas.copy(of: "A")?.entries.keys.sorted() == ["loopEnabled"])
+    }
+
+    @Test("the same token at another address is the same person, and nothing unsent is lost")
+    func otherAddress() async throws {
+        let cloud = FakeCloudStore()
+        let device = Device(cloud: cloud)
+        await device.coordinator.syncNow()
+        await device.userChange { $0.loopEnabled = true }
+        // A change that has not been uploaded when the address changes, and cannot be right away.
+        let old = device.host.currentSettings
+        device.host.currentSettings.shuffleEnabled = true
+        SettingsChangeTracker(stamping: device.stamping).record(old: old, new: device.host.currentSettings)
+        device.nas.failIdentity(.failed("offline"))
+        device.nas.move(to: away)
+        await device.coordinator.remoteSignedIn()
+
+        device.nas.failIdentity(nil)
+        await device.coordinator.remoteSignedIn()
+
+        #expect(device.nas.copy(of: "A")?.entries.keys.sorted() == ["loopEnabled", "shuffleEnabled"])
+        #expect(device.host.currentSettings.shuffleEnabled)
+        #expect(try marks(cloud.stored) == [mark(home, "A"), mark(away, "A")].sorted())
+        #expect(device.coordinator.cloudStatus != .unavailable(SettingsSyncCoordinator.foreignCloudMessage))
+
+        // And back home with a new token: still the same person.
+        device.nas.move(to: home)
+        await device.switchTo("token-a2")
+        #expect(device.stamping.readStamps()["shuffleEnabled"] != nil)
+    }
+
+    @Test("the iCloud copy of another profile can be taken over, without reading it")
+    func takeOverCloud() async throws {
+        let theirs = SettingsBlob(
+            entries: ["hideShorts": entry(.bool(true), 1_000)],
+            extras: ["nasProfile": .array([.string(mark(home, "B"))])])
+        let cloud = FakeCloudStore(data: try SettingsBlobCodec.encode(theirs))
+        let stamping = InMemoryStamping()
+        stamping.writeOwner(person("A", token: "token-a"))
+        let device = Device(cloud: cloud, stamping: stamping)
+        await device.coordinator.syncNow()
+        await device.userChange { $0.loopEnabled = true }
+        #expect(device.coordinator.cloudStatus == .unavailable(SettingsSyncCoordinator.foreignCloudMessage))
+
+        await device.coordinator.replaceForeignCloudCopy()
+
+        let stored = try SettingsBlobCodec.decode(try #require(cloud.stored))
+        #expect(stored.entries.keys.sorted() == ["loopEnabled"])
+        #expect(try marks(cloud.stored) == [mark(home, "A")])
+        #expect(!device.host.currentSettings.hideShorts)
+        #expect(device.nas.copy(of: "A")?.entries["hideShorts"] == nil)
+        #expect(device.coordinator.cloudStatus != .unavailable(SettingsSyncCoordinator.foreignCloudMessage))
+    }
+
+    @Test("a device with no profile can take over a copy that belongs to nobody")
+    func takeOverNobodysCopy() async throws {
+        let blob = SettingsBlob(
+            entries: ["hideShorts": entry(.bool(true), 1_000)], extras: ["nasProfile": .array([.string("unconfirmed")])]
+        )
+        let nas = FakeNAS()
+        nas.signIn(nil)
+        let device = Device(nas: nas, cloud: FakeCloudStore(data: try SettingsBlobCodec.encode(blob)))
+        await device.coordinator.syncNow()
+        #expect(!device.host.currentSettings.hideShorts)
+
+        await device.coordinator.replaceForeignCloudCopy()
+
+        #expect(try marks(device.cloud.stored).isEmpty)
+        #expect(device.coordinator.cloudStatus != .unavailable(SettingsSyncCoordinator.foreignCloudMessage))
     }
 
     @Test("identities follow address and profile; the token does not appear in any of them")

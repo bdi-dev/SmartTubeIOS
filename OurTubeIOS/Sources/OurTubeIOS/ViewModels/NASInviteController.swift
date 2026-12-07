@@ -106,7 +106,7 @@ public final class NASInviteController {
         switch outcome {
         case .verified(let me):
             // Before anything is written: another person's stamps must not follow into this profile.
-            store.adoptNASOwner(Self.owner(of: invite, profileID: me?.id))
+            store.adoptNASOwner(SettingsOwner(url: invite.serverURL, token: invite.token, profileID: me?.id))
             commit(invite, choice: choice, defaults: me?.defaults, into: store)
             state = .done(name: me?.name)
             pending = nil
@@ -195,15 +195,6 @@ public final class NASInviteController {
         } catch {
             return classify(error)
         }
-    }
-
-    private static func owner(of invite: NASInviteLink, profileID: String?) -> SettingsOwner {
-        let url = invite.serverURL
-        let identity =
-            profileID.map { SettingsOwner.profileIdentity(url: url, profileID: $0) }
-            ?? SettingsOwner.tokenIdentity(url: url, token: invite.token)
-        return SettingsOwner(
-            identity: identity, fingerprint: SettingsOwner.fingerprint(url: url, token: invite.token))
     }
 
     private func commit(

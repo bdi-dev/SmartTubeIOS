@@ -27862,26 +27862,62 @@
         }
       }
     },
-    "This resets your settings on this device and on every device that syncs them with it. Sign-ins and server addresses are kept." : {
+    "This resets your settings on this device and on every device that syncs them with it, and removes the Settings PIN on this device. Sign-ins, server addresses and the NAS download mode are kept." : {
       "comment" : "Settings > Settings sync and reset.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This resets your settings on this device and on every device that syncs them with it. Sign-ins and server addresses are kept."
+            "value" : "This resets your settings on this device and on every device that syncs them with it, and removes the Settings PIN on this device. Sign-ins, server addresses and the NAS download mode are kept."
           }
         }
       }
     },
-    "This resets settings on this device only. Settings synced elsewhere come back when you switch Sync settings on." : {
+    "This resets settings on this device only and removes the Settings PIN. Sign-ins, server addresses and the NAS download mode are kept. Settings synced elsewhere come back when you switch Sync settings on." : {
       "comment" : "Settings > Settings sync and reset.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This resets settings on this device only. Settings synced elsewhere come back when you switch Sync settings on."
+            "value" : "This resets settings on this device only and removes the Settings PIN. Sign-ins, server addresses and the NAS download mode are kept. Settings synced elsewhere come back when you switch Sync settings on."
+          }
+        }
+      }
+    },
+    "Use iCloud for this profile" : {
+      "comment" : "Settings > Settings sync and reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use iCloud for this profile"
+          }
+        }
+      }
+    },
+    "Replace the settings stored in iCloud?" : {
+      "comment" : "Settings > Settings sync and reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace the settings stored in iCloud?"
+          }
+        }
+      }
+    },
+    "The iCloud copy of the other profile is replaced with the settings on this device." : {
+      "comment" : "Settings > Settings sync and reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The iCloud copy of the other profile is replaced with the settings on this device."
           }
         }
       }

@@ -130,37 +130,56 @@ struct SettingsStoreSyncTests {
         #expect(rig.remote.current.blob?.entries["ytDlpMode"]?.value == .string("always"))
     }
 
-    @Test("reset with sync on reaches the other copies and keeps the server addresses")
+    @Test("reset with sync on reaches the other copies and keeps the server set up")
     func resetPropagates() async {
         let rig = Rig()
         rig.store.settings.ytDlpServerURL = URL(string: "http://mine.local:8080")
+        rig.store.settings.ytDlpMode = .always
         rig.store.settings.loopEnabled = true
         await rig.settle()
 
         rig.store.reset()
         await rig.settle()
+
+        #expect(rig.store.settings.ytDlpMode == .always)
 
         #expect(!rig.store.settings.loopEnabled)
         #expect(rig.store.settings.ytDlpServerURL?.host() == "mine.local")
         #expect(rig.remote.current.blob?.entries["loopEnabled"]?.value == .bool(false))
     }
 
-    @Test("reset with sync off is never pushed, and the synced copy comes back")
-    func resetWhileOff() async {
-        let rig = Rig()
-        rig.store.settings.loopEnabled = true
-        await rig.settle()
-        let puts = rig.remote.putCount
-        rig.store.isSyncEnabled = false
+    @Test("reset with sync off keeps the server set up, is never pushed, and the synced copy comes back")
+    func resetWhileOff() async throws {
+        let store = SettingsStore(ephemeral: true)
+        // Like the real client: configured only while the app has a server address.
+        let remote = FakeRemoteStore(configuredWhen: { [weak store] in
+            MainActor.assumeIsolated { store?.settings.ytDlpServerURL != nil }
+        })
+        store.startSync(
+            cloud: FakeCloudStore(available: false), remote: remote, center: NotificationCenter(), sleep: { _ in })
+        let server = try #require(URL(string: "http://mine.local:8080"))
+        let tokens = try #require(URL(string: "http://tokens.local:4416"))
+        store.settings.ytDlpServerURL = server
+        store.settings.poTokenServiceURL = tokens
+        store.settings.ytDlpMode = .always
+        store.settings.loopEnabled = true
+        await store.sync?.syncNow()
+        await store.sync?.flushPendingPush()
+        let puts = remote.putCount
+        store.isSyncEnabled = false
 
-        rig.store.reset()
-        #expect(!rig.store.settings.loopEnabled)
-        rig.store.isSyncEnabled = true
-        await rig.settle()
+        store.reset()
+        #expect(!store.settings.loopEnabled)
+        #expect(store.settings.ytDlpServerURL == server)
+        #expect(store.settings.poTokenServiceURL == tokens)
+        #expect(store.settings.ytDlpMode == .always)
+        store.isSyncEnabled = true
+        await store.sync?.syncNow()
+        await store.sync?.flushPendingPush()
 
-        #expect(rig.store.settings.loopEnabled)
-        #expect(rig.remote.putCount == puts)
-        #expect(rig.remote.current.blob?.entries["loopEnabled"]?.value == .bool(true))
+        #expect(store.settings.loopEnabled)
+        #expect(remote.putCount == puts)
+        #expect(remote.current.blob?.entries["loopEnabled"]?.value == .bool(true))
     }
 
     @Test("signing in to another profile drops the previous person's stamps before the defaults")
@@ -181,6 +200,9 @@ struct SettingsStoreSyncTests {
     func resetWarning() {
         #expect(SettingsSyncText.resetWarning(syncEnabled: true).contains("every device"))
         #expect(SettingsSyncText.resetWarning(syncEnabled: false).contains("this device only"))
+        for enabled in [true, false] {
+            #expect(SettingsSyncText.resetWarning(syncEnabled: enabled).contains("Settings PIN"))
+        }
     }
 
     @Test("a different server address from iCloud waits for the person")

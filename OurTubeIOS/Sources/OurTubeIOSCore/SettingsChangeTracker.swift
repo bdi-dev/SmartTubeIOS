@@ -21,22 +21,54 @@ public struct SettingsChangeTracker: Sendable {
     /// Whose NAS settings the stamps belong to.
     public var owner: SettingsOwner? { stamping.readOwner() }
 
-    /// Records whose settings this device now works with. If that is somebody else than before, the
-    /// stamps of every NAS-synced key are dropped, so that profile's copy wins and nothing of the
-    /// previous person's is uploaded to it. Returns the previous identity in that case.
-    @discardableResult
-    public func adopt(_ owner: SettingsOwner) -> String? {
-        let previous = stamping.readOwner()?.identity
-        stamping.writeOwner(owner)
-        guard let previous, previous != owner.identity else { return nil }
-        stamping.writeStamps(stamping.readStamps().filter { !SettingsSyncPolicy.allows($0.key, in: .nas) })
-        stamping.markMigrationDone()
-        return previous
+    /// Whether some token used here has not been matched to a profile yet.
+    public var hasUnconfirmedCredentials: Bool { !stamping.readUnconfirmed().isEmpty }
+
+    /// A token was used and no server said whose it is.
+    public func noteUnconfirmed(tokenDigest: String) {
+        var table = stamping.readUnconfirmed()
+        guard !table.contains(tokenDigest) else { return }
+        table.append(tokenDigest)
+        stamping.writeUnconfirmed(table)
     }
 
-    /// Forgets every change, so that whatever the synced copies hold wins.
-    public func clearStamps() {
-        stamping.writeStamps([:])
+    /// Takes the profile an iCloud copy names while this device knows none.
+    public func noteCloudOwner(_ identities: [String]) {
+        guard stamping.readOwner() == nil, let first = identities.first else { return }
+        stamping.writeOwner(SettingsOwner(identity: first, fingerprint: nil, aliases: Array(identities.dropFirst())))
+    }
+
+    /// What `adopt` did when it dropped the stamps.
+    public struct Dropped: Equatable, Sendable {
+        /// The identities of the person before; empty when only an unconfirmed token was known; nil
+        /// when the person is the same and only a stranger's token was used in between.
+        public var previousIdentities: [String]?
+    }
+
+    /// Records whose settings this device now works with. If somebody else's stamps may be here
+    /// (another profile before, or another token that was never confirmed), the stamps of every
+    /// NAS-synced key are dropped, so this profile's copy wins and nothing of theirs is uploaded.
+    @discardableResult
+    public func adopt(_ owner: SettingsOwner) -> Dropped? {
+        let previous = stamping.readOwner()
+        let strangers = stamping.readUnconfirmed().filter { $0 != owner.tokenDigest }
+        let samePerson = previous.map { owner.isSamePerson(as: $0) } ?? true
+        var stored = owner
+        if let previous, samePerson {
+            stored.aliases = previous.identities.union(owner.identities).subtracting([owner.identity]).sorted()
+        }
+        stamping.writeOwner(stored)
+        stamping.writeUnconfirmed([])
+        guard !samePerson || !strangers.isEmpty else { return nil }
+        stamping.writeStamps(stamping.readStamps().filter { !SettingsSyncPolicy.allows($0.key, in: .nas) })
+        stamping.markMigrationDone()
+        guard let previous else { return Dropped(previousIdentities: []) }
+        return Dropped(previousIdentities: samePerson ? nil : previous.identities.sorted())
+    }
+
+    /// Forgets every change except those of `keys`, so that whatever the synced copies hold wins.
+    public func clearStamps(except keys: Set<String> = []) {
+        stamping.writeStamps(stamping.readStamps().filter { keys.contains($0.key) })
         stamping.markMigrationDone()
     }
 
