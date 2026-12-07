@@ -534,7 +534,6 @@ public final class SettingsSyncCoordinator {
             setRemote(.failed(Self.message(for: error)))
         }
     }
-
 }
 
 // MARK: - What the app shows

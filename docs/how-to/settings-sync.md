@@ -55,7 +55,7 @@ arrive by themselves, possibly after a short delay.
 
 | Line | Meaning |
 |---|---|
-| iCloud: iCloud sync is not part of this build | Free-account build. Expected; the NAS still syncs. |
+| iCloud sync is not part of this build | Free-account build. Expected; the NAS still syncs. |
 | NAS: sign in to sync | No server address and token on this device. |
 | NAS: this server does not support settings sync yet | The server is older than API 7. Update it (see the [server README](../../tools/ytdlp-server/README.md)), then press **Sync now**. Nothing else is affected. |
 | NAS: The NAS did not accept the sign-in | The token was revoked or is wrong. |

@@ -142,7 +142,8 @@ enum SettingsSyncText {
     static func cloud(_ status: SettingsSyncStatus) -> String {
         switch status {
         case .off: String(localized: "iCloud: off", bundle: .module)
-        case .unavailable(let reason): String(localized: "iCloud: \(reason)", bundle: .module)
+        // The cloud store's reasons already name iCloud.
+        case .unavailable(let reason): reason
         case .idle(nil): String(localized: "iCloud: ready", bundle: .module)
         case .idle(let date?): String(localized: "iCloud: synced \(relative(date))", bundle: .module)
         case .syncing: String(localized: "iCloud: syncing…", bundle: .module)
