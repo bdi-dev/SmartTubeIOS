@@ -8,7 +8,7 @@ import SwiftUI
 ///
 /// idle: arrow down, queued: clock, downloading: ring (paused: play), merging: spinner,
 /// complete: check (runs `onOpenDownloaded` when given), failed: retry. Long-press offers
-/// an audio-only download while the video can still be started.
+/// the quality choices (including audio only) while the video can still be started.
 struct DownloadButton: View {
     /// Width and height of the tappable area.
     static let minimumTarget = CGFloat(LibraryRowModel.minimumTarget)
@@ -43,12 +43,7 @@ struct DownloadButton: View {
             .allowsHitTesting(!state.isInert(hasOpenAction: onOpenDownloaded != nil))
             .contextMenu {
                 if state.canStartDownload {
-                    Button {
-                        downloadService.enqueue(video: video, audioOnly: true)
-                    } label: {
-                        Label(
-                            DownloadActionLabel.audioTitle(for: nil), systemImage: AppSymbol.audioDownload)
-                    }
+                    DownloadQualityChoices(video: video, service: downloadService)
                 }
             }
             .accessibilityLabel(state.accessibilityLabel)

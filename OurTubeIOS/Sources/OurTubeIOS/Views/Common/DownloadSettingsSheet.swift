@@ -2,8 +2,8 @@ import OurTubeIOSCore
 import SwiftUI
 
 #if os(iOS)
-/// The download switches, opened from the Downloads toolbar. The identifiers are the ones the
-/// toggles had when they sat at the top of the screen.
+/// The download switches and default quality, opened from the Downloads toolbar. The toggle
+/// identifiers are the ones they had when they sat at the top of the screen.
 struct DownloadSettingsSheet: View {
     @Environment(SettingsStore.self) private var settingsStore
     @Environment(VideoDownloadService.self) private var downloadService
@@ -25,6 +25,18 @@ struct DownloadSettingsSheet: View {
                         .onChange(of: settings.settings.allowCellularDownloads) { _, _ in
                             downloadService.refreshPolicy()
                         }
+                }
+                Section {
+                    Picker(selection: $settings.settings.downloadQuality) {
+                        ForEach(DownloadQuality.allCases, id: \.self) { quality in
+                            Text(quality.localizedName).tag(quality)
+                        }
+                    } label: {
+                        Text("Default quality", bundle: .module)
+                    }
+                    .accessibilityIdentifier(AccessibilityID.Downloads.qualityPicker)
+                } footer: {
+                    Text("Resolution limits apply to downloads from your NAS.", bundle: .module)
                 }
             }
             .navigationTitle("Download settings")

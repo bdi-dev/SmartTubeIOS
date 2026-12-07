@@ -26578,6 +26578,78 @@
           }
         }
       }
+    },
+    "Download…" : {
+      "comment" : "Submenu title: choose the quality for one download.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download…"
+          }
+        }
+      }
+    },
+    "Default quality" : {
+      "comment" : "Download setting: quality used when none is chosen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default quality"
+          }
+        }
+      }
+    },
+    "Resolution limits apply to downloads from your NAS." : {
+      "comment" : "Footer under the default download quality.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolution limits apply to downloads from your NAS."
+          }
+        }
+      }
+    },
+    "1080p" : {
+      "comment" : "Download quality choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1080p"
+          }
+        }
+      }
+    },
+    "720p" : {
+      "comment" : "Download quality choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "720p"
+          }
+        }
+      }
+    },
+    "Audio only" : {
+      "comment" : "Download quality choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio only"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

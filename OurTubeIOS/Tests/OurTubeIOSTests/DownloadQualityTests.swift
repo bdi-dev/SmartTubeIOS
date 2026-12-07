@@ -18,6 +18,20 @@ struct DownloadQualityTests {
         #expect(DownloadQuality.allCases.filter(\.isAudioOnly) == [.audioOnly])
     }
 
+    @Test("display names")
+    func displayNames() {
+        #expect(DownloadQuality.allCases.map(\.displayName) == ["Auto", "1080p", "720p", "Audio only"])
+    }
+
+    @Test("a menu choice maps to the enqueue options; audio only drops the height cap")
+    func options() {
+        #expect(DownloadOptions(quality: .auto) == DownloadOptions(audioOnly: false, maxHeight: nil))
+        #expect(DownloadOptions(quality: .p1080) == DownloadOptions(audioOnly: false, maxHeight: 1080))
+        #expect(DownloadOptions(quality: .p720) == DownloadOptions(audioOnly: false, maxHeight: 720))
+        #expect(DownloadOptions(quality: .audioOnly) == DownloadOptions(audioOnly: true, maxHeight: nil))
+        #expect(DownloadOptions(quality: .p720, audioOnly: true) == DownloadOptions(audioOnly: true, maxHeight: nil))
+    }
+
     @Test("raw values are stable")
     func rawValues() {
         #expect(DownloadQuality.allCases.map(\.rawValue) == ["auto", "p1080", "p720", "audioOnly"])

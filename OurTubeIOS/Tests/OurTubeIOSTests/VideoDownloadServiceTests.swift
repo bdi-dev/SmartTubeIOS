@@ -760,6 +760,19 @@ struct VideoDownloadServiceAudioOnlyTests {
         #expect(harness.fetcher.assembled.first?.parts == [.audio])
     }
 
+    @Test("Without a choice the default quality applies; an explicit choice replaces it")
+    func defaultAndChosenQuality() async {
+        let harness = makeHarness(maxConcurrent: 3, defaultQuality: .p720)
+        harness.service.enqueue(video: makeVideo("def"), forceServer: true)
+        harness.service.enqueue(video: makeVideo("auto"), quality: .auto)
+        harness.service.enqueue(video: makeVideo("aud"), quality: .audioOnly)
+        #expect(await waitUntil { harness.transfer.started.count == 3 })
+        #expect(harness.fetcher.heightRequests["def"] == [720])
+        #expect(harness.fetcher.heightRequests["auto"] == [nil])
+        #expect(harness.fetcher.audioOnlyRequests["aud"] == true)
+        #expect(harness.store.entry(for: "aud")?.isAudioOnly == true)
+    }
+
     @Test("A normal enqueue is not audio-only")
     func normalIsNotAudioOnly() async {
         let harness = makeHarness()
