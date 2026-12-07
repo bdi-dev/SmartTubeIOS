@@ -61,7 +61,7 @@ struct MiniPlayerView: View {
         }
         .padding(.leading, 4)
         .padding(.trailing, 4)
-        .frame(height: 62)
+        .frame(height: BottomChrome.miniPlayerHeight)
         .background(.regularMaterial)
         .contentShape(Rectangle())
         .onTapGesture { playerState.expand() }

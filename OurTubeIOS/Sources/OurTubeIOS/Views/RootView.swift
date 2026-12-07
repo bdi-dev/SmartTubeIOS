@@ -164,7 +164,6 @@ struct MainTabView: View {
     }
 
     #if !os(tvOS)
-    private static let offlineBannerHeight: CGFloat = 32
 
     /// Shown while the device is offline; tapping it jumps to the Downloads tab.
     @ViewBuilder private var offlineBanner: some View {
@@ -175,7 +174,7 @@ struct MainTabView: View {
                 Label("You're offline — tap to see your downloads", systemImage: "wifi.slash")
                     .font(.footnote)
                     .frame(maxWidth: .infinity)
-                    .frame(height: Self.offlineBannerHeight)
+                    .frame(height: BottomChrome.offlineBannerHeight)
                     .background(Color.orange.opacity(0.9), ignoresSafeAreaEdges: [])
                     .foregroundStyle(.black)
             }
@@ -288,10 +287,10 @@ struct MainTabView: View {
             // The offline banner (drawn by the overlay below) needs room above that as well.
             VStack(spacing: 0) {
                 #if !os(tvOS)
-                if connectivity.isOnline == false { Color.clear.frame(height: Self.offlineBannerHeight) }
+                if connectivity.isOnline == false { Color.clear.frame(height: BottomChrome.offlineBannerHeight) }
                 #endif
                 if playerState.presentation == .miniPlayer || tosState.presentation == .miniPlayer {
-                    Color.clear.frame(height: 62)
+                    Color.clear.frame(height: BottomChrome.miniPlayerHeight)
                 }
             }
         }
@@ -303,7 +302,8 @@ struct MainTabView: View {
                 Color.clear
                 .frame(
                     height: tabBarBottomInset
-                        + (playerState.presentation == .miniPlayer || tosState.presentation == .miniPlayer ? 62 : 0)
+                        + (playerState.presentation == .miniPlayer || tosState.presentation == .miniPlayer
+                            ? BottomChrome.miniPlayerHeight : 0)
                 )
                 .allowsHitTesting(false)
             }

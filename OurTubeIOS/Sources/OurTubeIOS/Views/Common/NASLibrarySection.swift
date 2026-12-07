@@ -108,7 +108,7 @@ struct NASLibrarySection: View {
         switch action {
         case .downloadToDevice:
             NASDeviceDownload.run([item], quality: settingsStore.settings.downloadQuality) {
-                downloadService.enqueue(video: $0, audioOnly: $1, forceServer: $2)
+                downloadService.enqueue(video: $0, forceServer: $2, quality: $1)
             }
         case .keep, .unkeep:
             Task { await nas.setKeep(videoId: item.videoId, keep: !item.keep) }

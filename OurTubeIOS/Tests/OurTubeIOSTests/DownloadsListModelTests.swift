@@ -66,17 +66,20 @@ struct DownloadsListModelTests {
 
     @Test(
         "batch download asks the server for each row in order, with the default quality",
-        arguments: [(DownloadQuality.auto, false), (.audioOnly, true)])
-    func batchDownload(quality: DownloadQuality, audioOnly: Bool) {
+        arguments: DownloadQuality.allCases)
+    func batchDownload(quality: DownloadQuality) {
         var ids: [String] = []
-        var options: [[Bool]] = []
+        var qualities: [DownloadQuality] = []
+        var forced: [Bool] = []
 
         NASDeviceDownload.run([nasItem("c"), nasItem("a"), nasItem("b")], quality: quality) {
             ids.append($0.id)
-            options.append([$1, $2])
+            qualities.append($1)
+            forced.append($2)
         }
 
         #expect(ids == ["c", "a", "b"])
-        #expect(options == Array(repeating: [audioOnly, true], count: 3))
+        #expect(qualities == Array(repeating: quality, count: 3))
+        #expect(forced == Array(repeating: true, count: 3))
     }
 }

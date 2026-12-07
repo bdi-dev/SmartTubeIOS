@@ -106,14 +106,14 @@ extension YtDlpLibraryItem {
 // MARK: - NASDeviceDownload
 
 /// "Download to device" for one or several NAS rows: one request each, in the order shown, from the
-/// server, audio or video as the default download quality says.
+/// server, at the default download quality (audio only, or capped at its height).
 enum NASDeviceDownload {
     static func run(
         _ items: [YtDlpLibraryItem], quality: DownloadQuality,
-        enqueue: (_ video: Video, _ audioOnly: Bool, _ forceServer: Bool) -> Void
+        enqueue: (_ video: Video, _ quality: DownloadQuality, _ forceServer: Bool) -> Void
     ) {
         for item in items {
-            enqueue(Video(libraryItem: item), quality.isAudioOnly, true)
+            enqueue(Video(libraryItem: item), quality, true)
         }
     }
 }

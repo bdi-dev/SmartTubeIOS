@@ -32,7 +32,7 @@ struct TOSMiniPlayerView: View {
                 Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                     .font(.title3)
                     .foregroundStyle(.primary)
-                    .frame(width: 52, height: 62)
+                    .frame(width: 52, height: BottomChrome.miniPlayerHeight)
             }
             .accessibilityIdentifier("tosPlayer.miniPlayer.playPauseButton")
 
@@ -84,12 +84,12 @@ struct TOSMiniPlayerView: View {
                 Image(systemName: "xmark")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
-                    .frame(width: 52, height: 62)
+                    .frame(width: 52, height: BottomChrome.miniPlayerHeight)
             }
             .accessibilityIdentifier("tosPlayer.miniPlayer.closeButton")
         }
         .padding(.leading, 4)
-        .frame(height: 62)
+        .frame(height: BottomChrome.miniPlayerHeight)
         .background(.regularMaterial)
         // Without this, SwiftUI flattens this HStack's accessibility tree so each
         // child Button (play/pause, expand, close) inherits THIS container's

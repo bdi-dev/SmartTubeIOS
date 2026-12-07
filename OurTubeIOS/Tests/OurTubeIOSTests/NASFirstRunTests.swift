@@ -76,9 +76,13 @@ private final class ProbeClient: YtDlpServerClient, @unchecked Sendable {
 @MainActor
 @Suite("NASFirstRunViewModel")
 struct NASFirstRunViewModelTests {
+    private func probe(_ client: ProbeClient) async -> NASConnectionResult? {
+        await NASAccountViewModel().testConnection(client: client, host: "nas.example")
+    }
+
     @Test("a working server names the person")
     func connected() async {
-        let result = await NASFirstRunViewModel.probe(ProbeClient())
+        let result = await probe(ProbeClient())
         #expect(result == .connected(name: "Sam", version: 6))
     }
 
@@ -86,7 +90,7 @@ struct NASFirstRunViewModelTests {
     func badToken() async {
         let client = ProbeClient()
         client.meResult = .failure(YtDlpServerError(message: "no", status: 401))
-        let result = await NASFirstRunViewModel.probe(client)
+        let result = await probe(client)
         #expect(result == .badToken)
     }
 
@@ -94,12 +98,12 @@ struct NASFirstRunViewModelTests {
     func oldServer() async {
         let client = ProbeClient()
         client.meResult = .failure(YtDlpServerError(message: "none", status: 404))
-        let ok = await NASFirstRunViewModel.probe(client)
+        let ok = await probe(client)
         #expect(ok == .connected(name: nil, version: 6))
         #expect(client.calls == ["health", "me", "library"])
 
         client.libraryFailure = YtDlpServerError(message: "no", status: 401)
-        let refused = await NASFirstRunViewModel.probe(client)
+        let refused = await probe(client)
         #expect(refused == .badToken)
     }
 
@@ -107,15 +111,19 @@ struct NASFirstRunViewModelTests {
     func healthFailures() async {
         let client = ProbeClient()
         client.healthResult = .failure(YtDlpServerError(message: "offline", isTransient: true))
-        let offline = await NASFirstRunViewModel.probe(client)
-        #expect(offline == .unreachable(reason: "offline"))
+        let offline = await probe(client)
+        guard case .unreachable(let reason) = offline else {
+            Issue.record("expected unreachable, got \(String(describing: offline))")
+            return
+        }
+        #expect(reason.contains("nas.example"))
 
         client.healthResult = .failure(YtDlpServerError(message: "HTTP 404", status: 404))
-        let wrong = await NASFirstRunViewModel.probe(client)
+        let wrong = await probe(client)
         #expect(wrong == .notAnOurTubeServer)
 
         client.healthResult = .success(YtDlpHealth(ok: false, ytdlpVersion: nil, apiVersion: nil))
-        let notOK = await NASFirstRunViewModel.probe(client)
+        let notOK = await probe(client)
         #expect(notOK == .notAnOurTubeServer)
     }
 

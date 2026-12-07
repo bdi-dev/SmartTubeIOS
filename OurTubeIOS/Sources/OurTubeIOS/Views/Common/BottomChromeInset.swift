@@ -1,6 +1,14 @@
 import OurTubeIOSCore
 import SwiftUI
 
+// MARK: - BottomChrome
+
+/// Heights of what is drawn over the bottom edge of the tabs.
+enum BottomChrome {
+    static let miniPlayerHeight: CGFloat = 62
+    static let offlineBannerHeight: CGFloat = 32
+}
+
 #if os(iOS)
 extension View {
     /// Lifts a bar pinned to the bottom of a tab above what `MainTabView` draws over that edge: the
@@ -15,19 +23,15 @@ extension View {
 /// The same transparent placeholder `MainTabView` reserves. Its own inset sits outside the tab's
 /// `NavigationStack`, so a bar pinned inside the tab has to make the room itself.
 private struct BottomChromeInset: ViewModifier {
-    /// These match the heights in `MainTabView` and `MiniPlayerView`.
-    private static let miniPlayerHeight: CGFloat = 62
-    private static let offlineBannerHeight: CGFloat = 32
-
     @Environment(PlayerStateStore.self) private var playerState
     @Environment(TOSPlayerStateStore.self) private var tosState
 
     private var height: CGFloat {
         var height: CGFloat = 0
         if playerState.presentation == .miniPlayer || tosState.presentation == .miniPlayer {
-            height += Self.miniPlayerHeight
+            height += BottomChrome.miniPlayerHeight
         }
-        if ConnectivityMonitor.shared.isOnline == false { height += Self.offlineBannerHeight }
+        if ConnectivityMonitor.shared.isOnline == false { height += BottomChrome.offlineBannerHeight }
         return height
     }
 

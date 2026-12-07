@@ -182,7 +182,7 @@ private struct DownloadsListControls: ViewModifier {
             confirming = Deletion(videoIds: nasIds, fromNAS: true)
         case .downloadToDevice:
             NASDeviceDownload.run(selectedNAS, quality: settingsStore.settings.downloadQuality) {
-                downloadService.enqueue(video: $0, audioOnly: $1, forceServer: $2)
+                downloadService.enqueue(video: $0, forceServer: $2, quality: $1)
             }
             finish()
         case .keep, .unkeep:
