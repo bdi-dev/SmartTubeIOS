@@ -26854,6 +26854,18 @@
           }
         }
       }
+    },
+    "Sign in to iCloud to use iCloud sync" : {
+      "comment" : "Settings > General, under Sync to iCloud.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to iCloud to use iCloud sync"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

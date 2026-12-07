@@ -37,6 +37,10 @@ enum AccessibilityID {
 
     enum Settings {
         static let useTOSPlayerOnIOSToggle = "settings.useTOSPlayerOnIOSToggle"
+        static let iCloudSyncToggle = "settings.iCloudSyncToggle"
+        static let sponsorBlockToggle = "settings.sponsorBlockToggle"
+        static let sponsorBlockExcludedChannels = "settings.sponsorBlockExcludedChannels"
+        static func sponsorBlockAction(_ category: String) -> String { "settings.sponsorBlock.\(category)" }
         static let iCloudUnavailableNote = "settings.iCloudUnavailableNote"
         static let autoDownloadWatchLaterToggle = "settings.autoDownloadWatchLaterToggle"
         static let autoDownloadWiFiOnlyToggle = "settings.autoDownloadWiFiOnlyToggle"

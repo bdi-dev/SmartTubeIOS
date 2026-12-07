@@ -13,6 +13,9 @@ private let syncLog = Logger(subsystem: appSubsystem, category: "iCloudSync")
 // Task #98: opt-in sync toggle. syncEnabled is set by the app layer (SettingsStore)
 // and defaults to false. All iCloud KV keys are prefixed with "ourtube_" to
 // avoid collisions with other apps sharing the same container.
+//
+// A build without the iCloud entitlement (free Apple ID, SideStore) never touches the
+// key-value store: see ICloudAvailability.
 
 // MARK: - SyncableStore keys
 
@@ -40,7 +43,10 @@ public actor iCloudSyncManager {
 
     // MARK: - Storage
 
-    private let kvStore = NSUbiquitousKeyValueStore.default
+    private let isEntitled: Bool
+    private let makeStore: @Sendable () -> any UbiquitousKeyValueStoring
+    /// Only read behind an `isEntitled` check.
+    private var kvStore: any UbiquitousKeyValueStoring { makeStore() }
 
     // MARK: - External change stream
 
@@ -53,7 +59,14 @@ public actor iCloudSyncManager {
 
     // MARK: - Lifecycle
 
-    private init() {}
+    /// Tests pass their own values; the app uses `shared`.
+    init(
+        isEntitled: Bool = ICloudAvailability.isEntitled(bundle: .main),
+        makeStore: @escaping @Sendable () -> any UbiquitousKeyValueStoring = { NSUbiquitousKeyValueStore.default }
+    ) {
+        self.isEntitled = isEntitled
+        self.makeStore = makeStore
+    }
 
     /// Begin listening for external iCloud KV changes. Call once on app launch.
     /// Calling `synchronize()` pulls the latest values from the server.
@@ -61,6 +74,7 @@ public actor iCloudSyncManager {
     /// with SyncedDefaults Code=8888 "No account" — guard against this so the error
     /// does not pollute device logs.
     public func start() {
+        guard isEntitled else { return }
         guard FileManager.default.ubiquityIdentityToken != nil else {
             // No iCloud account on this device — register for identity changes so we
             // can start syncing if the user signs in while the app is running.
@@ -79,9 +93,9 @@ public actor iCloudSyncManager {
     // MARK: - Push
 
     /// Encodes `value` as JSON and pushes it to the iCloud KV store.
-    /// No-op when `syncEnabled` is `false`.
+    /// No-op when `syncEnabled` is `false` or the build has no iCloud entitlement.
     public func push<T: Codable & Sendable>(_ store: SyncableStore, _ value: T) {
-        guard syncEnabled else { return }
+        guard isEntitled, syncEnabled else { return }
         do {
             let data = try JSONEncoder().encode(value)
             kvStore.set(data, forKey: store.rawValue)
@@ -96,7 +110,7 @@ public actor iCloudSyncManager {
     /// Reads and JSON-decodes a value from the iCloud KV store.
     /// Returns `nil` when the key is absent or decoding fails.
     public func pull<T: Codable & Sendable>(_ store: SyncableStore, as type: T.Type) -> T? {
-        guard let data = kvStore.data(forKey: store.rawValue) else { return nil }
+        guard isEntitled, let data = kvStore.data(forKey: store.rawValue) else { return nil }
         return try? JSONDecoder().decode(type, from: data)
     }
 

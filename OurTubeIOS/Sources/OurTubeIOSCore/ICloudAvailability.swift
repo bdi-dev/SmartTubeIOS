@@ -28,9 +28,25 @@ public enum ICloudAvailability: Equatable, Sendable {
         infoValue as? Bool == true
     }
 
+    public static func isEntitled(bundle: Bundle) -> Bool {
+        isEntitled(infoValue: bundle.object(forInfoDictionaryKey: infoPlistKey))
+    }
+
     public static func current(bundle: Bundle = .main) -> ICloudAvailability {
         ICloudAvailability(
-            entitled: isEntitled(infoValue: bundle.object(forInfoDictionaryKey: infoPlistKey)),
+            entitled: isEntitled(bundle: bundle),
             hasIdentityToken: FileManager.default.ubiquityIdentityToken != nil)
     }
 }
+
+// MARK: - Key-value store seam
+
+/// The calls the app makes on `NSUbiquitousKeyValueStore`, so tests can count them.
+package protocol UbiquitousKeyValueStoring: AnyObject {
+    func data(forKey key: String) -> Data?
+    func set(_ value: Data?, forKey key: String)
+    @discardableResult
+    func synchronize() -> Bool
+}
+
+extension NSUbiquitousKeyValueStore: UbiquitousKeyValueStoring {}

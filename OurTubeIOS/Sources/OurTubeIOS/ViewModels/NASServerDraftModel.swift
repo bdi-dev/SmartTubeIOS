@@ -32,6 +32,8 @@ final class NASServerDraftModel {
     }
     /// The token in the Keychain, as last read or written here.
     private(set) var savedToken = ""
+    @ObservationIgnored private var savedURL: URL?
+    @ObservationIgnored private var isLoaded = false
     private(set) var testResult: NASConnectionResult?
     private(set) var isTesting = false
     let account = NASAccountViewModel()
@@ -54,17 +56,30 @@ final class NASServerDraftModel {
         self.userDefaults = defaults
     }
 
-    /// Fills the fields from what is saved. A field with an unsaved edit is left alone.
-    func load(from store: SettingsStore) {
-        savedToken = YtDlpServerConfig.current(defaults: userDefaults, keychain: keychain).token ?? ""
-        if !urlEdited {
-            urlText = store.settings.ytDlpServerURL?.absoluteString ?? ""
-            urlEdited = false
-        }
-        if !tokenEdited {
-            tokenText = savedToken
-            tokenEdited = false
-        }
+    /// Fills the fields from what is saved, the first time and whenever the saved address or token
+    /// changed elsewhere (an accepted invite). Such a change wins over anything half typed, so old
+    /// details are never tested or saved over new ones. Returns `true` for a change elsewhere.
+    @discardableResult
+    func load(from store: SettingsStore) -> Bool {
+        let token = YtDlpServerConfig.current(defaults: userDefaults, keychain: keychain).token ?? ""
+        let url = store.settings.ytDlpServerURL
+        guard !isLoaded || token != savedToken || url != savedURL else { return false }
+        let changedElsewhere = isLoaded
+        isLoaded = true
+        savedToken = token
+        savedURL = url
+        urlText = url?.absoluteString ?? ""
+        tokenText = token
+        urlEdited = false
+        tokenEdited = false
+        testResult = nil
+        return changedElsewhere
+    }
+
+    /// `load`, then asks the server again if the details changed. Returns that request.
+    @discardableResult
+    func reloadIfSavedChanged(_ store: SettingsStore) -> Task<Void, Never>? {
+        load(from: store) ? Task { await self.refreshAccount(store) } : nil
     }
 
     // MARK: Hints
@@ -92,18 +107,28 @@ final class NASServerDraftModel {
     /// changed; the view ignores it, tests await it.
     @discardableResult
     func commit(_ field: Field, into store: SettingsStore) -> Task<Void, Never>? {
+        if let reloaded = reloadIfSavedChanged(store) { return reloaded }
         let changed =
             switch field {
             case .url: saveURL(into: store)
             case .token: saveToken()
             }
-        guard changed else { return nil }
-        return Task { await self.refreshAccount(store) }
+        return changed ? Task { await self.refreshAccount(store) } : nil
+    }
+
+    /// `commit` for both fields with one account request, for leaving the screen or the app.
+    @discardableResult
+    func commitAll(into store: SettingsStore) -> Task<Void, Never>? {
+        if let reloaded = reloadIfSavedChanged(store) { return reloaded }
+        let urlChanged = saveURL(into: store)
+        let tokenChanged = saveToken()
+        return urlChanged || tokenChanged ? Task { await self.refreshAccount(store) } : nil
     }
 
     /// Removes the personal token from the Keychain; the server URL stays, so a new token can be pasted.
     @discardableResult
     func signOut(_ store: SettingsStore) -> Task<Void, Never> {
+        load(from: store)
         tokenText = ""
         saveToken()
         testResult = nil
@@ -117,6 +142,7 @@ final class NASServerDraftModel {
 
     /// Saves both fields, then checks the server and the token.
     func testConnection(into store: SettingsStore) async {
+        load(from: store)
         guard canTest else { return }
         saveURL(into: store)
         saveToken()
@@ -142,6 +168,7 @@ final class NASServerDraftModel {
         guard url != nil || NASCredentialValidator.urlIssue(urlText) == .empty else { return false }
         urlEdited = false
         guard url != store.settings.ytDlpServerURL else { return false }
+        savedURL = url
         store.settings.ytDlpServerURL = url
         return true
     }

@@ -1,18 +1,6 @@
 import Foundation
 import OurTubeIOSCore
 
-// MARK: - Key-value store seam
-
-/// The three calls made on `NSUbiquitousKeyValueStore`, so tests can count them.
-protocol UbiquitousKeyValueStoring: AnyObject {
-    func data(forKey key: String) -> Data?
-    func set(_ value: Data?, forKey key: String)
-    @discardableResult
-    func synchronize() -> Bool
-}
-
-extension NSUbiquitousKeyValueStore: UbiquitousKeyValueStoring {}
-
 // MARK: - UbiquitousSettingsCloudStore
 
 /// The iCloud copy of the synced settings: one value in the key-value store. While unavailable (no

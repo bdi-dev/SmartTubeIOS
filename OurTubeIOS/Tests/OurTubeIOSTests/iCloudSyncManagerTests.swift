@@ -80,3 +80,56 @@ struct iCloudSyncManagerTests {
         _ = result
     }
 }
+
+// MARK: - Entitlement flag
+
+private final class CountingKeyValueStore: UbiquitousKeyValueStoring, @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [String: Data] = [:]
+    private var count = 0
+
+    var calls: Int { lock.withLock { count } }
+
+    func data(forKey key: String) -> Data? {
+        lock.withLock {
+            count += 1
+            return values[key]
+        }
+    }
+    func set(_ value: Data?, forKey key: String) {
+        lock.withLock {
+            count += 1
+            values[key] = value
+        }
+    }
+    func synchronize() -> Bool {
+        lock.withLock { count += 1 }
+        return true
+    }
+}
+
+@Suite("iCloudSyncManager entitlement flag")
+struct ICloudSyncManagerEntitlementTests {
+    @Test("without the entitlement start, push and pull never touch the store")
+    func notEntitled() async {
+        let backing = CountingKeyValueStore()
+        let manager = iCloudSyncManager(isEntitled: false, makeStore: { backing })
+        manager.syncEnabled = true
+        await manager.start()
+        await manager.push(.subscriptions, ["a": "b"])
+        let pulled = await manager.pull(.subscriptions, as: [String: String].self)
+        #expect(pulled == nil)
+        #expect(backing.calls == 0)
+    }
+
+    @Test("with the entitlement push and pull use the store")
+    func entitled() async {
+        let backing = CountingKeyValueStore()
+        let manager = iCloudSyncManager(isEntitled: true, makeStore: { backing })
+        manager.syncEnabled = true
+        await manager.push(.subscriptions, ["a": "b"])
+        let pulled = await manager.pull(.subscriptions, as: [String: String].self)
+        #expect(pulled == ["a": "b"])
+        #expect(backing.calls == 2)
+    }
+}

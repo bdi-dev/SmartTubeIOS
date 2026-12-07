@@ -34,7 +34,7 @@ extension SettingsView {
             Toggle("Only on Wi-Fi", isOn: $store.settings.autoDownloadOnlyOnWiFi)
                 .disabled(!store.settings.autoDownloadWatchLater)
                 .accessibilityIdentifier(AccessibilityID.Settings.autoDownloadWiFiOnlyToggle)
-            YtDlpServerSettingsRows()
+            YtDlpServerSettingsRows(draft: nasDraft, focus: $nasFocus)
             #if os(iOS)
             Toggle("New upload alerts", isOn: $store.settings.notifyNewUploads)
                 .accessibilityIdentifier(AccessibilityID.Settings.notifyNewUploadsToggle)
@@ -62,12 +62,11 @@ extension SettingsView {
 /// saved on Return, on leaving the field or by "Test connection", never per keystroke.
 private struct YtDlpServerSettingsRows: View {
     @Environment(SettingsStore.self) private var store
-    @State private var draft = NASServerDraftModel()
-    @FocusState private var focus: NASServerDraftModel.Field?
+    let draft: NASServerDraftModel
+    let focus: FocusState<NASServerDraftModel.Field?>.Binding
 
     var body: some View {
         @Bindable var store = store
-        // Modifiers on a Group apply to every row, so the screen-wide ones sit on the picker only.
         Picker(selection: $store.settings.ytDlpMode) {
             Text("Off", bundle: .module).tag(YtDlpMode.off)
             Text("Fallback", bundle: .module).tag(YtDlpMode.fallback)
@@ -76,13 +75,6 @@ private struct YtDlpServerSettingsRows: View {
             Text("yt-dlp server", bundle: .module)
         }
         .accessibilityIdentifier(AccessibilityID.Settings.ytDlpModePicker)
-        .task {
-            draft.load(from: store)
-            await draft.refreshAccount(store)
-        }
-        .onChange(of: focus) { previous, _ in
-            if let previous { draft.commit(previous, into: store) }
-        }
         if store.settings.ytDlpMode != .off {
             serverRows
         }
@@ -99,9 +91,8 @@ private struct YtDlpServerSettingsRows: View {
         .textInputAutocapitalization(.never)
         #endif
         .autocorrectionDisabled()
-        .focused($focus, equals: .url)
+        .focused(focus, equals: .url)
         .onSubmit { draft.commit(.url, into: store) }
-        .onDisappear { draft.commit(.url, into: store) }
         .accessibilityIdentifier(AccessibilityID.Settings.ytDlpURLField)
         if let issue = draft.urlIssue {
             hint(Self.hint(for: issue), id: AccessibilityID.Settings.ytDlpURLHint)
@@ -110,9 +101,8 @@ private struct YtDlpServerSettingsRows: View {
             Text("Token", bundle: .module)
         }
         .autocorrectionDisabled()
-        .focused($focus, equals: .token)
+        .focused(focus, equals: .token)
         .onSubmit { draft.commit(.token, into: store) }
-        .onDisappear { draft.commit(.token, into: store) }
         .accessibilityIdentifier(AccessibilityID.Settings.ytDlpTokenField)
         if let issue = draft.tokenIssue {
             hint(Self.hint(for: issue), id: AccessibilityID.Settings.ytDlpTokenHint)
@@ -204,6 +194,39 @@ private struct YtDlpServerSettingsRows: View {
         case .idle, .unsupported:
             EmptyView()
         }
+    }
+}
+
+// MARK: - Field lifecycle
+
+/// Loading and committing for the server fields, attached to the Settings form: unlike a row, it
+/// stays put while the list scrolls.
+struct NASServerFieldCommits: ViewModifier {
+    let draft: NASServerDraftModel
+    let focus: NASServerDraftModel.Field?
+    let store: SettingsStore
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        content
+            .task(id: store.settings.ytDlpMode == .off) {
+                draft.load(from: store)
+                if store.settings.ytDlpMode != .off { await draft.refreshAccount(store) }
+            }
+            // An invite accepted while this screen is open changes the token, the address or both.
+            .task {
+                let changes = NotificationCenter.default.notifications(named: YtDlpServerConfig.tokenDidChange)
+                    .map { _ in () }
+                for await _ in changes { draft.reloadIfSavedChanged(store) }
+            }
+            .onChange(of: store.settings.ytDlpServerURL) { draft.reloadIfSavedChanged(store) }
+            .onChange(of: focus) { previous, _ in
+                if let previous { draft.commit(previous, into: store) }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active { draft.commitAll(into: store) }
+            }
+            .onDisappear { draft.commitAll(into: store) }
     }
 }
 #endif

@@ -22,6 +22,15 @@ private final class CountingKeychain: KeychainStore, @unchecked Sendable {
     }
 }
 
+private final class UsedDetails: @unchecked Sendable {
+    private let lock = NSLock()
+    private var list: [String] = []
+    var details: [String] { lock.withLock { list } }
+    func record(_ url: URL, _ token: String) {
+        lock.withLock { list.append("\(url.absoluteString) \(token)") }
+    }
+}
+
 @Suite("NAS server draft fields")
 @MainActor
 struct NASServerDraftModelTests {
@@ -100,14 +109,59 @@ struct NASServerDraftModelTests {
         #expect(rig.store.settings.ytDlpServerURL?.absoluteString == address)
     }
 
-    @Test("an untouched field never overwrites what an invite saved meanwhile")
-    func staleDraftNotSaved() throws {
+    @Test("details saved elsewhere replace the drafts instead of being overwritten")
+    func inviteWhileOpen() async throws {
         let rig = try rig()
-        YtDlpServerConfig.saveToken(token, keychain: rig.keychain, defaults: rig.defaults)
-        rig.store.settings.ytDlpServerURL = URL(string: address)
-        #expect(rig.model.commit(.token, into: rig.store) == nil)
-        #expect(rig.model.commit(.url, into: rig.store) == nil)
-        #expect(rig.store.settings.ytDlpServerURL?.absoluteString == address)
+        rig.model.urlText = address
+        rig.model.tokenText = token
+        await rig.model.commitAll(into: rig.store)?.value
+        // Half typed over the old token when an invite for the same server is accepted.
+        rig.model.tokenText = token + "typed"
+        let invited = String(repeating: "z9", count: 12)
+        YtDlpServerConfig.saveToken(invited, keychain: rig.keychain, defaults: rig.defaults)
+        let writes = rig.keychain.writes
+
+        await rig.model.commit(.token, into: rig.store)?.value
+
+        #expect(rig.model.tokenText == invited)
+        #expect(rig.model.savedToken == invited)
+        #expect(rig.keychain.writes == writes)
+    }
+
+    @Test("Test connection after an invite tests the new address and token")
+    func testAfterInvite() async throws {
+        let suite = "NASServerDraftModelTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let keychain = InMemoryKeychainStore()
+        let used = UsedDetails()
+        let model = NASServerDraftModel(
+            makeClient: { url, token in
+                used.record(url, token)
+                return ProbeFakeClient()
+            }, keychain: keychain, defaults: defaults)
+        let store = SettingsStore(ephemeral: true)
+        store.settings.ytDlpServerURL = URL(string: address)
+        YtDlpServerConfig.saveToken(token, keychain: keychain, defaults: defaults)
+        model.load(from: store)
+
+        let invited = String(repeating: "z9", count: 12)
+        YtDlpServerConfig.saveToken(invited, keychain: keychain, defaults: defaults)
+        store.settings.ytDlpServerURL = URL(string: "http://other.local:8791")
+        await model.testConnection(into: store)
+
+        #expect(used.details == ["http://other.local:8791 \(invited)"])
+        #expect(model.urlText == "http://other.local:8791")
+        #expect(store.settings.ytDlpServerURL?.host() == "other.local")
+    }
+
+    @Test("leaving saves both fields with one account request")
+    func commitAll() async throws {
+        let rig = try rig()
+        rig.model.urlText = address
+        rig.model.tokenText = token
+        await rig.model.commitAll(into: rig.store)?.value
+        #expect(rig.model.commitAll(into: rig.store) == nil)
+        #expect(rig.client.calls == ["me"])
         #expect(rig.keychain.writes == 1)
     }
 

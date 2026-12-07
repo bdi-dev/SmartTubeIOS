@@ -38,6 +38,17 @@ struct ICloudAvailabilityTests {
     }
 }
 
+@Suite("Sync to iCloud toggle")
+@MainActor
+struct ICloudToggleReasonTests {
+    @Test("the toggle is disabled with a reason unless iCloud is available")
+    func reasons() {
+        #expect(SettingsView.iCloudUnavailableReason(.available) == nil)
+        #expect(SettingsView.iCloudUnavailableReason(.notInBuild) == "iCloud sync is not part of this build")
+        #expect(SettingsView.iCloudUnavailableReason(.signedOut) == "Sign in to iCloud to use iCloud sync")
+    }
+}
+
 // MARK: - The cloud store
 
 private final class RecordingKeyValueStore: UbiquitousKeyValueStoring, @unchecked Sendable {
