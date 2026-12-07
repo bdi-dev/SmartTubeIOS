@@ -68,6 +68,7 @@ public final class SettingsSyncCoordinator {
     public static let debounceSeconds: TimeInterval = 3
     /// Push attempts per sync when the NAS answers 409.
     public static let maxConflictRetries = 3
+    static let serverTooOldMessage = "This NAS server does not support settings sync yet"
     private static let newerMessage = "This copy is from a newer app or unreadable; not updating it"
 
     public private(set) var cloudStatus: SettingsSyncStatus = .off
@@ -264,7 +265,11 @@ public final class SettingsSyncCoordinator {
             return
         }
         cloudStatus = cloud.isAvailable ? .idle(lastSync: nil) : .unavailable(cloud.unavailableReason)
-        remoteStatus = remote.isConfigured ? .idle(lastSync: nil) : .off
+        if !remote.isConfigured {
+            remoteStatus = .off
+        } else {
+            remoteStatus = remoteUnavailable ? .unavailable(Self.serverTooOldMessage) : .idle(lastSync: nil)
+        }
     }
 
     // MARK: Sync loop
@@ -524,10 +529,22 @@ public final class SettingsSyncCoordinator {
         }
         if case SettingsRemoteError.serverTooOld = error {
             remoteUnavailable = true
-            setRemote(.unavailable("This NAS server does not support settings sync yet"))
+            setRemote(.unavailable(Self.serverTooOldMessage))
         } else {
             setRemote(.failed(Self.message(for: error)))
         }
+    }
+
+}
+
+// MARK: - What the app shows
+
+extension SettingsSyncCoordinator {
+    /// The address waiting for confirmation under `key`, to show to the person; nil when the other
+    /// copy has no address (it was removed there).
+    public func pendingAddress(for key: String) -> String? {
+        guard case .string(let address)? = pendingEntries[key]?.value else { return nil }
+        return address
     }
 
     private static func message(for error: Error) -> String {

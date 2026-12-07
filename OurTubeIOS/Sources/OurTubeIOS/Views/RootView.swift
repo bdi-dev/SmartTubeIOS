@@ -52,6 +52,7 @@ public struct RootView: View {
         }
         .tint(store.settings.accentColor.color)
         .preferredColorScheme(store.settings.themeName.colorScheme)
+        .modifier(SettingsSyncLifecycle())
         #if !os(tvOS)
         .task {
             // PlayerView shows the toast itself while it is on screen.

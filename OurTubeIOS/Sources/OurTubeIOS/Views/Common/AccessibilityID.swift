@@ -81,6 +81,14 @@ enum AccessibilityID {
         static let nasStatusList = "settings.nasStatusList"
         static let nasStatusRefreshButton = "settings.nasStatusRefreshButton"
         static let nasStatusMessage = "settings.nasStatusMessage"
+        static let settingsSyncToggle = "settings.settingsSyncToggle"
+        static let settingsSyncCloudStatus = "settings.settingsSyncCloudStatus"
+        static let settingsSyncNASStatus = "settings.settingsSyncNASStatus"
+        static let settingsSyncNowButton = "settings.settingsSyncNowButton"
+        static let settingsSyncResetButton = "settings.settingsSyncResetButton"
+        static func settingsSyncPending(_ key: String) -> String { "settings.settingsSyncPending.\(key)" }
+        static func settingsSyncAccept(_ key: String) -> String { "settings.settingsSyncAccept.\(key)" }
+        static func settingsSyncDecline(_ key: String) -> String { "settings.settingsSyncDecline.\(key)" }
     }
 
     enum VideoCard {

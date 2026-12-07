@@ -27537,6 +27537,294 @@
           }
         }
       }
+    },
+    "Sync settings" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync settings"
+          }
+        }
+      }
+    },
+    "Settings sync" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings sync"
+          }
+        }
+      }
+    },
+    "Keeps your app settings when you reinstall or add a device; the newest change wins. Sign-ins, the server token and the PIN stay on this device. This is separate from Sync to iCloud, which covers subscriptions, feeds, watch positions and the queue." : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeps your app settings when you reinstall or add a device; the newest change wins. Sign-ins, the server token and the PIN stay on this device. This is separate from Sync to iCloud, which covers subscriptions, feeds, watch positions and the queue."
+          }
+        }
+      }
+    },
+    "Sync now" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync now"
+          }
+        }
+      }
+    },
+    "Reset NAS copy" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset NAS copy"
+          }
+        }
+      }
+    },
+    "Delete the settings stored on the NAS?" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the settings stored on the NAS?"
+          }
+        }
+      }
+    },
+    "Settings on this device do not change. They are uploaded again at the next sync." : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings on this device do not change. They are uploaded again at the next sync."
+          }
+        }
+      }
+    },
+    "No address: it was removed on another device." : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No address: it was removed on another device."
+          }
+        }
+      }
+    },
+    "Your server token is sent to this address, so only accept one you recognise." : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your server token is sent to this address, so only accept one you recognise."
+          }
+        }
+      }
+    },
+    "Use the iCloud address" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the iCloud address"
+          }
+        }
+      }
+    },
+    "Keep this device's address" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep this device's address"
+          }
+        }
+      }
+    },
+    "iCloud: off" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud: off"
+          }
+        }
+      }
+    },
+    "iCloud: %@" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud: %@"
+          }
+        }
+      }
+    },
+    "iCloud: ready" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud: ready"
+          }
+        }
+      }
+    },
+    "iCloud: synced %@" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud: synced %@"
+          }
+        }
+      }
+    },
+    "iCloud: syncing…" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud: syncing…"
+          }
+        }
+      }
+    },
+    "NAS: sign in to sync" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAS: sign in to sync"
+          }
+        }
+      }
+    },
+    "NAS: this server does not support settings sync yet" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAS: this server does not support settings sync yet"
+          }
+        }
+      }
+    },
+    "NAS: ready" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAS: ready"
+          }
+        }
+      }
+    },
+    "NAS: synced %@" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAS: synced %@"
+          }
+        }
+      }
+    },
+    "NAS: syncing…" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAS: syncing…"
+          }
+        }
+      }
+    },
+    "NAS: %@" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAS: %@"
+          }
+        }
+      }
+    },
+    "iCloud has a different NAS server address" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud has a different NAS server address"
+          }
+        }
+      }
+    },
+    "iCloud has a different PO token service address" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud has a different PO token service address"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

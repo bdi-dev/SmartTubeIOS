@@ -9,10 +9,13 @@ private let settingsLog = Logger(subsystem: appSubsystem, category: "Settings")
 //
 // Persists `AppSettings` in `UserDefaults` and notifies observers via
 // `@Observable`.  Used as an `@Environment` value throughout the app.
+//
+// It is also the host of settings sync (docs/how-to/settings-sync.md): every change the
+// person makes is stamped; values written by sync or by the NAS server's defaults are not.
 
 @MainActor
 @Observable
-public final class SettingsStore {
+public final class SettingsStore: SettingsSyncHost {
 
     public var settings: AppSettings {
         didSet {
@@ -22,8 +25,29 @@ public final class SettingsStore {
                 )
             }
             self.save()
+            self.recordChange(from: oldValue)
         }
     }
+
+    /// The device-local "Sync settings" switch. Kept outside `AppSettings` so it is never synced.
+    public var isSyncEnabled: Bool {
+        didSet {
+            guard isSyncEnabled != oldValue else { return }
+            if !ephemeral { UserDefaults.standard.set(isSyncEnabled, forKey: Self.syncEnabledKey) }
+            sync?.syncEnabledDidChange()
+        }
+    }
+
+    /// The running sync; nil until `startSync`. It holds this store, and both live as long as the app.
+    public private(set) var sync: SettingsSyncCoordinator?
+
+    static let syncEnabledKey = "ourtube_settings_sync_enabled"
+
+    /// nil while `init` runs, so launch-argument overrides are not recorded as the person's changes.
+    @ObservationIgnored private var tracker: SettingsChangeTracker?
+    @ObservationIgnored private var recordedValues: [String: JSONValue] = [:]
+    @ObservationIgnored private var isWritingUnstamped = false
+    @ObservationIgnored private var tokenObservation: Task<Void, Never>?
 
     /// Whether iOS uses the YouTube IFrame (TOS-compliant) player instead of AVPlayer.
     /// Persisted in `AppSettings`; UI tests override it with launch arguments. Read only by
@@ -39,9 +63,12 @@ public final class SettingsStore {
     public init(ephemeral: Bool = false) {
         self.ephemeral = ephemeral
         if ephemeral {
+            self.isSyncEnabled = true
             self.settings = AppSettings()
+            startRecording(stamping: EphemeralSettingsStamping())
             return
         }
+        self.isSyncEnabled = UserDefaults.standard.object(forKey: Self.syncEnabledKey) as? Bool ?? true
         if let data = UserDefaults.standard.data(forKey: Self.key),
             let decoded = try? JSONDecoder().decode(AppSettings.self, from: data)
         {
@@ -75,6 +102,7 @@ public final class SettingsStore {
         if ProcessInfo.processInfo.arguments.contains("--uitesting-disable-tos-player-on-ios") {
             self.useTOSPlayerOnIOS = false
         }
+        startRecording(stamping: UserDefaultsSettingsStamping())
     }
 
     private func save() {
@@ -88,4 +116,117 @@ public final class SettingsStore {
     public func reset() {
         settings = AppSettings()
     }
+
+    // MARK: - Change stamps
+
+    private func startRecording(stamping: any SettingsStamping) {
+        tracker = SettingsChangeTracker(stamping: stamping)
+        recordedValues = SettingsSnapshot.values(of: settings)
+    }
+
+    private func recordChange(from oldValue: AppSettings) {
+        guard let tracker else { return }
+        if isWritingUnstamped {
+            recordedValues = SettingsSnapshot.values(of: settings)
+        } else {
+            let recorded = tracker.record(from: recordedValues, to: settings)
+            recordedValues = recorded.values
+            sync?.localDidChange(keys: recorded.changedKeys)
+        }
+        // The cached NAS copy belongs to the old server.
+        if settings.ytDlpServerURL != oldValue.ytDlpServerURL { nasCredentialsDidChange() }
+    }
+
+    private func writeUnstamped(_ newSettings: AppSettings) {
+        isWritingUnstamped = true
+        defer { isWritingUnstamped = false }
+        settings = newSettings
+    }
+
+    /// Lets the NAS server's suggestions change settings the person never set. `change` gets the keys
+    /// that have no stamp and must leave the others alone; what it writes is not stamped, so the
+    /// person's synced copy still wins over it.
+    func applyServerDefaults(_ change: (inout AppSettings, _ unstampedKeys: Set<String>) -> Void) {
+        guard let tracker else { return }
+        // Settings customised before sync existed get their stamps first.
+        tracker.migrateIfNeeded(settings: settings)
+        var updated = settings
+        change(&updated, SettingsSyncPolicy.trackedKeys.subtracting(tracker.stamps.keys))
+        writeUnstamped(updated)
+    }
+
+    // MARK: - SettingsSyncHost
+
+    public var currentSettings: AppSettings { settings }
+
+    public func applyRemoteSettings(_ settings: AppSettings) {
+        writeUnstamped(settings)
+    }
+
+    // MARK: - Sync lifecycle
+
+    /// Starts syncing with iCloud and the NAS. Safe to call more than once; does nothing for an
+    /// ephemeral store (UI-test fixtures).
+    public func startSync() {
+        guard !ephemeral else { return }
+        startSync(
+            cloud: UbiquitousSettingsCloudStore(),
+            remote: URLSessionSettingsRemote(config: { YtDlpServerConfig.current() }))
+    }
+
+    /// Tests pass fakes.
+    func startSync(
+        cloud: any SettingsCloudStore,
+        remote: any SettingsRemoteStore,
+        center: NotificationCenter = .default,
+        sleep: @escaping @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
+    ) {
+        guard sync == nil, let tracker else { return }
+        tracker.migrateIfNeeded(settings: settings)
+        let coordinator = SettingsSyncCoordinator(
+            host: self, tracker: tracker, cloud: cloud, remote: remote, sleep: sleep)
+        sync = coordinator
+        coordinator.start()
+        // A new token (typed in Settings, an invite, sign out) may mean another profile.
+        let changes = center.notifications(named: YtDlpServerConfig.tokenDidChange).map { _ in () }
+        tokenObservation = Task { [weak self] in
+            for await _ in changes { self?.nasCredentialsDidChange() }
+        }
+    }
+
+    /// Picks up changes made on other devices while the app was away.
+    public func syncOnForeground() {
+        guard let sync else { return }
+        Task { await sync.syncNow() }
+    }
+
+    /// The person signed in to the NAS: pulls their settings from it. With `turnServerOn` ("Set up
+    /// everything") the server is on afterwards even if the pulled copy had it off.
+    @discardableResult
+    func nasDidSignIn(turnServerOn: Bool) -> Task<Void, Never>? {
+        guard let sync else { return nil }
+        return Task {
+            await sync.remoteSignedIn()
+            if turnServerOn, settings.ytDlpMode == .off { settings.ytDlpMode = .always }
+        }
+    }
+
+    private func nasCredentialsDidChange() {
+        guard let sync else { return }
+        Task { await sync.remoteSignedIn() }
+    }
+}
+
+// MARK: - EphemeralSettingsStamping
+
+/// Stamps for a store that persists nothing.
+private final class EphemeralSettingsStamping: SettingsStamping, @unchecked Sendable {
+    private let lock = NSLock()
+    private var table: [String: Int64] = [:]
+    private var migrated = false
+
+    func readStamps() -> [String: Int64] { lock.withLock { table } }
+    func writeStamps(_ stamps: [String: Int64]) { lock.withLock { table = stamps } }
+    func isMigrationDone() -> Bool { lock.withLock { migrated } }
+    func markMigrationDone() { lock.withLock { migrated = true } }
 }

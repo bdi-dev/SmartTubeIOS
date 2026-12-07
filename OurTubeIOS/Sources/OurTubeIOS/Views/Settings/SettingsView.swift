@@ -48,6 +48,7 @@ public struct SettingsView: View {
             accountSection
             playerSection
             generalSection
+            SettingsSyncSection()
             #if !os(tvOS)
             downloadsSection
             #endif
