@@ -206,7 +206,7 @@ public struct URLSessionYtDlpServerClient: YtDlpServerClient {
     private static let defaultNotFound = "The yt-dlp server does not know this video"
     private static let missingFile = "The yt-dlp server does not have this file"
 
-    private func request(
+    func request(
         _ path: String, query: [(name: String, value: String)] = [], method: String = "GET",
         authorised: Bool = true
     ) throws -> URLRequest {
