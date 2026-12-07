@@ -119,6 +119,17 @@ final class NASLibraryViewModel {
         }
     }
 
+    /// Loads every remaining page, for a search, filter or sort that must see the whole library. Stops
+    /// at the first failure, which leaves the section's message.
+    func loadAllPages() async {
+        guard !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
+        while let cursor = nextCursor {
+            guard await fetchPage(cursor: cursor) else { return }
+        }
+    }
+
     private func reload() async {
         guard !isLoading else { return }
         isLoading = true
@@ -243,6 +254,62 @@ final class NASLibraryViewModel {
         } catch {
             message = Self.message(for: error)
         }
+    }
+
+    // MARK: - Batch actions
+
+    /// Keeps or unkeeps several NAS copies, one request each. A failure does not stop the others;
+    /// `message` then says how many failed and why.
+    func setKeep(videoIds: [String], keep: Bool) async {
+        guard let client else { return }
+        let failures = await forEach(videoIds) { videoId in
+            try await client.setKeep(videoId: videoId, keep: keep)
+            if let index = items.firstIndex(where: { $0.videoId == videoId }) {
+                items[index].keep = keep
+            }
+        }
+        guard let failures else { return }
+        let (failed, total) = (failures.count, videoIds.count)
+        message = failures.first.map { reason in
+            keep
+                ? String(localized: "Could not keep \(failed) of \(total): \(reason)", bundle: .module)
+                : String(localized: "Could not unkeep \(failed) of \(total): \(reason)", bundle: .module)
+        }
+    }
+
+    /// Deletes several NAS copies, one request each. Only the rows the server deleted leave the list;
+    /// one it is still downloading (409) stays.
+    func deleteFromNAS(videoIds: [String]) async {
+        guard let client else { return }
+        let failures = await forEach(videoIds) { videoId in
+            try await client.deleteFromServer(videoId: videoId)
+            items.removeAll { $0.videoId == videoId }
+        }
+        guard let failures else { return }
+        let (failed, total) = (failures.count, videoIds.count)
+        message = failures.first.map { reason in
+            String(localized: "Could not delete \(failed) of \(total): \(reason)", bundle: .module)
+        }
+    }
+
+    /// Runs `action` for each id in turn, collecting the reason for every failure. nil when the batch
+    /// was cancelled, so no message is written.
+    private func forEach(
+        _ videoIds: [String], _ action: (String) async throws -> Void
+    ) async -> [String]? {
+        var failures: [String] = []
+        for videoId in videoIds {
+            do {
+                try await action(videoId)
+            } catch  where Self.isCancellation(error) {
+                return nil
+            } catch let error as YtDlpServerError where error.status == 409 {
+                failures.append(String(localized: "Still downloading on the NAS", bundle: .module))
+            } catch {
+                failures.append(Self.message(for: error))
+            }
+        }
+        return failures
     }
 
     private static func isUnauthorized(_ error: Error) -> Bool {

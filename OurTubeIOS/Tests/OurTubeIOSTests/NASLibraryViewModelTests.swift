@@ -36,6 +36,9 @@ final class NASFakeClient: YtDlpServerClient, @unchecked Sendable {
     var libraryFailure: Error?
     var setKeepFailure: Error?
     var deleteFailure: Error?
+    /// Failures for single videos, for batch tests.
+    var keepFailures: [String: Error] = [:]
+    var deleteFailures: [String: Error] = [:]
     var healthGate: NASHealthGate?
     private(set) var healthCalls = 0
     private(set) var cursors: [String?] = []
@@ -62,11 +65,11 @@ final class NASFakeClient: YtDlpServerClient, @unchecked Sendable {
 
     func setKeep(videoId: String, keep: Bool) throws {
         keepCalls.append((videoId: videoId, keep: keep))
-        if let setKeepFailure { throw setKeepFailure }
+        if let failure = keepFailures[videoId] ?? setKeepFailure { throw failure }
     }
 
     func deleteFromServer(videoId: String) throws {
-        if let deleteFailure { throw deleteFailure }
+        if let failure = deleteFailures[videoId] ?? deleteFailure { throw failure }
         deletedIds.append(videoId)
     }
 

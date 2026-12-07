@@ -176,6 +176,8 @@ enum AppSymbol {
     /// Location badges on a Downloads row.
     static let onDevice = "iphone"
     static let onNAS = "externaldrive.fill"
+    static let sortFilter = "line.3.horizontal.decrease.circle"
+    static let sortFilterActive = "line.3.horizontal.decrease.circle.fill"
 
     // MARK: - Status / info
     static let warning = "exclamationmark.triangle.fill"

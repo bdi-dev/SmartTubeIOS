@@ -33,6 +33,16 @@ enum AccessibilityID {
         static func nasPin(_ videoId: String) -> String { "downloads.nas.pin.\(videoId)" }
         static func nasDelete(_ videoId: String) -> String { "downloads.nas.delete.\(videoId)" }
         static let nasStatusButton = "downloads.nas.statusButton"
+
+        static let sortMenu = "downloads.sortMenu"
+        static let noMatches = "downloads.noMatches"
+        static let editButton = "downloads.editButton"
+        static let batchHint = "downloads.batch.hint"
+        static let batchDownload = "downloads.batch.download"
+        static let batchKeep = "downloads.batch.keep"
+        static let batchUnkeep = "downloads.batch.unkeep"
+        static let batchDeleteFromNAS = "downloads.batch.deleteFromNAS"
+        static let batchDelete = "downloads.batch.delete"
     }
 
     enum Settings {
