@@ -24,6 +24,7 @@ undiscoverable until it is. Keep this under 100 lines; anything that doesn't fit
 | [explanation/changelog-unreleased.md](explanation/changelog-unreleased.md) | Unreleased-changes draft notes | unverified | 2026-09-11 |
 | [explanation/task-89-short-detection-issue.md](explanation/task-89-short-detection-issue.md) | Shorts-detection issue investigation | unverified | 2026-09-11 |
 | [how-to/localization.md](how-to/localization.md) | Localization how-to | current | 2026-09-11 |
+| [how-to/settings-sync.md](how-to/settings-sync.md) | What settings sync covers, how to reset and restore | current | 2026-12-07 |
 | [how-to/run-tests.md](how-to/run-tests.md) | How to run tests, target simulator, one-time setup | current | 2026-09-11 |
 | [how-to/device-logs.md](how-to/device-logs.md) | How to capture device/app logs (simulator + physical device) | current | 2026-09-11 |
 | [how-to/release.md](how-to/release.md) | How to cut a release | partial | 2026-09-11 |

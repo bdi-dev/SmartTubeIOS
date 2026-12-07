@@ -104,3 +104,20 @@ Personal-build offline library (ADR-0012). `VideoDownloadService` (OurTubeIOS) q
 and delegates network work to a `DownloadFetching` seam; `DownloadStore` (OurTubeIOSCore) owns
 the manifest, per-video status and the files in `Documents/OurTubeDownloads`. `DownloadsView`
 lists them and plays completed files through the AVPlayer pipeline (`PlayerRouter.openLocal`).
+
+**Events.** `VideoDownloadService.downloadEvents()` gives each subscriber its own `AsyncStream` of
+`DownloadEvent` (completed or failed, with the title; cancellations produce none). `RootView` and the
+player turn them into toasts; `DownloadNotifier` posts a local notification when the app is not active
+(iOS only).
+
+**Queue persistence.** Each manifest entry stores the whole request (audio only, `maxHeight`,
+`forceServer`), so a relaunch or Retry asks for the same thing. `recoverInterruptedDownloads()` puts
+queued entries back in manifest order, re-attaches live background transfers, finishes fully staged
+ones and marks the rest failed ("Interrupted"). The quality cap is sent to the yt-dlp server.
+
+## Settings sync
+
+`SettingsStore` stamps each setting the person changes; `SettingsSyncCoordinator` (`OurTubeIOSCore`)
+merges the device, iCloud and NAS copies, newest change per key. The app layer supplies
+`UbiquitousSettingsCloudStore` and `URLSessionSettingsRemote`. See
+[how-to/settings-sync.md](how-to/settings-sync.md).
