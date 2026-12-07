@@ -103,11 +103,11 @@ extension YtDlpLibraryItem {
     var nasRowID: DownloadRowID { .nas(videoId) }
 }
 
-// MARK: - NASBatchDownload
+// MARK: - NASDeviceDownload
 
-/// "Download to device" for several NAS rows: one request each, in the order shown, from the server,
-/// with the default download quality.
-enum NASBatchDownload {
+/// "Download to device" for one or several NAS rows: one request each, in the order shown, from the
+/// server, audio or video as the default download quality says.
+enum NASDeviceDownload {
     static func run(
         _ items: [YtDlpLibraryItem], quality: DownloadQuality,
         enqueue: (_ video: Video, _ audioOnly: Bool, _ forceServer: Bool) -> Void

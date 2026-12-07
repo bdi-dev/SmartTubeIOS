@@ -46,10 +46,18 @@ private struct DownloadsListControls: ViewModifier {
             rows: selectedDevice.map { _ in .device } + selectedNAS.map { .nas(isKept: $0.keep) })
     }
 
-    /// Changes whenever a page load could be due for a search, filter or sort.
-    private var wholeLibraryNeeded: Bool {
-        guard let nas else { return false }
-        return list.query.needsWholeNASLibrary && nas.nextCursor != nil && !nas.isLoading && nas.message == nil
+    /// Restarts the whole-library load when the model, the need or a finished load changes. A load in
+    /// progress keeps the same key, so it is cancelled only when the need goes or the tab is left.
+    private struct LibraryLoadKey: Equatable {
+        let model: ObjectIdentifier?
+        let isNeeded: Bool
+        let finishedLoads: Int
+    }
+
+    private var libraryLoadKey: LibraryLoadKey {
+        LibraryLoadKey(
+            model: nas.map(ObjectIdentifier.init), isNeeded: list.query.needsWholeNASLibrary,
+            finishedLoads: nas?.finishedLoads ?? 0)
     }
 
     func body(content: Content) -> some View {
@@ -67,12 +75,13 @@ private struct DownloadsListControls: ViewModifier {
                 ToolbarItem(placement: .topBarTrailing) { sortMenu }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if list.isSelecting { batchBar }
+                if list.isSelecting {
+                    batchBar.aboveBottomChrome()
+                }
             }
-            .task(id: wholeLibraryNeeded) {
-                // Unstructured: starting the load flips the task id, which must not cancel the request.
-                guard wholeLibraryNeeded, let nas else { return }
-                await Task { await nas.loadAllPages() }.value
+            .task(id: libraryLoadKey) {
+                nas?.setNeedsWholeLibrary(libraryLoadKey.isNeeded)
+                await nas?.loadAllPages()
             }
             .alert(
                 alertTitle,
@@ -172,7 +181,7 @@ private struct DownloadsListControls: ViewModifier {
         case .deleteFromNAS:
             confirming = Deletion(videoIds: nasIds, fromNAS: true)
         case .downloadToDevice:
-            NASBatchDownload.run(selectedNAS, quality: settingsStore.settings.downloadQuality) {
+            NASDeviceDownload.run(selectedNAS, quality: settingsStore.settings.downloadQuality) {
                 downloadService.enqueue(video: $0, audioOnly: $1, forceServer: $2)
             }
             finish()

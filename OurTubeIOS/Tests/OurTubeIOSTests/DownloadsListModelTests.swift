@@ -71,7 +71,7 @@ struct DownloadsListModelTests {
         var ids: [String] = []
         var options: [[Bool]] = []
 
-        NASBatchDownload.run([nasItem("c"), nasItem("a"), nasItem("b")], quality: quality) {
+        NASDeviceDownload.run([nasItem("c"), nasItem("a"), nasItem("b")], quality: quality) {
             ids.append($0.id)
             options.append([$1, $2])
         }

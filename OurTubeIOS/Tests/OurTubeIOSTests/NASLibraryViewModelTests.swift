@@ -40,6 +40,8 @@ final class NASFakeClient: YtDlpServerClient, @unchecked Sendable {
     var keepFailures: [String: Error] = [:]
     var deleteFailures: [String: Error] = [:]
     var healthGate: NASHealthGate?
+    /// Holds a later page (one with a cursor) until released.
+    var pageGate: NASHealthGate?
     private(set) var healthCalls = 0
     private(set) var cursors: [String?] = []
     private(set) var keepCalls: [(videoId: String, keep: Bool)] = []
@@ -57,8 +59,9 @@ final class NASFakeClient: YtDlpServerClient, @unchecked Sendable {
         return try healthResult.get()
     }
 
-    func library(cursor: String?, limit: Int) throws -> YtDlpLibraryPage {
+    func library(cursor: String?, limit: Int) async throws -> YtDlpLibraryPage {
         cursors.append(cursor)
+        if cursor != nil { await pageGate?.wait() }
         if let libraryFailure { throw libraryFailure }
         return pages.isEmpty ? YtDlpLibraryPage(items: [], nextCursor: nil) : pages.removeFirst()
     }

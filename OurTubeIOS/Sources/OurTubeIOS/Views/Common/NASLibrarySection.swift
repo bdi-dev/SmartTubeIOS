@@ -16,11 +16,22 @@ struct NASLibrarySection: View {
     @Binding var showStatus: Bool
 
     @Environment(VideoDownloadService.self) private var downloadService
+    @Environment(SettingsStore.self) private var settingsStore
 
     var body: some View {
         Section {
             ForEach(items, id: \.nasRowID) { item in
                 row(item)
+            }
+            if let batchMessage = nas.batchMessage {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(batchMessage)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .accessibilityIdentifier(AccessibilityID.Downloads.nasBatchMessage)
+                    Button(String(localized: "Dismiss", bundle: .module)) { nas.dismissBatchMessage() }
+                        .buttonStyle(.borderless)
+                }
             }
             if let message = nas.message {
                 VStack(alignment: .leading, spacing: 8) {
@@ -68,6 +79,7 @@ struct NASLibrarySection: View {
                 .accessibilityIdentifier(AccessibilityID.Downloads.nasKeep(item.videoId))
         }
         .task(id: item.videoId) {
+            nas.rowAppeared(item.videoId)
             // The last row shown asks for the next page, whatever order the rows are shown in.
             if item.videoId == items.last?.videoId, let last = nas.available.last?.videoId {
                 await nas.loadMoreIfNeeded(after: last)
@@ -95,7 +107,9 @@ struct NASLibrarySection: View {
     private func handle(_ action: LibraryRowModel.Action, item: YtDlpLibraryItem) {
         switch action {
         case .downloadToDevice:
-            downloadService.enqueue(video: Video(libraryItem: item), forceServer: true)
+            NASDeviceDownload.run([item], quality: settingsStore.settings.downloadQuality) {
+                downloadService.enqueue(video: $0, audioOnly: $1, forceServer: $2)
+            }
         case .keep, .unkeep:
             Task { await nas.setKeep(videoId: item.videoId, keep: !item.keep) }
         case .delete:

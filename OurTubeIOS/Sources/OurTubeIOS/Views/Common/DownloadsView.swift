@@ -146,6 +146,7 @@ struct DownloadsView: View {
     private func showsNASSection(_ nas: NASLibraryViewModel, items: [YtDlpLibraryItem]) -> Bool {
         guard nas.isVisible, list.filter.canMatchNAS else { return false }
         return !list.query.isNarrowing || !items.isEmpty || nas.isLoading || nas.message != nil
+            || nas.batchMessage != nil
     }
 
     private func showsNoMatches(device: [DownloadedVideo], nasItems: [YtDlpLibraryItem]) -> Bool {

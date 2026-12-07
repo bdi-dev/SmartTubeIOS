@@ -27,6 +27,7 @@ enum AccessibilityID {
 
         static let nasSection = "downloads.nas.section"
         static let nasMessage = "downloads.nas.message"
+        static let nasBatchMessage = "downloads.nas.batchMessage"
         static func nasRow(_ videoId: String) -> String { "downloads.nas.row.\(videoId)" }
         static func nasKeep(_ videoId: String) -> String { "downloads.nas.keep.\(videoId)" }
         static func nasDownload(_ videoId: String) -> String { "downloads.nas.download.\(videoId)" }
