@@ -51,7 +51,8 @@ final class VideoDownloadUITests: XCTestCase {
     /// Waits for the completion/failure toast (a quiet pill, no buttons) and returns it, or nil on timeout.
     private func waitForDownloadAlert(timeout: TimeInterval) -> XCUIElement? {
         let toast = app.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier == 'toast.message' AND label CONTAINS[c] 'Download'")
+            NSPredicate(
+                format: "identifier == 'toast.message' AND (label CONTAINS 'Saved:' OR label CONTAINS 'Failed:')")
         ).firstMatch
         return toast.waitForExistence(timeout: timeout) ? toast : nil
     }
@@ -114,7 +115,7 @@ final class VideoDownloadUITests: XCTestCase {
         guard let alert = waitForDownloadAlert(timeout: 120) else {
             try captureAndSkip("No download alert within 120 s — network or CDN unavailable", in: app)
         }
-        guard alert.label.contains("Complete") else {
+        guard alert.label.contains("Saved:") else {
             try captureAndSkip("Download failed (network/CDN or restricted content): \(alert.label)", in: app)
         }
         XCTAssertEqual(
@@ -151,7 +152,7 @@ final class VideoDownloadUITests: XCTestCase {
         guard let alert = waitForDownloadAlert(timeout: 120) else {
             try captureAndSkip("No download alert within 120 s — network or CDN unavailable", in: app)
         }
-        guard alert.label.contains("Complete") else {
+        guard alert.label.contains("Saved:") else {
             try captureAndSkip("Download failed (network/CDN or restricted content): \(alert.label)", in: app)
         }
         XCTAssertEqual(

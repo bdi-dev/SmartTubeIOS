@@ -12,6 +12,7 @@ enum AccessibilityID {
         static let checking = "downloads.checking"
         static let settingsButton = "downloads.settingsButton"
         static let settingsDone = "downloads.settingsDone"
+        static let qualityPicker = "downloads.qualityPicker"
 
         static func videoRow(_ videoId: String) -> String { "downloads.videoRow.\(videoId)" }
         static func share(_ videoId: String) -> String { "downloads.share.\(videoId)" }
@@ -27,16 +28,42 @@ enum AccessibilityID {
 
         static let nasSection = "downloads.nas.section"
         static let nasMessage = "downloads.nas.message"
+        static let nasBatchMessage = "downloads.nas.batchMessage"
         static func nasRow(_ videoId: String) -> String { "downloads.nas.row.\(videoId)" }
         static func nasKeep(_ videoId: String) -> String { "downloads.nas.keep.\(videoId)" }
         static func nasDownload(_ videoId: String) -> String { "downloads.nas.download.\(videoId)" }
         static func nasPin(_ videoId: String) -> String { "downloads.nas.pin.\(videoId)" }
         static func nasDelete(_ videoId: String) -> String { "downloads.nas.delete.\(videoId)" }
         static let nasStatusButton = "downloads.nas.statusButton"
+
+        static let sortMenu = "downloads.sortMenu"
+        static let noMatches = "downloads.noMatches"
+        static let editButton = "downloads.editButton"
+        static let batchHint = "downloads.batch.hint"
+        static let batchDownload = "downloads.batch.download"
+        static let batchKeep = "downloads.batch.keep"
+        static let batchUnkeep = "downloads.batch.unkeep"
+        static let batchDeleteFromNAS = "downloads.batch.deleteFromNAS"
+        static let batchDelete = "downloads.batch.delete"
+
+        static let firstRunCard = "downloads.firstRun.card"
+        static let firstRunPaste = "downloads.firstRun.paste"
+        static let firstRunEnter = "downloads.firstRun.enter"
+        static let firstRunDismiss = "downloads.firstRun.dismiss"
+        static let firstRunPasteError = "downloads.firstRun.pasteError"
+        static let firstRunURLField = "downloads.firstRun.url"
+        static let firstRunTokenField = "downloads.firstRun.token"
+        static let firstRunTest = "downloads.firstRun.test"
+        static let firstRunTestResult = "downloads.firstRun.testResult"
+        static let firstRunConnect = "downloads.firstRun.connect"
     }
 
     enum Settings {
         static let useTOSPlayerOnIOSToggle = "settings.useTOSPlayerOnIOSToggle"
+        static let iCloudSyncToggle = "settings.iCloudSyncToggle"
+        static let sponsorBlockToggle = "settings.sponsorBlockToggle"
+        static let sponsorBlockExcludedChannels = "settings.sponsorBlockExcludedChannels"
+        static func sponsorBlockAction(_ category: String) -> String { "settings.sponsorBlock.\(category)" }
         static let iCloudUnavailableNote = "settings.iCloudUnavailableNote"
         static let autoDownloadWatchLaterToggle = "settings.autoDownloadWatchLaterToggle"
         static let autoDownloadWiFiOnlyToggle = "settings.autoDownloadWiFiOnlyToggle"
@@ -44,6 +71,8 @@ enum AccessibilityID {
         static let ytDlpModePicker = "settings.ytDlpModePicker"
         static let ytDlpURLField = "settings.ytDlpURLField"
         static let ytDlpTokenField = "settings.ytDlpTokenField"
+        static let ytDlpURLHint = "settings.ytDlpURLHint"
+        static let ytDlpTokenHint = "settings.ytDlpTokenHint"
         static let ytDlpTestButton = "settings.ytDlpTestButton"
         static let ytDlpTestResult = "settings.ytDlpTestResult"
         static let ytDlpAccountRow = "settings.ytDlpAccountRow"
@@ -52,6 +81,17 @@ enum AccessibilityID {
         static let nasStatusList = "settings.nasStatusList"
         static let nasStatusRefreshButton = "settings.nasStatusRefreshButton"
         static let nasStatusMessage = "settings.nasStatusMessage"
+        static let resetAllButton = "settings.resetAllButton"
+        static let resetAllConfirmButton = "settings.resetAllConfirmButton"
+        static let settingsSyncToggle = "settings.settingsSyncToggle"
+        static let settingsSyncCloudStatus = "settings.settingsSyncCloudStatus"
+        static let settingsSyncNASStatus = "settings.settingsSyncNASStatus"
+        static let settingsSyncNowButton = "settings.settingsSyncNowButton"
+        static let settingsSyncResetButton = "settings.settingsSyncResetButton"
+        static let settingsSyncCloudTakeover = "settings.settingsSyncCloudTakeover"
+        static func settingsSyncPending(_ key: String) -> String { "settings.settingsSyncPending.\(key)" }
+        static func settingsSyncAccept(_ key: String) -> String { "settings.settingsSyncAccept.\(key)" }
+        static func settingsSyncDecline(_ key: String) -> String { "settings.settingsSyncDecline.\(key)" }
     }
 
     enum VideoCard {

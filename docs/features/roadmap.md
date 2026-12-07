@@ -56,6 +56,13 @@ Lower value / not planned: CarPlay audio (needs an Apple-approved entitlement).
 Also done: `scripts/free-account.sh` switches the paid-only iCloud entitlement off without removing it
 ([how-to](../how-to/free-account-build.md)).
 
+## Status (2026-12-07)
+
+- Download management polish: done (shared rows, sort/filter/search, multi-select, quality choice,
+  completion toasts and local notification, queue persistence).
+- Settings sync: done; NAS sync needs a server at API 7, iCloud needs a paid build
+  ([how-to](../how-to/settings-sync.md)). Not yet verified on a device or simulator.
+
 ## Planned: NAS
 
 - [NAS status and usage](../superpowers/plans/2026-11-25-nas-status-usage.md): info icon and a Settings sub page.

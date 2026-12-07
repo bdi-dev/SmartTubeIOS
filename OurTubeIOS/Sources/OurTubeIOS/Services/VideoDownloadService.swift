@@ -63,9 +63,10 @@ public final class VideoDownloadService {
     @ObservationIgnored private let maxConcurrent: Int
     @ObservationIgnored private let liveActivitiesEnabled: Bool
     @ObservationIgnored private let holdReasonProvider: (@MainActor (Bool?) -> DownloadHoldReason?)?
+    @ObservationIgnored private let defaultQuality: @MainActor () -> DownloadQuality
+    @ObservationIgnored private let notifier: DownloadNotifier?
+    @ObservationIgnored private var subscribers: [UUID: AsyncStream<DownloadEvent>.Continuation] = [:]
     @ObservationIgnored private var pending: [Video] = []
-    /// Queued videos that must be fetched from the yt-dlp server (set by `enqueue(forceServer:)`).
-    @ObservationIgnored private var forcedServer: Set<String> = []
     /// Videos occupying a concurrency slot (resolving, transferring or post-processing).
     @ObservationIgnored private var active: Set<String> = []
     @ObservationIgnored private var starting: [String: Task<Void, Never>] = [:]
@@ -107,7 +108,9 @@ public final class VideoDownloadService {
         maxConcurrent: Int = DownloadTuning.maxConcurrent,
         liveActivitiesEnabled: Bool = true,
         autoRecover: Bool = true,
-        holdReasonProvider: (@MainActor (Bool?) -> DownloadHoldReason?)? = nil
+        holdReasonProvider: (@MainActor (Bool?) -> DownloadHoldReason?)? = nil,
+        defaultQuality: @escaping @MainActor () -> DownloadQuality = { AppSettings.loadPersisted().downloadQuality },
+        notifier: DownloadNotifier? = nil
     ) {
         self.store = store
         self.fetcher = fetcher ?? ConfigurableDownloadFetcher(native: InnerTubeDownloadFetcher(api: api))
@@ -116,6 +119,8 @@ public final class VideoDownloadService {
         self.maxConcurrent = max(1, maxConcurrent)
         self.liveActivitiesEnabled = liveActivitiesEnabled
         self.holdReasonProvider = holdReasonProvider
+        self.defaultQuality = defaultQuality
+        self.notifier = notifier
         self.recoveryPending = autoRecover
 
         let events = self.transfer.events
@@ -132,11 +137,30 @@ public final class VideoDownloadService {
 
     // MARK: - Public
 
+    /// Each finished or failed download from now on. Every caller gets its own stream.
+    public func downloadEvents() -> AsyncStream<DownloadEvent> {
+        let (stream, continuation) = AsyncStream.makeStream(of: DownloadEvent.self)
+        let id = UUID()
+        subscribers[id] = continuation
+        continuation.onTermination = { [weak self] _ in
+            Task { @MainActor in self?.subscribers[id] = nil }
+        }
+        return stream
+    }
+
     /// Queues `video` for download. Ignored if it is already queued, downloading, merging or
     /// complete. A previously failed entry is re-queued.
     /// - Parameter forceServer: fetch from the yt-dlp server whatever the download mode (used by
     ///   "Available on NAS"). Fails with the usual "not set up" message when no server is configured.
-    public func enqueue(video: Video, audioOnly: Bool = false, forceServer: Bool = false) {
+    /// - Parameter quality: `nil` uses the default from the download settings. `audioOnly` wins over it.
+    public func enqueue(
+        video: Video, audioOnly: Bool = false, forceServer: Bool = false, quality: DownloadQuality? = nil
+    ) {
+        let options = DownloadOptions(quality: quality ?? defaultQuality(), audioOnly: audioOnly)
+        enqueue(video: video, options: options, forceServer: forceServer)
+    }
+
+    private func enqueue(video: Video, options: DownloadOptions, forceServer: Bool) {
         guard AppSettings.loadPersisted().downloadsEnabled else {
             ToastCenter.shared.show(
                 title: String(localized: "Downloads are off", bundle: .module),
@@ -149,7 +173,6 @@ public final class VideoDownloadService {
             case .failed: break
             }
         }
-        // Set on every enqueue, so a stale flag from an earlier cancelled request cannot apply here.
         guard
             store.upsert(
                 DownloadedVideo(
@@ -161,10 +184,11 @@ public final class VideoDownloadService {
                     fileName: store.fileName(for: video.id),
                     downloadedAt: Date(),
                     status: .queued,
-                    isAudioOnly: audioOnly,
-                    forceServer: forceServer))
+                    isAudioOnly: options.audioOnly,
+                    forceServer: forceServer,
+                    maxHeight: options.maxHeight))
         else { return }
-        if forceServer { forcedServer.insert(video.id) } else { forcedServer.remove(video.id) }
+        if let notifier { Task { await notifier.requestPermissionOnce() } }
         pending.append(video)
         if !state.isActive { state = .fetching }
         pump()
@@ -250,17 +274,13 @@ public final class VideoDownloadService {
         }
     }
 
-    /// Re-queues a failed download. The stream URLs are resolved again, so an expired link is fine.
+    /// Re-queues a failed download with the options it was first requested with. The stream URLs are
+    /// resolved again, so an expired link is fine.
     public func retry(videoId: String) {
         guard let entry = store.entry(for: videoId), entry.status == .failed else { return }
         enqueue(
-            video: Video(
-                id: entry.videoId,
-                title: entry.title,
-                channelTitle: entry.channelTitle,
-                thumbnailURL: entry.thumbnailURL,
-                duration: entry.duration),
-            audioOnly: entry.isAudioOnly,
+            video: Self.video(for: entry),
+            options: DownloadOptions(audioOnly: entry.isAudioOnly, maxHeight: entry.maxHeight),
             forceServer: entry.forceServer)
     }
 
@@ -289,11 +309,7 @@ extension VideoDownloadService {
             if active.contains(id) || pending.contains(where: { $0.id == id }) { continue }
             guard let job = staging.load(videoId: id) else {
                 if entry.status == .queued {
-                    if entry.forceServer { forcedServer.insert(id) }
-                    pending.append(
-                        Video(
-                            id: id, title: entry.title, channelTitle: entry.channelTitle,
-                            thumbnailURL: entry.thumbnailURL, duration: entry.duration))
+                    pending.append(Self.video(for: entry))
                     continue
                 }
                 failInterrupted(videoId: id)
@@ -342,6 +358,13 @@ extension VideoDownloadService {
     private static let cancelledMessage = "Cancelled"
     private static let interruptedMessage = "Interrupted"
 
+    /// The request rebuilt from a persisted entry (relaunch and retry).
+    private static func video(for entry: DownloadedVideo) -> Video {
+        Video(
+            id: entry.videoId, title: entry.title, channelTitle: entry.channelTitle,
+            thumbnailURL: entry.thumbnailURL, duration: entry.duration)
+    }
+
     private static func isInFlight(_ status: DownloadedVideo.Status) -> Bool {
         switch status {
         case .queued, .downloading, .merging: return true
@@ -383,9 +406,10 @@ extension VideoDownloadService {
         // A cancel followed by a quick retry must not have the old cancel hit the new transfers.
         await cancelling[id]?.value
         do {
-            let audioOnly = store.entry(for: id)?.isAudioOnly ?? false
+            let entry = store.entry(for: id)
             let plan = try await fetcher.resolve(
-                video: video, audioOnly: audioOnly, forceServer: forcedServer.contains(id))
+                video: video, audioOnly: entry?.isAudioOnly ?? false, forceServer: entry?.forceServer ?? false,
+                maxHeight: entry?.maxHeight)
             try Task.checkCancellation()
             let job = DownloadJob(videoId: id, plan: plan)
             try staging.save(job)
@@ -614,10 +638,27 @@ extension VideoDownloadService {
         if leadVideoId == nil { leadVideoId = active.first }
         // `.done` / `.failed` are momentary results for the UI; the next progress event or
         // `reset()` restores the aggregate.
+        let title = store.entry(for: videoId)?.title ?? videoId
         switch failure {
-        case nil: state = .done
-        case Self.cancelledMessage: refreshAggregate()
-        case .some(let reason): state = .failed(reason)
+        case nil:
+            state = .done
+            publish(.completed(videoId: videoId, title: title))
+        case Self.cancelledMessage:
+            refreshAggregate()
+        case .some(let reason):
+            state = .failed(reason)
+            publish(.failed(videoId: videoId, title: title, message: reason))
+        }
+    }
+
+    private func publish(_ event: DownloadEvent) {
+        for subscriber in subscribers.values { subscriber.yield(event) }
+        guard let notifier else { return }
+        // Holds the process open until the notification is handed to the system.
+        let endWork = workScope.begin(onExpire: {})
+        Task {
+            await notifier.handle(event)
+            endWork()
         }
     }
 

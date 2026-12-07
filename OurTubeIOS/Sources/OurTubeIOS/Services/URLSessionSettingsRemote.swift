@@ -31,6 +31,62 @@ public struct URLSessionSettingsRemote: SettingsRemoteStore {
 
     public var isConfigured: Bool { config().isConfigured }
 
+    public var credentialFingerprint: String? {
+        let current = config()
+        guard let url = current.baseURL, let token = current.token, !token.isEmpty else { return nil }
+        return SettingsOwner.fingerprint(url: url, token: token)
+    }
+
+    public var tokenDigest: String? {
+        guard let token = config().token, !token.isEmpty else { return nil }
+        return SettingsOwner.tokenDigest(token)
+    }
+
+    public func pinned() -> any SettingsRemoteStore {
+        let current = config()
+        return URLSessionSettingsRemote(config: { current }, transport: transport)
+    }
+
+    private struct MeReply: Decodable {
+        var id: String
+        var name: String
+    }
+
+    private struct HealthReply: Decodable {
+        var ok: Bool
+        var apiVersion: Int
+    }
+
+    /// The first server API with `/v1/me`.
+    private static let profilesAPIVersion = 4
+
+    /// `GET /v1/me`. Only an OurTube server older than that route is told apart by the token instead;
+    /// every other failure is an error, so that being offline, or something else answering at the
+    /// address, never looks like a different person.
+    public func owner() async throws -> SettingsOwner {
+        let current = config()
+        guard let url = current.baseURL, let token = current.token, !token.isEmpty else {
+            throw SettingsRemoteError.failed("The NAS is not set up")
+        }
+        let (data, status) = try await perform(path: "v1/me", method: "GET", body: nil)
+        switch status {
+        case 200..<300:
+            guard let reply = try? JSONDecoder().decode(MeReply.self, from: data), !reply.id.isEmpty else {
+                throw Self.badReply
+            }
+            return SettingsOwner(url: url, token: token, profileID: reply.id)
+        case 404:
+            let (health, healthStatus) = try await perform(path: "v1/health", method: "GET", body: nil)
+            guard (200..<300).contains(healthStatus),
+                let reply = try? JSONDecoder().decode(HealthReply.self, from: health), reply.ok,
+                reply.apiVersion < Self.profilesAPIVersion
+            else { throw Self.badReply }
+            return SettingsOwner(url: url, token: token, profileID: nil)
+        default:
+            throw Self.error(for: status)
+        }
+    }
+
     private struct GetReply: Decodable {
         var revision: Int
         var blob: JSONValue?
@@ -106,7 +162,7 @@ public struct URLSessionSettingsRemote: SettingsRemoteStore {
         return blob
     }
 
-    private func perform(method: String, body: Data?) async throws -> (Data, Int) {
+    private func perform(path: String = "v1/settings", method: String, body: Data?) async throws -> (Data, Int) {
         let current = config()
         guard let baseURL = current.baseURL, let token = current.token, !token.isEmpty else {
             throw SettingsRemoteError.failed("The NAS is not set up")
@@ -114,7 +170,7 @@ public struct URLSessionSettingsRemote: SettingsRemoteStore {
         // Reuses the yt-dlp client's URL and bearer-header construction.
         let client = URLSessionYtDlpServerClient(baseURL: baseURL, token: token)
         var request: URLRequest
-        do { request = try client.request("v1/settings", method: method) } catch {
+        do { request = try client.request(path, method: method) } catch {
             throw SettingsRemoteError.failed("The NAS address is not valid")
         }
         if let body {

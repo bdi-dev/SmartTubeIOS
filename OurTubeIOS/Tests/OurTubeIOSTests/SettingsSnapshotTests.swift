@@ -335,7 +335,7 @@ struct SettingsSnapshotValidationTests {
         settings.themeName = .dark  // already stamped: keeps its stamp
         settings.gridColumnsPortrait = 3  // device-local: never stamped
         #expect(tracker.migrateIfNeeded(settings: settings) == ["hideShorts"])
-        #expect(stamping.readStamps() == ["themeName": 3, "hideShorts": SettingsChangeTracker.milliseconds(clock.now)])
+        #expect(stamping.readStamps() == ["themeName": 3, "hideShorts": SettingsChangeTracker.migrationStamp])
         settings.playbackSpeed = 2
         #expect(tracker.migrateIfNeeded(settings: settings).isEmpty)  // runs once
         #expect(stamping.readStamps()["playbackSpeed"] == nil)

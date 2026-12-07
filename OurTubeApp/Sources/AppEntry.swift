@@ -102,10 +102,10 @@ struct AppEntry: App {
         let downloadService =
             isSmokeFixture
             ? SmokeFixture.makeDownloadService(api: api, store: downloads)
-            : VideoDownloadService(api: api, store: downloads)
+            : VideoDownloadService(api: api, store: downloads, notifier: .system())
         #else
         let downloads = DownloadStore.shared
-        let downloadService = VideoDownloadService(api: api, store: downloads)
+        let downloadService = VideoDownloadService(api: api, store: downloads, notifier: .system())
         #endif
         _downloadStore = State(initialValue: downloads)
         _cardDownloadService = State(initialValue: downloadService)

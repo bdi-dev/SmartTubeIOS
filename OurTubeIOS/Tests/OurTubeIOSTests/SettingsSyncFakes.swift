@@ -9,6 +9,9 @@ final class InMemoryStamping: SettingsStamping, @unchecked Sendable {
     private var migrated: Bool
 
     /// `migrated` defaults to true so tests that are not about the upgrade step see no extra stamps.
+    private var owner: SettingsOwner?
+    private var unconfirmed: [String] = []
+
     init(_ initial: [String: Int64] = [:], migrated: Bool = true) {
         table = initial
         self.migrated = migrated
@@ -18,6 +21,10 @@ final class InMemoryStamping: SettingsStamping, @unchecked Sendable {
     func writeStamps(_ stamps: [String: Int64]) { lock.withLock { table = stamps } }
     func isMigrationDone() -> Bool { lock.withLock { migrated } }
     func markMigrationDone() { lock.withLock { migrated = true } }
+    func readOwner() -> SettingsOwner? { lock.withLock { owner } }
+    func writeOwner(_ new: SettingsOwner) { lock.withLock { owner = new } }
+    func readUnconfirmed() -> [String] { lock.withLock { unconfirmed } }
+    func writeUnconfirmed(_ new: [String]) { lock.withLock { unconfirmed = new } }
 }
 
 /// A one-shot gate a fake can suspend on, without sleeping. `entered` tells the test the fake is waiting.
@@ -111,15 +118,27 @@ final class FakeRemoteStore: SettingsRemoteStore, @unchecked Sendable {
     private(set) var fetches = 0
     private(set) var puts: [(base: Int, blob: SettingsBlob)] = []
     private(set) var resets = 0
-    private let configured: Bool
+    private let configured: @Sendable () -> Bool
     var fetchGate: AsyncGate?
 
-    init(configured: Bool = true, revision: Int = 0, blob: SettingsBlob? = nil) {
-        self.configured = configured
+    convenience init(configured: Bool = true, revision: Int = 0, blob: SettingsBlob? = nil) {
+        self.init(configuredWhen: { configured }, revision: revision, blob: blob)
+    }
+
+    /// Configured only while `configuredWhen` says so, like a store that reads the app's settings.
+    init(configuredWhen: @escaping @Sendable () -> Bool, revision: Int = 0, blob: SettingsBlob? = nil) {
+        configured = configuredWhen
         snapshot = SettingsRemoteSnapshot(revision: revision, blob: blob)
     }
 
-    var isConfigured: Bool { configured }
+    var isConfigured: Bool { configured() }
+    var credentialFingerprint: String? { isConfigured ? "fake-credentials" : nil }
+    var tokenDigest: String? { isConfigured ? "fake-token" : nil }
+    func pinned() -> any SettingsRemoteStore { self }
+    // swiftlint:disable:next async_without_await
+    func owner() async throws -> SettingsOwner {
+        SettingsOwner(identity: "fake-profile", fingerprint: "fake-credentials")
+    }
     var fetchCount: Int { lock.withLock { fetches } }
     var putCount: Int { lock.withLock { puts.count } }
     var current: SettingsRemoteSnapshot { lock.withLock { snapshot } }

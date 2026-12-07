@@ -22,6 +22,11 @@ public struct SettingsView: View {
     /// seen the tab switch away and back.
     @State private var isUnlocked = false
     @State private var parentalControlsSheetMode: ParentalControlsMode?
+    #if !os(tvOS)
+    // Held here, not in the rows, so a row scrolling away loses neither the draft nor a commit.
+    @State var nasDraft = NASServerDraftModel()
+    @FocusState var nasFocus: NASServerDraftModel.Field?
+    #endif
 
     public init() {}
 
@@ -43,6 +48,7 @@ public struct SettingsView: View {
             accountSection
             playerSection
             generalSection
+            SettingsSyncSection()
             #if !os(tvOS)
             downloadsSection
             #endif
@@ -72,6 +78,9 @@ public struct SettingsView: View {
         .sheet(item: $parentalControlsSheetMode) { mode in
             ParentalControlsSheet(mode: mode)
         }
+        #if !os(tvOS)
+        .modifier(NASServerFieldCommits(draft: nasDraft, focus: nasFocus, store: store))
+        #endif
     }
 
     // MARK: - Parental Controls
@@ -248,17 +257,7 @@ public struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.clearLocalHistoryButton")
             }
-            Toggle("Sync to iCloud", isOn: $store.settings.iCloudSyncEnabled)
-                .disabled(!Self.iCloudAvailable)
-                .accessibilityIdentifier("settings.iCloudSyncToggle")
-            if !Self.iCloudAvailable {
-                // No iCloud account, or this build was signed without the iCloud entitlement
-                // (free Apple ID — see docs/how-to/free-account-build.md).
-                Text("iCloud sync is unavailable: no iCloud account, or this build has iCloud switched off.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier(AccessibilityID.Settings.iCloudUnavailableNote)
-            }
+            iCloudSyncRows
         } header: {
             Text("General")
         } footer: {
@@ -267,9 +266,6 @@ public struct SettingsView: View {
             )
         }
     }
-
-    /// `true` when this device/build can use iCloud key-value sync.
-    private static var iCloudAvailable: Bool { FileManager.default.ubiquityIdentityToken != nil }
 
     // MARK: - UI
 
@@ -375,73 +371,6 @@ public struct SettingsView: View {
         }
     }
 
-    // MARK: - SponsorBlock
-
-    private var sponsorBlockSection: some View {
-        @Bindable var store = store
-        return Section {
-            Toggle("Enable SponsorBlock", isOn: $store.settings.sponsorBlockEnabled)
-                .accessibilityIdentifier("settings.sponsorBlockToggle")
-
-            if store.settings.sponsorBlockEnabled {
-                ForEach(SponsorSegment.Category.allCases, id: \.self) { cat in
-                    HStack {
-                        Circle()
-                            .fill(cat.color)
-                            .frame(width: 10, height: 10)
-                        SettingsPicker(
-                            LocalizedStringKey(cat.displayName),
-                            selection: Binding(
-                                get: { store.settings.sponsorBlockActions[cat] ?? .nothing },
-                                set: { store.settings.sponsorBlockActions[cat] = $0 }
-                            ),
-                            options: [
-                                .init(title: "Skip", value: AppSettings.SponsorBlockAction.skip),
-                                .init(title: "Show Toast", value: AppSettings.SponsorBlockAction.showToast),
-                                .init(title: "Nothing", value: AppSettings.SponsorBlockAction.nothing),
-                            ]
-                        )
-                        .accessibilityIdentifier("settings.sponsorBlock.\(cat.rawValue)")
-                    }
-                }
-
-                // Minimum segment duration
-                SettingsPicker(
-                    "Min. Segment Length", selection: $store.settings.sponsorBlockMinSegmentDuration,
-                    options: [
-                        .init(title: "Off", value: 0.0),
-                        .init(title: "1s", value: 1.0),
-                        .init(title: "2s", value: 2.0),
-                        .init(title: "5s", value: 5.0),
-                        .init(title: "10s", value: 10.0),
-                    ])
-
-                // Excluded channels
-                NavigationLink("Excluded Channels (\(store.settings.sponsorBlockExcludedChannels.count))") {
-                    SponsorBlockExcludedChannelsView()
-                }
-                .accessibilityIdentifier("settings.sponsorBlockExcludedChannels")
-            }
-        } header: {
-            Text("SponsorBlock")
-        } footer: {
-            Text("Skip \u{2014} auto-skips. Show Toast \u{2014} shows a skip button. Nothing \u{2014} plays through.")
-        }
-    }
-
-    // MARK: - DeArrow
-
-    private var deArrowSection: some View {
-        @Bindable var store = store
-        return Section {
-            Toggle("Enable DeArrow", isOn: $store.settings.deArrowEnabled)
-        } header: {
-            Text("DeArrow")
-        } footer: {
-            Text("Replace clickbait titles and thumbnails with community-sourced alternatives.")
-        }
-    }
-
     // MARK: - Experimental (macOS)
 
     #if os(macOS)
@@ -513,8 +442,7 @@ public struct SettingsView: View {
             }
             .disabled(reportSent || store.settings.disableAnalytics)
             .accessibilityIdentifier("settings.sendDiagnosticReportButton")
-            Button("Reset All Settings", role: .destructive) { store.reset() }
-                .accessibilityIdentifier("settings.resetAllButton")
+            ResetAllSettingsButton()
         } header: {
             Text("About")
         }

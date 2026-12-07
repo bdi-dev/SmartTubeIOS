@@ -105,6 +105,8 @@ public final class NASInviteController {
         guard mine == generation, pending == invite else { return }
         switch outcome {
         case .verified(let me):
+            // Before anything is written: another person's stamps must not follow into this profile.
+            store.adoptNASOwner(SettingsOwner(url: invite.serverURL, token: invite.token, profileID: me?.id))
             commit(invite, choice: choice, defaults: me?.defaults, into: store)
             state = .done(name: me?.name)
             pending = nil
@@ -147,7 +149,8 @@ public final class NASInviteController {
             + "Set up everything also changes your settings to the server's values: it turns the NAS server on "
             + "and applies the download settings the server suggests for you. "
             + "Settings you already changed yourself are kept.\n\n"
-            + "Just connect only signs in and leaves your settings alone."
+            + "Just connect only signs in and applies none of the server's suggestions.\n\n"
+            + "Either way, settings you synced to this server before come back."
     }
 
     public static func unreachableMessage(for invite: NASInviteLink) -> String {
@@ -199,21 +202,21 @@ public final class NASInviteController {
     ) {
         var settings = store.settings
         invite.accept(into: &settings, keychain: keychain, defaults: userDefaults)
-        if choice == .setUpEverything {
-            let applied = NASDefaultsApplier.apply(
-                defaults ?? NASSetupDefaults(), to: &settings,
-                quality: { height, settings in
-                    guard settings.downloadQuality == .auto,
-                        let nearest = NASDefaultsApplier.nearestHeight(height, in: [720, 1080]),
-                        let quality = DownloadQuality.allCases.first(where: { $0.maxHeight == nearest })
-                    else { return false }
-                    settings.downloadQuality = quality
-                    return true
-                })
-            // A server without suggestions (or none for the mode) still gets turned on.
-            if settings.ytDlpMode == .off { settings.ytDlpMode = .always }
+        // The address is the person's own choice, so it is saved (and stamped) like a typed one.
+        store.settings = settings
+        let setUpEverything = choice == .setUpEverything
+        if setUpEverything {
+            var applied: [String] = []
+            store.applyServerDefaults { settings, unstampedKeys in
+                applied = NASDefaultsApplier.apply(
+                    defaults ?? NASSetupDefaults(), to: &settings, onlyForKeys: unstampedKeys)
+                // A server without suggestions (or none for the mode) still gets turned on.
+                if settings.ytDlpMode == .off, unstampedKeys.contains("ytDlpMode") { settings.ytDlpMode = .always }
+            }
+            // Still off: the person had turned it off themselves, and has now asked for it again.
+            if store.settings.ytDlpMode == .off { store.settings.ytDlpMode = .always }
             inviteLog.notice("invite accepted, applied \(applied.joined(separator: ","), privacy: .public)")
         }
-        store.settings = settings
+        store.nasDidSignIn(turnServerOn: setUpEverything)
     }
 }

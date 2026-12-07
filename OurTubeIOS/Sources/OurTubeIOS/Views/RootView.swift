@@ -31,11 +31,6 @@ public struct RootView: View {
 
     public var body: some View {
         @Bindable var browseVM = browseVM
-        // Explicitly read cardDownloadService.state in body so SwiftUI's
-        // @Observable tracking engine registers this view as a subscriber.
-        // Without this, onChange(of: cardDownloadService.state) may not fire
-        // when the state changes on an environment-injected @Observable object.
-        let _ = cardDownloadService.state
         Group {
             #if os(tvOS)
             if store.settings.useSidebarHome {
@@ -57,25 +52,14 @@ public struct RootView: View {
         }
         .tint(store.settings.accentColor.color)
         .preferredColorScheme(store.settings.themeName.colorScheme)
+        .modifier(SettingsSyncLifecycle())
         #if !os(tvOS)
-        .onChange(of: cardDownloadService.state) { _, newState in
-            // PlayerView shows (and resets) the alert itself while it is on screen.
-            guard !cardDownloadService.playerOwnsCompletionAlert else { return }
-            switch newState {
-            case .done:
-                cardDownloadAlertItem = DownloadAlertItem(
-                    title: String(localized: "Download Complete", bundle: .module),
-                    message: String(localized: "Video has been saved to Downloads.", bundle: .module)
-                )
+        .task {
+            // PlayerView shows the toast itself while it is on screen.
+            for await event in cardDownloadService.downloadEvents()
+            where !cardDownloadService.playerOwnsCompletionAlert {
+                cardDownloadAlertItem = DownloadAlertItem(title: event.alert.title, message: event.alert.message)
                 cardDownloadService.reset()
-            case .failed(let reason):
-                cardDownloadAlertItem = DownloadAlertItem(
-                    title: String(localized: "Download Failed", bundle: .module),
-                    message: reason
-                )
-                cardDownloadService.reset()
-            default:
-                break
             }
         }
         .toast(item: $cardDownloadAlertItem)
@@ -181,7 +165,6 @@ struct MainTabView: View {
     }
 
     #if !os(tvOS)
-    private static let offlineBannerHeight: CGFloat = 32
 
     /// Shown while the device is offline; tapping it jumps to the Downloads tab.
     @ViewBuilder private var offlineBanner: some View {
@@ -192,7 +175,7 @@ struct MainTabView: View {
                 Label("You're offline — tap to see your downloads", systemImage: "wifi.slash")
                     .font(.footnote)
                     .frame(maxWidth: .infinity)
-                    .frame(height: Self.offlineBannerHeight)
+                    .frame(height: BottomChrome.offlineBannerHeight)
                     .background(Color.orange.opacity(0.9), ignoresSafeAreaEdges: [])
                     .foregroundStyle(.black)
             }
@@ -305,10 +288,10 @@ struct MainTabView: View {
             // The offline banner (drawn by the overlay below) needs room above that as well.
             VStack(spacing: 0) {
                 #if !os(tvOS)
-                if connectivity.isOnline == false { Color.clear.frame(height: Self.offlineBannerHeight) }
+                if connectivity.isOnline == false { Color.clear.frame(height: BottomChrome.offlineBannerHeight) }
                 #endif
                 if playerState.presentation == .miniPlayer || tosState.presentation == .miniPlayer {
-                    Color.clear.frame(height: 62)
+                    Color.clear.frame(height: BottomChrome.miniPlayerHeight)
                 }
             }
         }
@@ -320,7 +303,8 @@ struct MainTabView: View {
                 Color.clear
                 .frame(
                     height: tabBarBottomInset
-                        + (playerState.presentation == .miniPlayer || tosState.presentation == .miniPlayer ? 62 : 0)
+                        + (playerState.presentation == .miniPlayer || tosState.presentation == .miniPlayer
+                            ? BottomChrome.miniPlayerHeight : 0)
                 )
                 .allowsHitTesting(false)
             }

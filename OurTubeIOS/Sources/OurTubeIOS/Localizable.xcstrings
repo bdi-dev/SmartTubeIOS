@@ -1,6 +1,605 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Title or channel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title or channel"
+          }
+        }
+      }
+    },
+    "Edit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
+    "Order" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order"
+          }
+        }
+      }
+    },
+    "Ascending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ascending"
+          }
+        }
+      }
+    },
+    "Descending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descending"
+          }
+        }
+      }
+    },
+    "Show" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show"
+          }
+        }
+      }
+    },
+    "Sort and filter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sort and filter"
+          }
+        }
+      }
+    },
+    "Date added" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date added"
+          }
+        }
+      }
+    },
+    "Title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title"
+          }
+        }
+      }
+    },
+    "Size" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
+          }
+        }
+      }
+    },
+    "On this device" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On this device"
+          }
+        }
+      }
+    },
+    "On the NAS only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the NAS only"
+          }
+        }
+      }
+    },
+    "Audio only" : {
+      "comment" : "Download quality choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio only"
+          }
+        }
+      }
+    },
+    "Failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed"
+          }
+        }
+      }
+    },
+    "In progress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In progress"
+          }
+        }
+      }
+    },
+    "Kept on NAS" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kept on NAS"
+          }
+        }
+      }
+    },
+    "Download to device" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download to device"
+          }
+        }
+      }
+    },
+    "Keep on NAS" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep on NAS"
+          }
+        }
+      }
+    },
+    "Unkeep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unkeep"
+          }
+        }
+      }
+    },
+    "Delete from NAS" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete from NAS"
+          }
+        }
+      }
+    },
+    "Delete Downloads" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Downloads"
+          }
+        }
+      }
+    },
+    "Select only videos on this device, or only videos on the NAS." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select only videos on this device, or only videos on the NAS."
+          }
+        }
+      }
+    },
+    "Select videos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select videos"
+          }
+        }
+      }
+    },
+    "Could not keep %lld of %lld: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not keep %lld of %lld: %@"
+          }
+        }
+      }
+    },
+    "Could not unkeep %lld of %lld: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not unkeep %lld of %lld: %@"
+          }
+        }
+      }
+    },
+    "Could not delete %lld of %lld: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not delete %lld of %lld: %@"
+          }
+        }
+      }
+    },
+    "Still downloading on the NAS" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still downloading on the NAS"
+          }
+        }
+      }
+    },
+    "No matches" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matches"
+          }
+        }
+      }
+    },
+    "Connect to your home server" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to your home server"
+          }
+        }
+      }
+    },
+    "OurTube can save videos on your own computer at home and keep your list there, so downloads are faster and shared with your family. You need the link or the code from whoever runs the server." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OurTube can save videos on your own computer at home and keep your list there, so downloads are faster and shared with your family. You need the link or the code from whoever runs the server."
+          }
+        }
+      }
+    },
+    "Paste invite link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste invite link"
+          }
+        }
+      }
+    },
+    "That is not an OurTube invite link." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That is not an OurTube invite link."
+          }
+        }
+      }
+    },
+    "Enter server details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter server details"
+          }
+        }
+      }
+    },
+    "Not now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
+          }
+        }
+      }
+    },
+    "Server address" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server address"
+          }
+        }
+      }
+    },
+    "Code" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code"
+          }
+        }
+      }
+    },
+    "Test connection" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test connection"
+          }
+        }
+      }
+    },
+    "Server details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server details"
+          }
+        }
+      }
+    },
+    "Connect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        }
+      }
+    },
+    "Start the address with https:// or http://" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start the address with https:// or http://"
+          }
+        }
+      }
+    },
+    "The address is missing the server name" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The address is missing the server name"
+          }
+        }
+      }
+    },
+    "The code cannot contain spaces" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The code cannot contain spaces"
+          }
+        }
+      }
+    },
+    "The code is too short" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The code is too short"
+          }
+        }
+      }
+    },
+    "The code is too long" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The code is too long"
+          }
+        }
+      }
+    },
+    "The code has characters it should not have" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The code has characters it should not have"
+          }
+        }
+      }
+    },
+    "Connected. Signed in as %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected. Signed in as %@."
+          }
+        }
+      }
+    },
+    "Connected." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected."
+          }
+        }
+      }
+    },
+    "The server did not accept this code." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server did not accept this code."
+          }
+        }
+      }
+    },
+    "Could not reach the server. Are you on Wi-Fi or Tailscale?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not reach the server. Are you on Wi-Fi or Tailscale?"
+          }
+        }
+      }
+    },
+    "That address is not an OurTube server." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That address is not an OurTube server."
+          }
+        }
+      }
+    },
+    "%lld videos will be deleted from the NAS." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld video will be deleted from the NAS."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld videos will be deleted from the NAS."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld videos will be removed from this device. Copies on your NAS stay." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld video will be removed from this device. A copy on your NAS stays."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld videos will be removed from this device. Copies on your NAS stay."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "" : {
 
     },
@@ -26539,6 +27138,786 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enable cellular"
+          }
+        }
+      }
+    },
+    "Saved: %@" : {
+      "comment" : "Toast after a download finishes. %@ = video title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved: %@"
+          }
+        }
+      }
+    },
+    "Failed: %@" : {
+      "comment" : "Toast and notification when a download fails. %@ = video title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed: %@"
+          }
+        }
+      }
+    },
+    "download.notification.saved" : {
+      "comment" : "Notification when a download finishes in the background. %@ = video title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ saved"
+          }
+        }
+      }
+    },
+    "Download…" : {
+      "comment" : "Submenu title: choose the quality for one download.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download…"
+          }
+        }
+      }
+    },
+    "Default quality" : {
+      "comment" : "Download setting: quality used when none is chosen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default quality"
+          }
+        }
+      }
+    },
+    "Resolution limits apply to downloads from your NAS." : {
+      "comment" : "Footer under the default download quality.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolution limits apply to downloads from your NAS."
+          }
+        }
+      }
+    },
+    "1080p" : {
+      "comment" : "Download quality choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1080p"
+          }
+        }
+      }
+    },
+    "720p" : {
+      "comment" : "Download quality choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "720p"
+          }
+        }
+      }
+    },
+    "New Watch Later videos (up to 5 at a time, under 3 hours) are downloaded when you open the app. New upload alerts are local notifications for channels you follow in OurTube and for your signed-in subscriptions. The optional yt-dlp server is your own machine running tools/ytdlp-server; reach it over Tailscale (https is safer). It also fetches videos the app cannot play itself. Downloads are never deleted automatically." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Watch Later videos (up to 5 at a time, under 3 hours) are downloaded when you open the app. New upload alerts are local notifications for channels you follow in OurTube and for your signed-in subscriptions. The optional yt-dlp server is your own machine running tools/ytdlp-server; reach it over Tailscale (https is safer). It also fetches videos the app cannot play itself. Downloads are never deleted automatically."
+          }
+        }
+      }
+    },
+    "Fallback" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fallback"
+          }
+        }
+      }
+    },
+    "Always" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always"
+          }
+        }
+      }
+    },
+    "yt-dlp server" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yt-dlp server"
+          }
+        }
+      }
+    },
+    "Server URL" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server URL"
+          }
+        }
+      }
+    },
+    "Token" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token"
+          }
+        }
+      }
+    },
+    "NAS status" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAS status"
+          }
+        }
+      }
+    },
+    "The address must start with http:// or https://" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The address must start with http:// or https://"
+          }
+        }
+      }
+    },
+    "The token is too short. Copy all of it." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The token is too short. Copy all of it."
+          }
+        }
+      }
+    },
+    "The token cannot contain spaces" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The token cannot contain spaces"
+          }
+        }
+      }
+    },
+    "The token is too long" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The token is too long"
+          }
+        }
+      }
+    },
+    "The token can only contain letters, numbers, - and _" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The token can only contain letters, numbers, - and _"
+          }
+        }
+      }
+    },
+    "Signed in as %@" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signed in as %@"
+          }
+        }
+      }
+    },
+    "Token revoked or wrong" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token revoked or wrong"
+          }
+        }
+      }
+    },
+    "NAS unreachable" : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAS unreachable"
+          }
+        }
+      }
+    },
+    "The server reported a problem (HTTP %lld). Try again in a moment." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server reported a problem (HTTP %lld). Try again in a moment."
+          }
+        }
+      }
+    },
+    "Could not reach %@. Check the address, and that you are on home Wi-Fi or Tailscale." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not reach %@. Check the address, and that you are on home Wi-Fi or Tailscale."
+          }
+        }
+      }
+    },
+    "The server sent a reply the app could not read." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server sent a reply the app could not read."
+          }
+        }
+      }
+    },
+    "Connected. Signed in as %@. Server version %lld." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected. Signed in as %@. Server version %lld."
+          }
+        }
+      }
+    },
+    "Connected. Server version %lld." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected. Server version %lld."
+          }
+        }
+      }
+    },
+    "The server did not accept the token. Check it, or ask for a new invite link." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server did not accept the token. Check it, or ask for a new invite link."
+          }
+        }
+      }
+    },
+    "That address answered, but it is not an OurTube server. Check the address." : {
+      "comment" : "Settings > Downloads, yt-dlp server rows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That address answered, but it is not an OurTube server. Check the address."
+          }
+        }
+      }
+    },
+    "iCloud sync is not part of this build" : {
+      "comment" : "Settings sync status line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud sync is not part of this build"
+          }
+        }
+      }
+    },
+    "Sign in to iCloud to sync settings" : {
+      "comment" : "Settings sync status line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to iCloud to sync settings"
+          }
+        }
+      }
+    },
+    "Sign in to iCloud to use iCloud sync" : {
+      "comment" : "Settings > General, under Sync to iCloud.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to iCloud to use iCloud sync"
+          }
+        }
+      }
+    },
+    "Sync settings" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync settings"
+          }
+        }
+      }
+    },
+    "Settings sync" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings sync"
+          }
+        }
+      }
+    },
+    "Keeps your app settings when you reinstall or add a device; the newest change wins. Sign-ins, the server token and the PIN stay on this device. This is separate from Sync to iCloud, which covers subscriptions, feeds, watch positions and the queue." : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeps your app settings when you reinstall or add a device; the newest change wins. Sign-ins, the server token and the PIN stay on this device. This is separate from Sync to iCloud, which covers subscriptions, feeds, watch positions and the queue."
+          }
+        }
+      }
+    },
+    "Sync now" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync now"
+          }
+        }
+      }
+    },
+    "Reset NAS copy" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset NAS copy"
+          }
+        }
+      }
+    },
+    "Delete the settings stored on the NAS?" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the settings stored on the NAS?"
+          }
+        }
+      }
+    },
+    "Settings on this device do not change. They are uploaded again at the next sync." : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings on this device do not change. They are uploaded again at the next sync."
+          }
+        }
+      }
+    },
+    "No address: it was removed on another device." : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No address: it was removed on another device."
+          }
+        }
+      }
+    },
+    "Your server token is sent to this address, so only accept one you recognise." : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your server token is sent to this address, so only accept one you recognise."
+          }
+        }
+      }
+    },
+    "Use the iCloud address" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the iCloud address"
+          }
+        }
+      }
+    },
+    "Keep this device's address" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep this device's address"
+          }
+        }
+      }
+    },
+    "iCloud: off" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud: off"
+          }
+        }
+      }
+    },
+    "iCloud: %@" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud: %@"
+          }
+        }
+      }
+    },
+    "iCloud: ready" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud: ready"
+          }
+        }
+      }
+    },
+    "iCloud: synced %@" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud: synced %@"
+          }
+        }
+      }
+    },
+    "iCloud: syncing…" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud: syncing…"
+          }
+        }
+      }
+    },
+    "NAS: sign in to sync" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAS: sign in to sync"
+          }
+        }
+      }
+    },
+    "NAS: this server does not support settings sync yet" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAS: this server does not support settings sync yet"
+          }
+        }
+      }
+    },
+    "NAS: ready" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAS: ready"
+          }
+        }
+      }
+    },
+    "NAS: synced %@" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAS: synced %@"
+          }
+        }
+      }
+    },
+    "NAS: syncing…" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAS: syncing…"
+          }
+        }
+      }
+    },
+    "NAS: %@" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAS: %@"
+          }
+        }
+      }
+    },
+    "iCloud has a different NAS server address" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud has a different NAS server address"
+          }
+        }
+      }
+    },
+    "iCloud has a different PO token service address" : {
+      "comment" : "Settings > Settings sync.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud has a different PO token service address"
+          }
+        }
+      }
+    },
+    "Put your settings back to the defaults?" : {
+      "comment" : "Settings > Settings sync and reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put your settings back to the defaults?"
+          }
+        }
+      }
+    },
+    "iCloud holds settings for another NAS profile" : {
+      "comment" : "Settings > Settings sync and reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud holds settings for another NAS profile"
+          }
+        }
+      }
+    },
+    "Waiting for the NAS to say whose profile this is" : {
+      "comment" : "Settings > Settings sync and reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for the NAS to say whose profile this is"
+          }
+        }
+      }
+    },
+    "This resets your settings on this device and on every device that syncs them with it, and removes the Settings PIN on this device. Sign-ins, server addresses and the NAS download mode are kept." : {
+      "comment" : "Settings > Settings sync and reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This resets your settings on this device and on every device that syncs them with it, and removes the Settings PIN on this device. Sign-ins, server addresses and the NAS download mode are kept."
+          }
+        }
+      }
+    },
+    "This resets settings on this device only and removes the Settings PIN. Sign-ins, server addresses and the NAS download mode are kept. Settings synced elsewhere come back when you switch Sync settings on." : {
+      "comment" : "Settings > Settings sync and reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This resets settings on this device only and removes the Settings PIN. Sign-ins, server addresses and the NAS download mode are kept. Settings synced elsewhere come back when you switch Sync settings on."
+          }
+        }
+      }
+    },
+    "Use iCloud for this profile" : {
+      "comment" : "Settings > Settings sync and reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use iCloud for this profile"
+          }
+        }
+      }
+    },
+    "Replace the settings stored in iCloud?" : {
+      "comment" : "Settings > Settings sync and reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace the settings stored in iCloud?"
+          }
+        }
+      }
+    },
+    "The iCloud copy of the other profile is replaced with the settings on this device." : {
+      "comment" : "Settings > Settings sync and reset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The iCloud copy of the other profile is replaced with the settings on this device."
           }
         }
       }

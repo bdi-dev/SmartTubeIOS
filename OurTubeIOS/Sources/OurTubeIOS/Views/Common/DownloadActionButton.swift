@@ -4,30 +4,26 @@ import SwiftUI
 
 // MARK: - DownloadActionButton
 //
-// The single "Download" menu item used by video cards, Shorts cards and the web player's
-// overflow menu. Label reflects the video's download status; tapping queues it.
+// The "Download" menu item used by video cards, Shorts cards and the web player's overflow menu.
+// Label reflects the video's download status; tapping queues it with the default quality.
+// `DownloadQualityMenu` sits next to it for a per-video choice.
 
 enum DownloadActionLabel {
     static func title(for status: DownloadedVideo.Status?) -> LocalizedStringKey {
-        title(for: DownloadButtonState(status: status), idle: "Download")
-    }
-
-    static func audioTitle(for status: DownloadedVideo.Status?) -> LocalizedStringKey {
-        title(for: DownloadButtonState(status: status), idle: "Download Audio Only")
+        let state = DownloadButtonState(status: status)
+        if state == .complete { return "Downloaded" }
+        return state.isInFlight ? "Downloading…" : "Download"
     }
 
     static func isEnabled(for status: DownloadedVideo.Status?) -> Bool {
         DownloadButtonState(status: status).canStartDownload
     }
-
-    private static func title(for state: DownloadButtonState, idle: LocalizedStringKey) -> LocalizedStringKey {
-        if state == .complete { return "Downloaded" }
-        return state.isInFlight ? "Downloading…" : idle
-    }
 }
 
 struct DownloadActionButton: View {
     let video: Video
+    /// Set on the button itself, so a neighbouring `DownloadQualityMenu` cannot inherit it.
+    var accessibilityID = ""
     @Environment(VideoDownloadService.self) private var downloadService
 
     var body: some View {
@@ -38,22 +34,47 @@ struct DownloadActionButton: View {
             Label(DownloadActionLabel.title(for: status), systemImage: AppSymbol.download)
         }
         .disabled(!DownloadActionLabel.isEnabled(for: status))
+        .accessibilityIdentifier(accessibilityID)
     }
 }
 
-/// Menu item that downloads only the audio track (smaller; for music and talks).
-struct DownloadAudioActionButton: View {
+/// "Download…" submenu: one download at a chosen quality instead of the default.
+struct DownloadQualityMenu: View {
     let video: Video
     @Environment(VideoDownloadService.self) private var downloadService
 
     var body: some View {
-        let status = downloadService.status(for: video.id)
-        Button {
-            downloadService.enqueue(video: video, audioOnly: true)
+        Menu {
+            DownloadQualityChoices(video: video, service: downloadService)
         } label: {
-            Label(DownloadActionLabel.audioTitle(for: status), systemImage: AppSymbol.audioDownload)
+            Label {
+                Text("Download…", bundle: .module)
+            } icon: {
+                Image(systemName: AppSymbol.download)
+            }
         }
-        .disabled(!DownloadActionLabel.isEnabled(for: status))
+        .disabled(!DownloadActionLabel.isEnabled(for: downloadService.status(for: video.id)))
+    }
+}
+
+/// One menu button per quality. Takes the service because menu content may not see the environment.
+struct DownloadQualityChoices: View {
+    let video: Video
+    let service: VideoDownloadService
+
+    var body: some View {
+        ForEach(DownloadQuality.allCases, id: \.self) { quality in
+            Button(quality.localizedName) {
+                service.enqueue(video: video, quality: quality)
+            }
+        }
+    }
+}
+
+extension DownloadQuality {
+    /// `displayName` looked up in the app's string catalog.
+    var localizedName: String {
+        String(localized: String.LocalizationValue(displayName), bundle: .module)
     }
 }
 #endif

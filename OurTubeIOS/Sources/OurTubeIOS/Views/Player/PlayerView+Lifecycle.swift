@@ -4,6 +4,10 @@ import OurTubeIOSCore
 import SwiftUI
 import os
 
+// Long-standing: the player's lifecycle modifiers live in one chain. The baseline pins the old line
+// count, so any edit that shrinks the file re-reports it.
+// swiftlint:disable file_length
+
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -854,23 +858,10 @@ extension PlayerView {
             ChannelView(channelId: dest.channelId)
         }
         #if !os(tvOS)
-        .onChange(of: downloadService.state) { _, newState in
-            switch newState {
-            case .done:
-                let title = vm.playerInfo?.video.title ?? video.title
-                downloadAlertItem = DownloadAlertItem(
-                    title: String(localized: "Download Complete", bundle: .module),
-                    message: String(localized: "\"\(title)\" has been saved to Downloads.", bundle: .module)
-                )
+        .task {
+            for await event in downloadService.downloadEvents() {
+                downloadAlertItem = DownloadAlertItem(title: event.alert.title, message: event.alert.message)
                 downloadService.reset()
-            case .failed(let reason):
-                downloadAlertItem = DownloadAlertItem(
-                    title: String(localized: "Download Failed", bundle: .module),
-                    message: reason
-                )
-                downloadService.reset()
-            default:
-                break
             }
         }
         .onAppear { downloadService.playerOwnsCompletionAlert = true }

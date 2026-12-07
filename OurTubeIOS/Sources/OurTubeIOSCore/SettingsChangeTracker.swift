@@ -11,8 +11,66 @@ public struct SettingsChangeTracker: Sendable {
         self.now = now
     }
 
+    /// The stamp of a value that was customised before stamps existed: it uploads to an empty copy and
+    /// loses against any change that has a real time.
+    public static let migrationStamp: Int64 = 1
+
     /// Current stamp table.
     public var stamps: [String: Int64] { stamping.readStamps() }
+
+    /// Whose NAS settings the stamps belong to.
+    public var owner: SettingsOwner? { stamping.readOwner() }
+
+    /// Whether some token used here has not been matched to a profile yet.
+    public var hasUnconfirmedCredentials: Bool { !stamping.readUnconfirmed().isEmpty }
+
+    /// A token was used and no server said whose it is.
+    public func noteUnconfirmed(tokenDigest: String) {
+        var table = stamping.readUnconfirmed()
+        guard !table.contains(tokenDigest) else { return }
+        table.append(tokenDigest)
+        stamping.writeUnconfirmed(table)
+    }
+
+    /// Takes the profile an iCloud copy names while this device knows none.
+    public func noteCloudOwner(_ identities: [String]) {
+        guard stamping.readOwner() == nil, let first = identities.first else { return }
+        stamping.writeOwner(SettingsOwner(identity: first, fingerprint: nil, aliases: Array(identities.dropFirst())))
+    }
+
+    /// What `adopt` did when it dropped the stamps.
+    public struct Dropped: Equatable, Sendable {
+        /// The identities of the person before; empty when only an unconfirmed token was known; nil
+        /// when the person is the same and only a stranger's token was used in between.
+        public var previousIdentities: [String]?
+    }
+
+    /// Records whose settings this device now works with. If somebody else's stamps may be here
+    /// (another profile before, or another token that was never confirmed), the stamps of every
+    /// NAS-synced key are dropped, so this profile's copy wins and nothing of theirs is uploaded.
+    @discardableResult
+    public func adopt(_ owner: SettingsOwner) -> Dropped? {
+        let previous = stamping.readOwner()
+        let strangers = stamping.readUnconfirmed().filter { $0 != owner.tokenDigest }
+        let samePerson = previous.map { owner.isSamePerson(as: $0) } ?? true
+        var stored = owner
+        if let previous, samePerson {
+            stored.aliases = previous.identities.union(owner.identities).subtracting([owner.identity]).sorted()
+        }
+        stamping.writeOwner(stored)
+        stamping.writeUnconfirmed([])
+        guard !samePerson || !strangers.isEmpty else { return nil }
+        stamping.writeStamps(stamping.readStamps().filter { !SettingsSyncPolicy.allows($0.key, in: .nas) })
+        stamping.markMigrationDone()
+        guard let previous else { return Dropped(previousIdentities: []) }
+        return Dropped(previousIdentities: samePerson ? nil : previous.identities.sorted())
+    }
+
+    /// Forgets every change except those of `keys`, so that whatever the synced copies hold wins.
+    public func clearStamps(except keys: Set<String> = []) {
+        stamping.writeStamps(stamping.readStamps().filter { keys.contains($0.key) })
+        stamping.markMigrationDone()
+    }
 
     /// Milliseconds since 1970 for `date`.
     public static func milliseconds(_ date: Date) -> Int64 {
@@ -50,18 +108,18 @@ public struct SettingsChangeTracker: Sendable {
 
     /// One-time upgrade step: an installed app that predates sync has customised settings with no
     /// stamp. On the first call, every tracked key that has no stamp and differs from the default is
-    /// stamped now, so it uploads and an older remote cannot overwrite it. Keys equal to the default
-    /// stay unstamped, so a reinstall restores from the remote. Later calls do nothing.
+    /// given `migrationStamp`, so it uploads where there is no value yet but never beats a real change.
+    /// Keys equal to the default stay unstamped, so a reinstall restores from the remote. Later calls
+    /// do nothing.
     @discardableResult
     public func migrateIfNeeded(settings: AppSettings) -> [String] {
         guard !stamping.isMigrationDone() else { return [] }
         let current = SettingsSnapshot.values(of: settings)
         let defaults = SettingsSnapshot.values(of: AppSettings())
         var table = stamping.readStamps()
-        let stamp = Self.milliseconds(now())
         var stamped: [String] = []
         for key in current.keys.sorted() where table[key] == nil && current[key] != defaults[key] {
-            table[key] = stamp
+            table[key] = Self.migrationStamp
             stamped.append(key)
         }
         if !stamped.isEmpty { stamping.writeStamps(table) }

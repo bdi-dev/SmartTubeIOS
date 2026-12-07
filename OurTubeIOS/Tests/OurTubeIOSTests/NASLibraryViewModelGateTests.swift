@@ -5,7 +5,7 @@ import Testing
 @testable import OurTubeIOSCore
 
 /// A clock the test moves by hand.
-private final class TestClock: @unchecked Sendable {
+final class NASTestClock: @unchecked Sendable {
     private let lock = NSLock()
     private var current = Date(timeIntervalSince1970: 1_000)
     var now: Date { lock.withLock { current } }
@@ -112,7 +112,7 @@ struct NASLibraryViewModelGateTests {
 
     @Test("a returning screen reloads quietly: rows stay and are replaced when the page arrives")
     func quietReloadReplacesRows() async {
-        let clock = TestClock()
+        let clock = NASTestClock()
         let client = NASFakeClient(pages: [YtDlpLibraryPage(items: nasItems("p", 3), nextCursor: nil)])
         let vm = NASLibraryViewModel(client: client, store: nasMakeStore(), now: { clock.now })
         await vm.appear()
@@ -129,7 +129,7 @@ struct NASLibraryViewModelGateTests {
 
     @Test("a quiet reload that fails keeps the rows and sets the message")
     func quietReloadFailureKeepsRows() async {
-        let clock = TestClock()
+        let clock = NASTestClock()
         let client = NASFakeClient(pages: [YtDlpLibraryPage(items: nasItems("p", 3), nextCursor: nil)])
         let vm = NASLibraryViewModel(client: client, store: nasMakeStore(), now: { clock.now })
         await vm.appear()
@@ -146,7 +146,7 @@ struct NASLibraryViewModelGateTests {
 
     @Test("quick tab flips do not reload more than once per interval")
     func quietReloadThrottled() async {
-        let clock = TestClock()
+        let clock = NASTestClock()
         let client = NASFakeClient(pages: [YtDlpLibraryPage(items: nasItems("p", 3), nextCursor: nil)])
         let vm = NASLibraryViewModel(client: client, store: nasMakeStore(), now: { clock.now })
         await vm.appear()
@@ -253,7 +253,7 @@ struct NASLibraryViewModelCancellationTests {
 
     @Test("scrolling to a further page does not reset the quiet-reload throttle")
     func paginationKeepsThrottle() async {
-        let clock = TestClock()
+        let clock = NASTestClock()
         let client = NASFakeClient(pages: [YtDlpLibraryPage(items: nasItems("p", 20), nextCursor: "c1")])
         let vm = NASLibraryViewModel(client: client, store: nasMakeStore(), now: { clock.now })
         await vm.appear()
@@ -271,7 +271,7 @@ struct NASLibraryViewModelCancellationTests {
 
     @Test("a quiet reload is skipped once the user has paged past the first page")
     func quietReloadSkippedWhenPagedDeep() async {
-        let clock = TestClock()
+        let clock = NASTestClock()
         let client = NASFakeClient(pages: [
             YtDlpLibraryPage(items: nasItems("p", NASLibraryViewModel.pageSize), nextCursor: "c1"),
             YtDlpLibraryPage(items: [nasItem("q0")], nextCursor: nil),

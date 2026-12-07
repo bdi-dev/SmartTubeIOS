@@ -67,26 +67,16 @@ struct NASDefaultsApplierTests {
         #expect(YtDlpMe(id: "a", name: "b", role: .user).defaults.isEmpty)
     }
 
-    // MARK: Applier without stamps (built-in default predicate)
+    // MARK: Applier
 
-    @Test func modeAppliedOnlyWhenOff() {
-        var off = AppSettings()
-        #expect(NASDefaultsApplier.apply(NASSetupDefaults(ytDlpMode: .always), to: &off) == ["ytDlpMode"])
-        #expect(off.ytDlpMode == .always)
+    private static let allKeys = Set(NASDefaultsApplier.keys)
 
-        var fallback = AppSettings()
-        fallback.ytDlpMode = .fallback
-        #expect(NASDefaultsApplier.apply(NASSetupDefaults(ytDlpMode: .always), to: &fallback).isEmpty)
-        #expect(fallback.ytDlpMode == .fallback)
-    }
-
-    @Test func customisedKeysAreSkippedAndAppliedKeysReported() {
+    @Test func appliedKeysAreReportedInOrder() {
         var settings = AppSettings()
-        settings.allowCellularDownloads = false  // differs from the built-in default (true)
         let defaults = NASSetupDefaults(
-            allowCellularDownloads: true, autoDownloadWatchLater: true, autoDownloadOnlyOnWiFi: false)
-        let applied = NASDefaultsApplier.apply(defaults, to: &settings)
-        #expect(applied == ["autoDownloadWatchLater", "autoDownloadOnlyOnWiFi"])
+            allowCellularDownloads: false, autoDownloadWatchLater: true, autoDownloadOnlyOnWiFi: false)
+        let applied = NASDefaultsApplier.apply(defaults, to: &settings, onlyForKeys: Self.allKeys)
+        #expect(applied == ["allowCellularDownloads", "autoDownloadWatchLater", "autoDownloadOnlyOnWiFi"])
         #expect(settings.allowCellularDownloads == false)
         #expect(settings.autoDownloadWatchLater)
         #expect(settings.autoDownloadOnlyOnWiFi == false)
@@ -94,15 +84,14 @@ struct NASDefaultsApplierTests {
 
     @Test func emptyDefaultsChangeNothing() {
         var settings = AppSettings()
-        #expect(NASDefaultsApplier.apply(NASSetupDefaults(), to: &settings).isEmpty)
+        #expect(NASDefaultsApplier.apply(NASSetupDefaults(), to: &settings, onlyForKeys: Self.allKeys).isEmpty)
         #expect(Self.same(settings, AppSettings()))
     }
 
     @Test func valueEqualToCurrentIsNotReported() {
         var settings = AppSettings()
-        #expect(
-            NASDefaultsApplier.apply(NASSetupDefaults(downloadsEnabled: settings.downloadsEnabled), to: &settings)
-                .isEmpty)
+        let defaults = NASSetupDefaults(downloadsEnabled: settings.downloadsEnabled)
+        #expect(NASDefaultsApplier.apply(defaults, to: &settings, onlyForKeys: Self.allKeys).isEmpty)
     }
 
     // MARK: Applier with stamps (sync path)
@@ -133,12 +122,7 @@ struct NASDefaultsApplierTests {
         #expect(Self.same(settings, AppSettings()))
     }
 
-    // MARK: Quality seam (TODO until downloadQuality exists)
-
-    @Test func heightWithoutHookIsIgnored() {
-        var settings = AppSettings()
-        #expect(NASDefaultsApplier.apply(NASSetupDefaults(downloadMaxHeight: 720), to: &settings).isEmpty)
-    }
+    // MARK: Quality
 
     @Test func nearestHeightMapsToLowerCase() {
         let available = [360, 480, 720, 1080]
@@ -149,15 +133,14 @@ struct NASDefaultsApplierTests {
         #expect(NASDefaultsApplier.nearestHeight(720, in: []) == nil)
     }
 
-    @Test func qualityHookRunsOnlyWhenKeyAllowed() {
-        let hook: NASDefaultsApplier.QualityHook = { _, _ in true }
+    @Test func heightBecomesTheQualityOnlyWhenTheKeyIsUnstamped() {
+        let defaults = NASSetupDefaults(downloadMaxHeight: 900)
         var settings = AppSettings()
-        let defaults = NASSetupDefaults(downloadMaxHeight: 720)
-        #expect(NASDefaultsApplier.apply(defaults, to: &settings, quality: hook) == ["downloadQuality"])
-        #expect(NASDefaultsApplier.apply(defaults, to: &settings, onlyForKeys: [], quality: hook).isEmpty)
+        #expect(NASDefaultsApplier.apply(defaults, to: &settings, onlyForKeys: []).isEmpty)
+        #expect(settings.downloadQuality == .auto)
         #expect(
-            NASDefaultsApplier.apply(defaults, to: &settings, onlyForKeys: ["downloadQuality"], quality: hook)
-                == ["downloadQuality"])
+            NASDefaultsApplier.apply(defaults, to: &settings, onlyForKeys: ["downloadQuality"]) == ["downloadQuality"])
+        #expect(settings.downloadQuality == .p720)
     }
 
     // MARK: Sync adapter

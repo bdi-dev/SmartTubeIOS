@@ -150,4 +150,53 @@ struct URLSessionSettingsRemoteTests {
         #expect(transport.seen.isEmpty)
         #expect(URLSessionSettingsRemote(config: { config() }, transport: transport).isConfigured)
     }
+
+    @Test("the owner is the profile from /v1/me; the token only on a server older than that route")
+    func owner() async throws {
+        let url = try #require(URL(string: "https://nas.example:8787"))
+        let (remote, transport) = store([
+            .success((200, #"{"id":"sam-1","name":"Sam","role":"user"}"#)),
+            .success((404, "")),
+            .success((200, #"{"ok":true,"apiVersion":3}"#)),
+        ])
+        #expect(try await remote.owner() == SettingsOwner(url: url, token: "tok", profileID: "sam-1"))
+        #expect(try await remote.owner() == SettingsOwner(url: url, token: "tok", profileID: nil))
+        #expect(transport.seen.map { $0.url?.path } == ["/v1/me", "/v1/me", "/v1/health"])
+    }
+
+    @Test("anything else at the address is an error, never a person")
+    func notAnOwner() async {
+        let replies: [[Result<(Int, String), Error>]] = [
+            [.success((404, "<html>router</html>")), .success((404, ""))],
+            [.success((404, "")), .success((200, "<html>portal</html>"))],
+            [.success((404, "")), .success((200, #"{"ok":true,"apiVersion":7}"#))],
+            [.success((200, "{}"))],
+            [.success((500, ""))],
+            [.failure(URLError(.notConnectedToInternet))],
+        ]
+        for reply in replies {
+            let (remote, _) = store(reply)
+            await #expect(throws: SettingsRemoteError.self) { try await remote.owner() }
+        }
+    }
+
+    @Test("a pinned store keeps the token it was made with")
+    func pinned() async throws {
+        let tokens = Tokens()
+        let transport = FakeTransport([.success((200, #"{"revision":1,"blob":null}"#))])
+        let remote = URLSessionSettingsRemote(config: { config(token: tokens.current) }, transport: transport)
+        let pinned = remote.pinned()
+        let before = pinned.credentialFingerprint
+        tokens.current = "other"
+
+        _ = try await pinned.fetch()
+
+        #expect(transport.seen.first?.value(forHTTPHeaderField: "Authorization") == "Bearer tok")
+        #expect(pinned.credentialFingerprint == before)
+        #expect(remote.credentialFingerprint != before)
+    }
+}
+
+private final class Tokens: @unchecked Sendable {
+    var current = "tok"
 }
