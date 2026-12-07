@@ -26830,6 +26830,30 @@
           }
         }
       }
+    },
+    "iCloud sync is not part of this build" : {
+      "comment" : "Settings sync status line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud sync is not part of this build"
+          }
+        }
+      }
+    },
+    "Sign in to iCloud to sync settings" : {
+      "comment" : "Settings sync status line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to iCloud to sync settings"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
