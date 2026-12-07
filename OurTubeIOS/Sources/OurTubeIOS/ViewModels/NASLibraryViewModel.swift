@@ -35,6 +35,20 @@ final class NASLibraryViewModel {
     private(set) var isLoading = false
     /// A one-line problem for the section, or nil when there is none.
     private(set) var message: String?
+    /// What a batch action could not do. Kept apart from `message`, so a page that loads later does
+    /// not erase it; the next action, a refresh or "Dismiss" does.
+    private(set) var batchMessage: String?
+    /// `true` while a search, filter or sort needs every page.
+    private(set) var needsWholeLibrary = false
+    /// Counts loads that have ended, so the screen can resume a whole-library load that found
+    /// another load running.
+    private(set) var finishedLoads = 0
+    /// The last page request failed; stops the whole-library load from retrying by itself.
+    private var pageFailed = false
+    /// The person has seen rows past the first page, so a quiet reload must not shorten the list.
+    private var scrolledDeeper = false
+    /// Cursors already requested since page 1, so a server that repeats one cannot loop.
+    private var requestedCursors: Set<String> = []
 
     /// nil when no server is configured; the section then stays hidden.
     private let client: (any YtDlpServerClient)?
@@ -87,11 +101,11 @@ final class NASLibraryViewModel {
             if !hasLoadedPage {
                 await reload()
             } else if let last = lastLoadedAt, now().timeIntervalSince(last) >= Self.quietReloadInterval,
-                items.count <= Self.pageSize
+                needsWholeLibrary || !scrolledDeeper
             {
-                // A quiet reload replaces every loaded page with page 1, which would shorten the list
-                // under a user who has scrolled deeper. Past page 1 it is skipped; pull to refresh
-                // still reloads.
+                // A quiet reload goes back to page 1, which would shorten the list under a user who has
+                // scrolled deeper, so it is skipped then; pull to refresh still reloads. While a query
+                // needs the whole library every page is reloaded, so nothing is lost.
                 await reload()
             }
         }
@@ -100,6 +114,7 @@ final class NASLibraryViewModel {
 
     /// Reloads page 1, checking health again if it has not yet passed.
     func refresh() async {
+        batchMessage = nil
         if isVisible { await reload() }
         endFirstAttempt()
     }
@@ -113,21 +128,87 @@ final class NASLibraryViewModel {
     func loadMoreIfNeeded(after videoId: String) async {
         guard !isLoading, videoId == available.last?.videoId, let cursor = nextCursor else { return }
         isLoading = true
-        defer { isLoading = false }
+        defer { endLoading() }
         if await fetchPage(cursor: cursor) {
             await fillVisibleRows()
+            if items.count > Self.pageSize { scrolledDeeper = true }
         }
+    }
+
+    /// Records how far down the person has scrolled. Rows seen while a query rearranges the list
+    /// say nothing about that.
+    func rowAppeared(_ videoId: String) {
+        guard !needsWholeLibrary, !scrolledDeeper,
+            let index = items.firstIndex(where: { $0.videoId == videoId }), index >= Self.pageSize
+        else { return }
+        scrolledDeeper = true
+    }
+
+    /// Says whether the screen's search, filter or sort needs every page. Turning it on also allows
+    /// a failed page to be tried again.
+    func setNeedsWholeLibrary(_ needed: Bool) {
+        if needed && !needsWholeLibrary { pageFailed = false }
+        needsWholeLibrary = needed
+    }
+
+    /// Loads every remaining page while the query needs them. Stops at the first failure (which
+    /// leaves the section's message), on cancellation, or when the need goes away.
+    func loadAllPages() async {
+        // Returns before touching `isLoading` when there is nothing to do, so `finishedLoads` does
+        // not change and the screen does not call again.
+        guard needsWholeLibrary, !isLoading, !pageFailed, nextCursor != nil else { return }
+        isLoading = true
+        defer { endLoading() }
+        await loadRemainingPages()
+    }
+
+    private func loadRemainingPages() async {
+        while needsWholeLibrary, !Task.isCancelled, let cursor = nextCursor {
+            guard await fetchPage(cursor: cursor) else { return }
+        }
+    }
+
+    private func endLoading() {
+        isLoading = false
+        finishedLoads += 1
     }
 
     private func reload() async {
         guard !isLoading else { return }
         isLoading = true
-        defer { isLoading = false }
+        defer { endLoading() }
         if !healthPassed {
             guard await checkHealth() else { return }
         }
+        // Rows already shown for a query are replaced in one go, not cut back to page 1 first.
+        if needsWholeLibrary && hasLoadedPage {
+            await replaceAllPages()
+            return
+        }
         guard await fetchPage(cursor: nil) else { return }
-        await fillVisibleRows()
+        if needsWholeLibrary {
+            await loadRemainingPages()
+        } else {
+            await fillVisibleRows()
+        }
+    }
+
+    /// Fetches from page 1 to the end and swaps the rows once. A failure or cancellation keeps the
+    /// rows already shown.
+    private func replaceAllPages() async {
+        var rows: [YtDlpLibraryItem] = []
+        var cursor: String?
+        requestedCursors = []
+        repeat {
+            guard let page = await requestPage(cursor: cursor) else { return }
+            rows.append(contentsOf: page.items)
+            cursor = page.nextCursor
+        } while cursor != nil && needsWholeLibrary && !Task.isCancelled
+        guard !Task.isCancelled else { return }
+        items = rows
+        nextCursor = cursor
+        lastLoadedAt = now()
+        scrolledDeeper = false
     }
 
     /// Keeps loading pages while too few rows are visible.
@@ -140,32 +221,44 @@ final class NASLibraryViewModel {
     /// Loads one page. A first page replaces the rows; a later page appends. Returns false when the
     /// page did not load. A failure keeps the rows already shown.
     private func fetchPage(cursor: String?) async -> Bool {
-        guard let client else { return false }
+        if cursor == nil { requestedCursors = [] }
+        guard let page = await requestPage(cursor: cursor) else { return false }
+        if cursor == nil {
+            items = page.items
+            lastLoadedAt = now()
+            scrolledDeeper = false
+        } else {
+            items.append(contentsOf: page.items)
+        }
+        nextCursor = page.nextCursor
+        return true
+    }
+
+    /// Asks the server for one page and records the outcome in `message`. nil when it failed or was
+    /// cancelled. A `nextCursor` already requested is dropped, which ends the paging.
+    private func requestPage(cursor: String?) async -> YtDlpLibraryPage? {
+        guard let client else { return nil }
         do {
             let page = try await client.library(cursor: cursor, limit: Self.pageSize)
-            if cursor == nil {
-                items = page.items
-            } else {
-                items.append(contentsOf: page.items)
-            }
-            nextCursor = page.nextCursor
             hasLoadedPage = true
-            if cursor == nil { lastLoadedAt = now() }
+            pageFailed = false
             message = nil
-            return true
+            if let cursor { requestedCursors.insert(cursor) }
+            guard let next = page.nextCursor, requestedCursors.contains(next) else { return page }
+            nasLog.notice("NAS library repeated a cursor; stopping there")
+            return YtDlpLibraryPage(items: page.items, nextCursor: nil)
         } catch  where Self.isCancellation(error) {
-            return false
+            return nil
         } catch {
             nasLog.notice("NAS library page failed: \(error.localizedDescription, privacy: .public)")
+            pageFailed = true
+            // The server is up but the token is not: show why, instead of hiding or leaving stale rows.
             if Self.isUnauthorized(error) {
-                // The server is up but the token is not: show why, instead of hiding or leaving stale rows.
                 items = []
                 nextCursor = nil
-                message = Self.message(for: error)
-            } else {
-                message = Self.message(for: error)
             }
-            return false
+            message = Self.message(for: error)
+            return nil
         }
     }
 
@@ -216,6 +309,7 @@ final class NASLibraryViewModel {
     /// Keeps or unkeeps the NAS copy. The row changes only after the server confirms.
     func setKeep(videoId: String, keep: Bool) async {
         guard let client else { return }
+        batchMessage = nil
         do {
             try await client.setKeep(videoId: videoId, keep: keep)
             if let index = items.firstIndex(where: { $0.videoId == videoId }) {
@@ -232,6 +326,7 @@ final class NASLibraryViewModel {
     /// Deletes the NAS copy. A 409 means the server is still downloading it, so the row stays.
     func deleteFromNAS(videoId: String) async {
         guard let client else { return }
+        batchMessage = nil
         do {
             try await client.deleteFromServer(videoId: videoId)
             items.removeAll { $0.videoId == videoId }
@@ -243,6 +338,68 @@ final class NASLibraryViewModel {
         } catch {
             message = Self.message(for: error)
         }
+    }
+
+    // MARK: - Batch actions
+
+    /// Keeps or unkeeps several NAS copies, one request each. A failure does not stop the others;
+    /// `batchMessage` then says how many failed and why.
+    func setKeep(videoIds: [String], keep: Bool) async {
+        guard let client else { return }
+        batchMessage = nil
+        let failures = await forEach(videoIds) { videoId in
+            try await client.setKeep(videoId: videoId, keep: keep)
+            if let index = items.firstIndex(where: { $0.videoId == videoId }) {
+                items[index].keep = keep
+            }
+        }
+        guard let failures else { return }
+        let (failed, total) = (failures.count, videoIds.count)
+        batchMessage = failures.first.map { reason in
+            keep
+                ? String(localized: "Could not keep \(failed) of \(total): \(reason)", bundle: .module)
+                : String(localized: "Could not unkeep \(failed) of \(total): \(reason)", bundle: .module)
+        }
+    }
+
+    /// Deletes several NAS copies, one request each. Only the rows the server deleted leave the list;
+    /// one it is still downloading (409) stays.
+    func deleteFromNAS(videoIds: [String]) async {
+        guard let client else { return }
+        batchMessage = nil
+        let failures = await forEach(videoIds) { videoId in
+            try await client.deleteFromServer(videoId: videoId)
+            items.removeAll { $0.videoId == videoId }
+        }
+        guard let failures else { return }
+        let (failed, total) = (failures.count, videoIds.count)
+        batchMessage = failures.first.map { reason in
+            String(localized: "Could not delete \(failed) of \(total): \(reason)", bundle: .module)
+        }
+    }
+
+    /// Runs `action` for each id in turn, collecting the reason for every failure. nil when the batch
+    /// was cancelled, so no message is written.
+    private func forEach(
+        _ videoIds: [String], _ action: (String) async throws -> Void
+    ) async -> [String]? {
+        var failures: [String] = []
+        for videoId in videoIds {
+            do {
+                try await action(videoId)
+            } catch  where Self.isCancellation(error) {
+                return nil
+            } catch let error as YtDlpServerError where error.status == 409 {
+                failures.append(String(localized: "Still downloading on the NAS", bundle: .module))
+            } catch {
+                failures.append(Self.message(for: error))
+            }
+        }
+        return failures
+    }
+
+    func dismissBatchMessage() {
+        batchMessage = nil
     }
 
     private static func isUnauthorized(_ error: Error) -> Bool {

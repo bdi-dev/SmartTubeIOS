@@ -28,12 +28,34 @@ enum AccessibilityID {
 
         static let nasSection = "downloads.nas.section"
         static let nasMessage = "downloads.nas.message"
+        static let nasBatchMessage = "downloads.nas.batchMessage"
         static func nasRow(_ videoId: String) -> String { "downloads.nas.row.\(videoId)" }
         static func nasKeep(_ videoId: String) -> String { "downloads.nas.keep.\(videoId)" }
         static func nasDownload(_ videoId: String) -> String { "downloads.nas.download.\(videoId)" }
         static func nasPin(_ videoId: String) -> String { "downloads.nas.pin.\(videoId)" }
         static func nasDelete(_ videoId: String) -> String { "downloads.nas.delete.\(videoId)" }
         static let nasStatusButton = "downloads.nas.statusButton"
+
+        static let sortMenu = "downloads.sortMenu"
+        static let noMatches = "downloads.noMatches"
+        static let editButton = "downloads.editButton"
+        static let batchHint = "downloads.batch.hint"
+        static let batchDownload = "downloads.batch.download"
+        static let batchKeep = "downloads.batch.keep"
+        static let batchUnkeep = "downloads.batch.unkeep"
+        static let batchDeleteFromNAS = "downloads.batch.deleteFromNAS"
+        static let batchDelete = "downloads.batch.delete"
+
+        static let firstRunCard = "downloads.firstRun.card"
+        static let firstRunPaste = "downloads.firstRun.paste"
+        static let firstRunEnter = "downloads.firstRun.enter"
+        static let firstRunDismiss = "downloads.firstRun.dismiss"
+        static let firstRunPasteError = "downloads.firstRun.pasteError"
+        static let firstRunURLField = "downloads.firstRun.url"
+        static let firstRunTokenField = "downloads.firstRun.token"
+        static let firstRunTest = "downloads.firstRun.test"
+        static let firstRunTestResult = "downloads.firstRun.testResult"
+        static let firstRunConnect = "downloads.firstRun.connect"
     }
 
     enum Settings {

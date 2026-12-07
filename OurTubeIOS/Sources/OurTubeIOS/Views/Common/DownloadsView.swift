@@ -4,10 +4,11 @@ import SwiftUI
 // MARK: - DownloadsView
 
 /// The Downloads tab: videos downloaded to the device via VideoDownloadService, then an
-/// "Available on NAS" section. Both use `LibraryRow`. Tapping a finished device row plays the
-/// local file (no network required). Swiping a device row asks for confirmation, then removes the
-/// MP4 and the DownloadStore record; swiping a NAS row deletes the NAS copy without asking. The
-/// download switches live in `DownloadSettingsSheet`, opened from the toolbar.
+/// "Available on NAS" section (`NASLibrarySection`). Both use `LibraryRow`. Tapping a finished device
+/// row plays the local file (no network required). Swiping a device row asks for confirmation, then
+/// removes the MP4 and the DownloadStore record; swiping a NAS row deletes the NAS copy without
+/// asking. Search, sort, filter and multi-select are in `DownloadsListControls`; the download
+/// switches live in `DownloadSettingsSheet`, opened from the toolbar.
 
 struct DownloadsView: View {
     @Environment(DownloadStore.self) private var downloadStore
@@ -19,6 +20,7 @@ struct DownloadsView: View {
     @State private var nasLibrary: NASLibraryViewModel?
     /// The server configuration `nasLibrary` was built for.
     @State private var modelIdentity: Int?
+    @State private var list = DownloadsListModel()
     #else
     @State private var selectedVideo: Video?
     #endif
@@ -37,7 +39,9 @@ struct DownloadsView: View {
 
     #if os(iOS)
     private var iOSBody: some View {
-        VStack(spacing: 0) {
+        let device = list.visibleDevice(downloadStore.entries, store: downloadStore)
+        let nasItems = list.visibleNAS(nasLibrary?.available ?? [])
+        return VStack(spacing: 0) {
             if let error = downloadStore.persistenceError {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(error)
@@ -54,25 +58,7 @@ struct DownloadsView: View {
             {
                 refreshableEmptyState
             } else {
-                List {
-                    ForEach(downloadStore.entries.sorted { $0.downloadedAt > $1.downloadedAt }) { entry in
-                        deviceRow(entry)
-                    }
-                    .onDelete { indexSet in
-                        let sorted = downloadStore.entries.sorted { $0.downloadedAt > $1.downloadedAt }
-                        for idx in indexSet {
-                            deleteConfirmationVideoId = sorted[idx].videoId
-                        }
-                    }
-                    if let nas = nasLibrary, nas.isVisible {
-                        nasSection(nas)
-                    }
-                    storageSummary
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .listRowSeparator(.hidden)
-                }
-                .listStyle(.plain)
-                .refreshable { await refreshNAS() }
+                libraryList(device: device, nasItems: nasItems)
             }
         }
         .task(id: serverIdentity) {
@@ -97,6 +83,8 @@ struct DownloadsView: View {
                 .accessibilityIdentifier(AccessibilityID.Downloads.settingsButton)
             }
         }
+        .downloadsListControls(list, device: device, nasItems: nasItems, nas: nasLibrary)
+        .nasFirstRunCard()
         .sheet(isPresented: $showNASStatus) { NASStatusSheet() }
         .sheet(isPresented: $showSettings) { DownloadSettingsSheet() }
         .alert(
@@ -121,15 +109,66 @@ struct DownloadsView: View {
         }
     }
 
-    @ViewBuilder
+    private func libraryList(device: [DownloadedVideo], nasItems: [YtDlpLibraryItem]) -> some View {
+        @Bindable var list = list
+        return List(selection: $list.selection) {
+            ForEach(device, id: \.deviceRowID) { entry in
+                deviceRow(entry)
+            }
+            .onDelete { indexSet in
+                for idx in indexSet {
+                    deleteConfirmationVideoId = device[idx].videoId
+                }
+            }
+            .deleteDisabled(list.isSelecting)
+            if let nas = nasLibrary, showsNASSection(nas, items: nasItems) {
+                NASLibrarySection(
+                    nas: nas, items: nasItems, isSelecting: list.isSelecting, showStatus: $showNASStatus)
+            }
+            if showsNoMatches(device: device, nasItems: nasItems) {
+                Text("No matches", bundle: .module)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .listRowSeparator(.hidden)
+                    .accessibilityIdentifier(AccessibilityID.Downloads.noMatches)
+            }
+            storageSummary
+                .frame(maxWidth: .infinity, alignment: .center)
+                .listRowSeparator(.hidden)
+        }
+        .listStyle(.plain)
+        .environment(\.editMode, .constant(list.isSelecting ? .active : .inactive))
+        .refreshable { await refreshNAS() }
+    }
+
+    /// A search or filter that leaves no NAS row hides the section, unless it still has something to
+    /// say (loading, or a problem).
+    private func showsNASSection(_ nas: NASLibraryViewModel, items: [YtDlpLibraryItem]) -> Bool {
+        guard nas.isVisible, list.filter.canMatchNAS else { return false }
+        return !list.query.isNarrowing || !items.isEmpty || nas.isLoading || nas.message != nil
+            || nas.batchMessage != nil
+    }
+
+    private func showsNoMatches(device: [DownloadedVideo], nasItems: [YtDlpLibraryItem]) -> Bool {
+        guard list.query.isNarrowing, device.isEmpty, nasItems.isEmpty else { return false }
+        // Not while NAS pages that could still match are on their way.
+        guard let nas = nasLibrary, nas.isVisible, list.filter.canMatchNAS, nas.message == nil else { return true }
+        return nas.hasLoadedPage && !nas.isLoading && nas.nextCursor == nil
+    }
+
     private func deviceRow(_ entry: DownloadedVideo) -> some View {
         LibraryRow(
             model: LibraryRowModel(entry: entry, store: downloadStore),
             detail: DownloadTransferDetail.text(for: entry, holdReason: downloadService.holdReason),
+            isSelecting: list.isSelecting,
             onAction: { handleDeviceAction($0, entry: entry) }
         )
         .contentShape(Rectangle())
-        .onTapGesture { handleDeviceAction(.play, entry: entry) }
+        // Off while selecting, so a tap selects the row instead of playing it.
+        .gesture(
+            TapGesture().onEnded { handleDeviceAction(.play, entry: entry) },
+            including: list.isSelecting ? .subviews : .all
+        )
         .contextMenu {
             if entry.status == .complete {
                 ShareLink(
@@ -157,22 +196,6 @@ struct DownloadsView: View {
         case .retry: downloadService.retry(videoId: entry.videoId)
         case .delete: deleteConfirmationVideoId = entry.videoId
         case .downloadToDevice, .keep, .unkeep: break
-        }
-    }
-
-    /// NAS row actions. Play does nothing: the file is not on the device. Delete has no
-    /// confirmation (deliberate).
-    private func handleNASAction(
-        _ action: LibraryRowModel.Action, item: YtDlpLibraryItem, nas: NASLibraryViewModel
-    ) {
-        switch action {
-        case .downloadToDevice:
-            downloadService.enqueue(video: Video(libraryItem: item), forceServer: true)
-        case .keep, .unkeep:
-            Task { await nas.setKeep(videoId: item.videoId, keep: !item.keep) }
-        case .delete:
-            Task { await nas.deleteFromNAS(videoId: item.videoId) }
-        case .play, .pause, .resume, .retry: break
         }
     }
 
@@ -244,90 +267,6 @@ struct DownloadsView: View {
             client = URLSessionYtDlpServerClient(baseURL: baseURL, token: token)
         }
         return NASLibraryViewModel(client: client, store: store)
-    }
-
-    /// "Available on NAS": the server's copies this device does not hold. Row taps do nothing; the
-    /// download button at the row's end (or the long-press menu) downloads to the device. Tapping
-    /// the pin toggles keep; leading swipe deletes the NAS copy; trailing swipe keeps or unkeeps.
-    @ViewBuilder
-    private func nasSection(_ nas: NASLibraryViewModel) -> some View {
-        Section {
-            ForEach(nas.available) { item in
-                LibraryRow(
-                    model: LibraryRowModel(nasItem: item),
-                    onAction: { handleNASAction($0, item: item, nas: nas) }
-                )
-                .contextMenu {
-                    Button {
-                        downloadService.enqueue(video: Video(libraryItem: item), forceServer: true)
-                    } label: {
-                        Label("Download to device", systemImage: AppSymbol.download)
-                    }
-                    Button {
-                        Task { await nas.setKeep(videoId: item.videoId, keep: !item.keep) }
-                    } label: {
-                        Label(
-                            item.keep ? "Unkeep" : "Keep",
-                            systemImage: item.keep ? AppSymbol.pinSlash : AppSymbol.pin)
-                    }
-                    Button(role: .destructive) {
-                        Task { await nas.deleteFromNAS(videoId: item.videoId) }
-                    } label: {
-                        Label("Delete from NAS", systemImage: AppSymbol.trash)
-                    }
-                }
-                .swipeActions(edge: .leading) {
-                    Button(role: .destructive) {
-                        Task { await nas.deleteFromNAS(videoId: item.videoId) }
-                    } label: {
-                        Label("Delete from NAS", systemImage: AppSymbol.trash)
-                    }
-                    .accessibilityIdentifier(AccessibilityID.Downloads.nasDelete(item.videoId))
-                }
-                .swipeActions(edge: .trailing) {
-                    Button {
-                        Task { await nas.setKeep(videoId: item.videoId, keep: !item.keep) }
-                    } label: {
-                        Label(
-                            item.keep ? "Unkeep" : "Keep",
-                            systemImage: item.keep ? AppSymbol.pinSlash : AppSymbol.pin)
-                    }
-                    .accessibilityIdentifier(AccessibilityID.Downloads.nasKeep(item.videoId))
-                }
-                .task(id: item.videoId) { await nas.loadMoreIfNeeded(after: item.videoId) }
-            }
-            if let message = nas.message {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(message)
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                        .accessibilityIdentifier(AccessibilityID.Downloads.nasMessage)
-                    Button("Retry") { Task { await nas.refresh() } }
-                        .accessibilityLabel("Retry NAS library")
-                        .disabled(nas.isLoading)
-                }
-            } else if nas.hasLoadedPage && nas.available.isEmpty && !nas.isLoading {
-                Text("No videos available on NAS")
-                    .foregroundStyle(.secondary)
-            }
-            if nas.isLoading || (!nas.hasLoadedPage && nas.message == nil) {
-                ProgressView("Loading NAS library")
-            }
-        } header: {
-            HStack {
-                Text("Available on NAS")
-                    .accessibilityIdentifier(AccessibilityID.Downloads.nasSection)
-                if NASStatusTarget.current() != nil {
-                    Button {
-                        showNASStatus = true
-                    } label: {
-                        Image(systemName: AppSymbol.info)
-                    }
-                    .accessibilityLabel("NAS status")
-                    .accessibilityIdentifier(AccessibilityID.Downloads.nasStatusButton)
-                }
-            }
-        }
     }
 
     /// "2.6 GB used · 45 GB free", turning orange with a note when space is low. Informational only:

@@ -15,6 +15,8 @@ struct LibraryRow: View {
     let model: LibraryRowModel
     /// Optional secondary line, for example "3.1 MB/s" or "Waiting for Wi-Fi".
     var detail: String?
+    /// While the list is in multi-select, the row's own buttons and actions are off.
+    var isSelecting = false
     let onAction: (LibraryRowModel.Action) -> Void
 
     @ScaledMetric(relativeTo: .body) private var thumbnailWidth: CGFloat = 100
@@ -30,15 +32,18 @@ struct LibraryRow: View {
             // Only a row with a primary action (Play) is a button; NAS-only rows act through their buttons.
             .accessibilityAddTraits(model.availableActions.contains(.play) ? .isButton : [])
             .accessibilityIdentifier(rowIdentifier)
-            .rowAction(.play, model: model, perform: onAction)
-            .rowAction(.downloadToDevice, model: model, perform: onAction)
-            .rowAction(.keep, model: model, perform: onAction)
-            .rowAction(.unkeep, model: model, perform: onAction)
-            .rowAction(.pause, model: model, perform: onAction)
-            .rowAction(.resume, model: model, perform: onAction)
-            .rowAction(.retry, model: model, perform: onAction)
-            .rowAction(.delete, model: model, perform: onAction)
+            .rowAction(.play, model: actionModel, perform: onAction)
+            .rowAction(.downloadToDevice, model: actionModel, perform: onAction)
+            .rowAction(.keep, model: actionModel, perform: onAction)
+            .rowAction(.unkeep, model: actionModel, perform: onAction)
+            .rowAction(.pause, model: actionModel, perform: onAction)
+            .rowAction(.resume, model: actionModel, perform: onAction)
+            .rowAction(.retry, model: actionModel, perform: onAction)
+            .rowAction(.delete, model: actionModel, perform: onAction)
     }
+
+    /// nil while selecting, which removes the VoiceOver custom actions.
+    private var actionModel: LibraryRowModel? { isSelecting ? nil : model }
 
     private var rowIdentifier: String {
         model.location == .nas
@@ -192,7 +197,8 @@ struct LibraryRow: View {
     /// Play and delete are handled by tapping the row and by swiping; every other action gets
     /// a visible button with its identifier.
     private var buttonActions: [(action: LibraryRowModel.Action, identifier: String)] {
-        model.availableActions.compactMap { action in
+        guard !isSelecting else { return [] }
+        return model.availableActions.compactMap { action in
             buttonIdentifier(for: action).map { (action, $0) }
         }
     }
@@ -242,10 +248,10 @@ struct LibraryRow: View {
 extension View {
     /// Adds a VoiceOver custom action only when the model offers it.
     @ViewBuilder fileprivate func rowAction(
-        _ action: LibraryRowModel.Action, model: LibraryRowModel,
+        _ action: LibraryRowModel.Action, model: LibraryRowModel?,
         perform: @escaping (LibraryRowModel.Action) -> Void
     ) -> some View {
-        if model.availableActions.contains(action) {
+        if model?.availableActions.contains(action) == true {
             accessibilityAction(named: Text(LibraryRow.name(for: action))) { perform(action) }
         } else {
             self
