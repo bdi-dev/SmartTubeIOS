@@ -32,6 +32,8 @@ public struct DownloadedVideo: Codable, Sendable, Identifiable {
     public let isAudioOnly: Bool
     /// Preserve the user's source choice when an unstarted request is restored.
     public let forceServer: Bool
+    /// Height cap chosen when the download was requested; `nil` leaves it to the server.
+    public let maxHeight: Int?
     /// `true` while a running download is suspended by the user. Only meaningful for `.downloading`.
     public var isPaused: Bool
     /// Live transfer figures for the row (not persisted; zero when unknown or not downloading).
@@ -52,7 +54,8 @@ public struct DownloadedVideo: Codable, Sendable, Identifiable {
         progress: Double = 0,
         isAudioOnly: Bool = false,
         isPaused: Bool = false,
-        forceServer: Bool = false
+        forceServer: Bool = false,
+        maxHeight: Int? = nil
     ) {
         self.videoId = videoId
         self.title = title
@@ -67,11 +70,12 @@ public struct DownloadedVideo: Codable, Sendable, Identifiable {
         self.isAudioOnly = isAudioOnly
         self.isPaused = isPaused
         self.forceServer = forceServer
+        self.maxHeight = maxHeight
     }
 
     private enum CodingKeys: String, CodingKey {
         case videoId, title, channelTitle, thumbnailURL, duration, fileName, downloadedAt
-        case status, errorMessage, progress, isAudioOnly, isPaused, forceServer
+        case status, errorMessage, progress, isAudioOnly, isPaused, forceServer, maxHeight
         /// Legacy manifests stored an absolute `fileURL` and had no `status`.
         case fileURL
     }
@@ -89,6 +93,7 @@ public struct DownloadedVideo: Codable, Sendable, Identifiable {
         isAudioOnly = try container.decodeIfPresent(Bool.self, forKey: .isAudioOnly) ?? false
         isPaused = try container.decodeIfPresent(Bool.self, forKey: .isPaused) ?? false
         forceServer = try container.decodeIfPresent(Bool.self, forKey: .forceServer) ?? false
+        maxHeight = try container.decodeIfPresent(Int.self, forKey: .maxHeight)
         if let name = try container.decodeIfPresent(String.self, forKey: .fileName) {
             fileName = name
             status = try container.decodeIfPresent(Status.self, forKey: .status) ?? .complete
@@ -115,6 +120,7 @@ public struct DownloadedVideo: Codable, Sendable, Identifiable {
         try container.encode(isAudioOnly, forKey: .isAudioOnly)
         try container.encode(isPaused, forKey: .isPaused)
         try container.encode(forceServer, forKey: .forceServer)
+        try container.encodeIfPresent(maxHeight, forKey: .maxHeight)
     }
 
     /// Synthesises a `Video` with `localFileURL` resolved against `directory`, suitable for

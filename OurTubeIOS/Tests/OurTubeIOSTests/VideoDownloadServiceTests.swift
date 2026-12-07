@@ -25,6 +25,7 @@ private final class FakeFetcher: DownloadFetching, @unchecked Sendable {
         var assembled: [(videoId: String, parts: Set<DownloadPart>)] = []
         var audioOnlyRequests: [String: Bool] = [:]
         var forcedRequests: [String: Bool] = [:]
+        var heightRequests: [String: [Int?]] = [:]
     }
 
     private let state = OSAllocatedUnfairLock(initialState: State())
@@ -35,6 +36,12 @@ private final class FakeFetcher: DownloadFetching, @unchecked Sendable {
 
     var audioOnlyRequests: [String: Bool] { state.withLock { $0.audioOnlyRequests } }
     var forcedRequests: [String: Bool] { state.withLock { $0.forcedRequests } }
+    var heightRequests: [String: [Int?]] { state.withLock { $0.heightRequests } }
+
+    func resolve(video: Video, audioOnly: Bool, forceServer: Bool, maxHeight: Int?) async throws -> DownloadPlan {
+        state.withLock { $0.heightRequests[video.id, default: []].append(maxHeight) }
+        return try await resolve(video: video, audioOnly: audioOnly, forceServer: forceServer)
+    }
 
     func resolve(video: Video, audioOnly: Bool, forceServer: Bool) async throws -> DownloadPlan {
         state.withLock { $0.forcedRequests[video.id] = forceServer }
@@ -216,14 +223,16 @@ private func makeHarness(
     store existing: DownloadStore? = nil, fetcher: FakeFetcher = FakeFetcher(),
     maxConcurrent: Int = DownloadTuning.maxConcurrent,
     holdReasonProvider: (@MainActor (Bool?) -> DownloadHoldReason?)? = nil,
-    autoRecover: Bool = false
+    autoRecover: Bool = false,
+    defaultQuality: DownloadQuality = .auto
 ) -> Harness {
     let store = existing ?? DownloadStore(directory: makeTempDirectory("VideoDownloadServiceTests"))
     let transfer = FakeTransfer(staging: store.staging)
     let scope = FakeWorkScope()
     let service = VideoDownloadService(
         store: store, fetcher: fetcher, transfer: transfer, workScope: scope, maxConcurrent: maxConcurrent,
-        liveActivitiesEnabled: false, autoRecover: autoRecover, holdReasonProvider: holdReasonProvider)
+        liveActivitiesEnabled: false, autoRecover: autoRecover, holdReasonProvider: holdReasonProvider,
+        defaultQuality: { defaultQuality })
     return Harness(service: service, store: store, transfer: transfer, fetcher: fetcher, scope: scope)
 }
 
@@ -341,6 +350,22 @@ struct VideoDownloadServiceTests {
         try harness.transfer.finish(tid("r1", .muxed))
         #expect(await waitUntil { harness.store.entry(for: "r1")?.status == .complete })
         #expect(fetcher.resolved == ["r1", "r1"])
+    }
+
+    @Test("Retry keeps the server and quality choices of the first request, not today's default")
+    func retryKeepsRequestOptions() async {
+        let fetcher = FakeFetcher()
+        fetcher.setPlan(.resolveFails("nope"), for: "nas")
+        let harness = makeHarness(fetcher: fetcher, defaultQuality: .p1080)
+        harness.service.enqueue(video: makeVideo("nas"), forceServer: true, quality: .p720)
+        #expect(await waitUntil { harness.store.entry(for: "nas")?.status == .failed })
+
+        harness.service.retry(videoId: "nas")
+        #expect(await waitUntil { fetcher.resolved.count == 2 && harness.store.entry(for: "nas")?.status == .failed })
+        #expect(fetcher.forcedRequests["nas"] == true)
+        #expect(fetcher.heightRequests["nas"] == [720, 720])
+        #expect(harness.store.entry(for: "nas")?.forceServer == true)
+        #expect(harness.store.entry(for: "nas")?.maxHeight == 720)
     }
 
     @Test("Cancelling a queued item removes it from the queue without resolving")
@@ -638,7 +663,8 @@ struct VideoDownloadServiceRecoveryTests {
                 DownloadedVideo(
                     videoId: id, title: id, channelTitle: "C", thumbnailURL: nil, duration: 5,
                     fileName: original.fileName(for: id), downloadedAt: Date(),
-                    isAudioOnly: id == "first", forceServer: id == "first"))
+                    isAudioOnly: id == "first", forceServer: id == "first",
+                    maxHeight: id == "second" ? 720 : nil))
         }
         let policy = TestDownloadPolicy()
         let firstLaunch = makeHarness(
@@ -658,6 +684,7 @@ struct VideoDownloadServiceRecoveryTests {
         #expect(harness.fetcher.forcedRequests["first"] == true)
         try harness.transfer.finish(tid("first", .audio))
         #expect(await waitUntil { harness.transfer.startedVideoIds == ["first", "second"] })
+        #expect(harness.fetcher.heightRequests["second"] == [720])
         await harness.service.recoverInterruptedDownloads()
         #expect(harness.transfer.startedVideoIds == ["first", "second"])
     }
