@@ -83,6 +83,21 @@ public final class PlaylistViewModel {
         }
     }
 
+    /// Pull-to-refresh: the list stays until its first page has been read again.
+    public func refresh() async {
+        fetchTask?.cancel()
+        isLoading = true
+        fetchTask = Task {
+            if let queuedVideos = await self.queueLoader.loadQueuedVideos(for: self.playlistId) {
+                self.videos = queuedVideos
+                self.isLoading = false
+                return
+            }
+            await self.fetch(replacing: true)
+        }
+        await fetchTask?.value
+    }
+
     public func loadMoreIfNeeded(lastVideo: Video) {
         guard let last = videos.last, last.id == lastVideo.id,
             nextPageToken != nil, !isLoading
@@ -90,26 +105,27 @@ public final class PlaylistViewModel {
         fetchTask = Task { await fetch() }
     }
 
-    private func fetch() async {
+    private func fetch(replacing: Bool = false) async {
         isLoading = true
         defer { isLoading = false }
-        playlistLog.notice("fetchPlaylistVideos id=\(self.playlistId) page=\(self.nextPageToken ?? "first")")
+        let token = replacing ? nil : nextPageToken
+        playlistLog.notice("fetchPlaylistVideos id=\(self.playlistId) page=\(token ?? "first")")
         do {
             let group = try await retryWithBackoff(label: "PlaylistVM") {
-                try await api.fetchPlaylistVideos(playlistId: self.playlistId, continuationToken: self.nextPageToken)
+                try await api.fetchPlaylistVideos(playlistId: self.playlistId, continuationToken: token)
             }
             if !Task.isCancelled {
                 // Tag each video with the playlistId and its position so the player
                 // can navigate next/prev in the correct order. The offset accounts for
                 // previously-loaded pages so indices are monotonically increasing.
-                let offset = videos.count
+                let offset = replacing ? 0 : videos.count
                 let tagged = group.videos.enumerated().map { (idx, v) -> Video in
                     var copy = v
                     copy.playlistId = playlistId
                     copy.playlistIndex = offset + idx
                     return copy
                 }
-                videos.append(contentsOf: tagged)
+                videos = replacing ? tagged : videos + tagged
                 nextPageToken = group.nextPageToken
                 playlistLog.notice("fetchPlaylistVideos → \(tagged.count) videos (total \(self.videos.count))")
             }
