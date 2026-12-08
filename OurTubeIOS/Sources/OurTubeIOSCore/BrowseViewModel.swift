@@ -87,6 +87,7 @@ public final class BrowseViewModel {
     private var hasAuthToken: Bool = false
     /// The token the current content was requested with; an identical token while that load is still in flight is not a reason to restart it.
     private var appliedToken: String?
+    private var appliedSession = 0
     private var hideObserverTasks: [Task<Void, Never>] = []
 
     public init(
@@ -319,12 +320,16 @@ public final class BrowseViewModel {
 
     /// Triggers a content reload when auth state changes.
     /// Sets the token on the API first so that the fetch always runs authenticated.
-    public func updateAuthToken(_ token: String?) async {
+    ///
+    /// `session` changes at each sign-in, so a renewed token for the same sign-in keeps what is shown.
+    public func updateAuthToken(_ token: String?, session: Int = 0) async {
+        let sameSession = token != nil && appliedToken != nil && session == appliedSession
         let wasAuthenticated = hasAuthToken
         // The Home screen publishes its token again every time it reappears.
-        let unchanged = token != nil && token == appliedToken && (isLoading || hasFreshContent)
+        let unchanged = sameSession && (isLoading ? token == appliedToken : hasFreshContent)
         // Covers belong to the account that loaded them: a sign-in, sign-out or account change drops them.
-        if token != appliedToken { invalidatePlaylistCovers() }
+        if !sameSession { invalidatePlaylistCovers() }
+        appliedSession = session
         hasAuthToken = token != nil
         appliedToken = token
         await api.setAuthToken(token)
@@ -352,7 +357,8 @@ public final class BrowseViewModel {
     /// Whether the current section already shows a recent load. History never counts, so a video
     /// just watched appears on return; neither does an empty result, so a failed load is retried.
     private var hasFreshContent: Bool {
-        guard currentSection.type != .history, !videoGroups.isEmpty || !subscribedChannels.isEmpty,
+        guard currentSection.type != .history,
+            videoGroups.contains(where: { !$0.videos.isEmpty }) || !subscribedChannels.isEmpty,
             let loadedAt
         else { return false }
         return now().timeIntervalSince(loadedAt) < Self.feedStaleAfter

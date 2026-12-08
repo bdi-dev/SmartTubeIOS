@@ -81,7 +81,8 @@ struct ShortsCardView: View {
                 Button {
                     Task {
                         do {
-                            try await api.addToWatchLater(videoId: video.id)
+                            let setVideoId = try await api.addToWatchLater(videoId: video.id)
+                            WatchLaterMembershipStore.shared.markSaved(video, setVideoId: setVideoId)
                             watchLaterAlert = DownloadAlertItem(
                                 title: String(localized: "Saved to Watch Later", bundle: .module),
                                 message: String(

@@ -31,8 +31,8 @@ struct ReturnToSectionReloadTests {
         return api
     }
 
-    private func reappear(_ vm: BrowseViewModel, token: String = "token") async {
-        await vm.updateAuthToken(token)
+    private func reappear(_ vm: BrowseViewModel, token: String = "token", session: Int = 0) async {
+        await vm.updateAuthToken(token, session: session)
         await vm.waitForPendingLoad()
     }
 
@@ -60,11 +60,27 @@ struct ReturnToSectionReloadTests {
         #expect(!fetches(api).isEmpty)
     }
 
-    @Test("A new token reloads")
-    func reloadsOnNewToken() async {
+    @Test("A renewed token keeps content")
+    func keepsContentOnTokenRenewal() async {
         let api = mock()
         let vm = await loaded(.subscriptions, api: api)
-        await reappear(vm, token: "other")
+        await reappear(vm, token: "renewed")
+        #expect(fetches(api).isEmpty)
+    }
+
+    @Test("A new sign-in reloads")
+    func reloadsOnNewSignIn() async {
+        let api = mock()
+        let vm = await loaded(.subscriptions, api: api)
+        await reappear(vm, token: "other", session: 1)
+        #expect(!fetches(api).isEmpty)
+    }
+
+    @Test("An empty group is retried")
+    func retriesEmptyGroup() async {
+        let api = MockInnerTubeAPI()
+        let vm = await loaded(.music, api: api)
+        await reappear(vm)
         #expect(!fetches(api).isEmpty)
     }
 

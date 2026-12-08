@@ -167,13 +167,15 @@ public struct HomeView: View {
         }
         .task(id: auth.accessToken) {
             await homeVM.updateAuthToken(auth.accessToken)
-            await sectionVM.updateAuthToken(auth.accessToken)
+            await sectionVM.updateAuthToken(auth.accessToken, session: auth.signInSession)
         }
         .onAppear { refreshWatchProgress() }
         .onReceive(NotificationCenter.default.publisher(for: .watchedHistoryIndexDidUpdate)) { _ in
             refreshWatchProgress()
         }
-        .task(id: selectedSection) {
+        // `.onChange`, not the task below: that also runs on every reappear, and resetting then
+        // would drop the channel filter and move the feed under the user.
+        .onChange(of: selectedSection) { _, _ in
             feedLoadedAt = Date()
             // Reset auto-retry flags when switching sections to prevent stale
             // triggers from a previous section firing on the new section's content.
@@ -184,6 +186,8 @@ public struct HomeView: View {
             // has videos in a freshly reloaded feed would otherwise silently show "no
             // videos" with no obvious explanation.
             subscriptionsChannelFilter = nil
+        }
+        .task(id: selectedSection) {
             if selectedSection.type == .playlists {
                 queueVideosCount = await CurrentQueueStore.shared.videos.count
             } else if selectedSection.type != .home {
