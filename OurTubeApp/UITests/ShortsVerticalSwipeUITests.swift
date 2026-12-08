@@ -19,7 +19,7 @@ final class ShortsVerticalSwipeUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["--uitesting", "--uitesting-signed-in"]
+        app.launchArguments = ["--uitesting", "--uitesting-signed-in", "--uitesting-enable-recommended"]
         app.launch()
         UITestHelpers.tapTab(named: "Home", in: app)
     }
