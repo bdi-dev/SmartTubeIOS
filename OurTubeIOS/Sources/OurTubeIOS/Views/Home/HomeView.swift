@@ -407,7 +407,7 @@ public struct HomeView: View {
                             }
                         }
                     }
-                    .refreshable { homeVM.load() }
+                    .refreshable { await homeVM.refresh() }
                     #if os(iOS)
                     .simultaneousGesture(sectionSwipe)
                     #endif
@@ -667,7 +667,7 @@ public struct HomeView: View {
                     feedLoadedAt = Date()
                     // Explicit user refresh: re-read playlist covers too (an automatic reload keeps them).
                     sectionVM.invalidatePlaylistCovers()
-                    sectionVM.loadContent(refresh: true)
+                    await sectionVM.refresh()
                 }
                 #if os(iOS)
                 .simultaneousGesture(sectionSwipe)

@@ -44,6 +44,10 @@ public final class BrowseViewModel {
     /// which covers the initial/refresh fetch. Keeping these separate prevents the preload
     /// cache work that follows the initial fetch from blocking subsequent loadMore calls.
     private var isLoadingMore: Bool = false
+    /// The old list stays up during a pull-to-refresh; its next page must not be added to the new one.
+    private var isRefreshingInPlace = false
+    /// The art each playlist listing supplied, under the covers read from the playlists.
+    private var listingArt: [String: URL] = [:]
     public var error: Error?
     /// True when the current section requires authentication and the user is not signed in.
     public private(set) var isAuthRequired: Bool = false
@@ -266,10 +270,20 @@ public final class BrowseViewModel {
         }
         fetchTask?.cancel()
         coverTask?.cancel()
+        isRefreshingInPlace = false
         loadGeneration += 1
         let generation = loadGeneration
         isLoading = true  // synchronous, so an immediate duplicate trigger sees a load in flight
         fetchTask = Task { await fetchSection(target, generation: generation) }
+    }
+
+    /// Pull-to-refresh: what is on screen stays until the new content is ready, then is replaced once.
+    /// Returns when done, so the refresh spinner lasts as long as the load.
+    public func refresh() async {
+        loadContent(source: "pullToRefresh")
+        isRefreshingInPlace = true
+        consecutiveEmptyShortPages = 0
+        await fetchTask?.value
     }
 
     public func loadMoreIfNeeded(lastVideo: Video) {
@@ -280,7 +294,8 @@ public final class BrowseViewModel {
         guard let lastGroup = videoGroups.last,
             lastGroup.videos.contains(where: { $0.id == lastVideo.id }),
             lastGroup.nextPageToken != nil,
-            !isLoadingMore
+            !isLoadingMore,
+            !isRefreshingInPlace
         else {
             let hasToken = videoGroups.last?.nextPageToken != nil
             let lastVideoInGroup = videoGroups.last?.videos.contains(where: { $0.id == lastVideo.id }) == true
@@ -372,7 +387,12 @@ public final class BrowseViewModel {
 
     private func fetchSection(_ section: BrowseSection, generation: Int) async {
         // `isLoading` is set by loadContent before this task starts; only the newest load clears it.
-        defer { if generation == loadGeneration { isLoading = false } }
+        defer {
+            if generation == loadGeneration {
+                isLoading = false
+                isRefreshingInPlace = false
+            }
+        }
         browseLog.notice("Fetching section: \(section.title) (\(String(describing: section.type)))")
         do {
             try await withThrowingTaskGroup(of: Void.self) { group in
@@ -525,7 +545,9 @@ public final class BrowseViewModel {
             let remote: VideoGroup? = try? await api.fetchHistory()
             if !Task.isCancelled {
                 let localIds = Set(local.map(\.id))
-                var group = remote ?? VideoGroup(title: "History", videos: [])
+                // A pull-to-refresh that cannot reach the account history keeps the entries shown.
+                let shown = isRefreshingInPlace ? videoGroups.flatMap(\.videos) : []
+                var group = remote ?? VideoGroup(title: "History", videos: shown)
                 group.videos = local + group.videos.filter { !localIds.contains($0.id) }
                 isAuthRequired = group.videos.isEmpty
                 videoGroups = group.videos.isEmpty ? [] : [group]
@@ -541,15 +563,7 @@ public final class BrowseViewModel {
                         id: pl.id, title: pl.title, channelTitle: pl.videoCount.map { "\($0) videos" } ?? "",
                         thumbnailURL: pl.thumbnailURL, playlistId: pl.id)
                 }
-                // Covers read recently are applied at once, so a reload does not flash back to old art.
-                var uncached: [String] = []
-                for index in videos.indices where videos[index].isPlaylistPlaceholder {
-                    if let cached = freshPlaylistCover(for: videos[index].id) {
-                        Self.apply(cached, to: &videos[index])
-                    } else {
-                        uncached.append(videos[index].id)
-                    }
-                }
+                let uncached = applyKnownCovers(to: &videos)
                 videoGroups = videos.isEmpty ? [] : [VideoGroup(title: "Playlists", videos: videos)]
                 coverTask?.cancel()
                 if !uncached.isEmpty {
@@ -1016,6 +1030,25 @@ public final class BrowseViewModel {
         playlistCovers.removeAll()
     }
 
+    /// Puts the covers already known on a new listing and returns the playlists still to be read.
+    /// Covers read recently are applied at once, and a card already on screen keeps its art while its
+    /// cover is read again, so a reload does not flash back to the listing's art.
+    private func applyKnownCovers(to videos: inout [Video]) -> [String] {
+        listingArt = [:]
+        let shown = videoGroups.flatMap(\.videos).filter(\.isPlaylistPlaceholder)
+        var uncached: [String] = []
+        for index in videos.indices where videos[index].isPlaylistPlaceholder {
+            let id = videos[index].id
+            listingArt[id] = videos[index].thumbnailURL
+            let cached = freshPlaylistCover(for: id)
+            if cached == nil || cached == .unknown, let card = shown.first(where: { $0.id == id }) {
+                videos[index].thumbnailURL = card.thumbnailURL
+            }
+            if let cached { Self.apply(cached, to: &videos[index]) } else { uncached.append(id) }
+        }
+        return uncached
+    }
+
     private func freshPlaylistCover(for playlistId: String) -> PlaylistCover.Result? {
         guard let cached = playlistCovers[playlistId],
             now().timeIntervalSince(cached.fetchedAt) < Self.playlistCoverLifetime
@@ -1062,6 +1095,8 @@ public final class BrowseViewModel {
             }),
             let videoIndex = videoGroups[groupIndex].videos.firstIndex(where: { $0.id == playlistId })
         else { return }
+        guard result != .unknown else { return }
+        videoGroups[groupIndex].videos[videoIndex].thumbnailURL = listingArt[playlistId]
         Self.apply(result, to: &videoGroups[groupIndex].videos[videoIndex])
     }
 
