@@ -10,4 +10,13 @@ public enum UITestLaunchConfiguration {
         false
         #endif
     }()
+
+    /// True when UI tests need the Recommended section enabled, because they tap its chip:
+    /// `--uitesting-enable-recommended`, or `--uitesting-inject-recommended-ids=` (the injected
+    /// feed only shows once the section is enabled).
+    public static var enablesRecommendedSection: Bool {
+        let args = ProcessInfo.processInfo.arguments
+        return args.contains("--uitesting-enable-recommended")
+            || args.contains { $0.hasPrefix("--uitesting-inject-recommended-ids=") }
+    }
 }

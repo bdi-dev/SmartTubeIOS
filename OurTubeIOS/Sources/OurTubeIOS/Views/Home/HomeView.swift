@@ -58,23 +58,25 @@ public struct HomeView: View {
     @State private var shortsCountAtTrigger = 0
     @State private var needsMoreNonShorts = false
     @State private var nonShortsCountAtTrigger = 0
-    private var visibleSections: [BrowseSection] { Self.visibleSections(for: store.settings) }
+    private var visibleSections: [BrowseSection] {
+        var sections = Self.visibleSections(for: store.settings)
+        // UI tests that tap the Recommended chip show it without changing saved settings.
+        if UITestLaunchConfiguration.enablesRecommendedSection,
+            !sections.contains(where: { $0.type == .recommended })
+        {
+            sections.append(BrowseSection(type: .recommended))
+        }
+        return sections
+    }
 
     /// The sections offered for these settings, in display order. Shared by the chip bar
     /// (iOS, macOS) and the tvOS sidebar so both list the same sections.
     static func visibleSections(for settings: AppSettings) -> [BrowseSection] {
         let types = settings.enabledSections
-        var all: [BrowseSection] =
+        let all: [BrowseSection] =
             types.isEmpty
             ? BrowseSection.defaultSections
             : types.compactMap { type in BrowseSection.allSections.first { $0.type == type } }
-        // Always keep a "Recommended" chip directly after the "Home" chip so the
-        // user can filter to only recommended videos regardless of settings.
-        if !all.contains(where: { $0.type == .recommended }),
-            let homeIdx = all.firstIndex(where: { $0.type == .home })
-        {
-            all.insert(BrowseSection(type: .recommended), at: homeIdx + 1)
-        }
         if settings.hideShorts {
             return all.filter { $0.type != .shorts }
         }

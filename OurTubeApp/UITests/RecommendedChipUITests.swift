@@ -3,8 +3,9 @@ import XCTest
 // MARK: - RecommendedChipUITests
 //
 // UI tests for the "Recommended" chip in the Home chip bar.
-// The chip is always injected directly after the "Home" chip and shows a pure
-// recommended-only feed (fetchHomeRows) without subscriptions mixed in.
+// The chip appears only when the Recommended section is enabled in Settings (or when
+// the launch arguments enable it, see `UITestLaunchConfiguration.enablesRecommendedSection`).
+// It shows a pure recommended-only feed (fetchHomeRows) without subscriptions mixed in.
 //
 // Requirements:
 //   • Run on an iOS 17+ simulator with the OurTubeApp scheme selected.
@@ -82,7 +83,8 @@ final class RecommendedChipUITests: XCTestCase {
 
         let chip = chipBar.buttons["Recommended"]
         guard chip.waitForExistence(timeout: 5) else {
-            try captureAndSkip("Recommended chip not found — HomeView may not have injected it", in: app)
+            try captureAndSkip(
+                "Recommended chip not found — section not enabled (see --uitesting-enable-recommended)", in: app)
         }
         scrollChipIntoView(chip, in: chipBar)
         XCTAssertTrue(chip.exists, "Recommended chip must exist in the chip bar")
@@ -100,7 +102,8 @@ final class RecommendedChipUITests: XCTestCase {
 
         let chip = chipBar.buttons["Recommended"]
         guard chip.waitForExistence(timeout: 5) else {
-            try captureAndSkip("Recommended chip not found — HomeView may not have injected it", in: app)
+            try captureAndSkip(
+                "Recommended chip not found — section not enabled (see --uitesting-enable-recommended)", in: app)
         }
         scrollChipIntoView(chip, in: chipBar)
         chip.tap()
