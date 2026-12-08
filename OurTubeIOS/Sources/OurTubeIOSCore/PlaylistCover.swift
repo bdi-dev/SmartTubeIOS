@@ -5,7 +5,8 @@ import InnerTubeKit
 //
 // The cover of a playlist card: the video most recently added to it. YouTube gives no date
 // added, but new videos are appended to the end of a playlist, so the last video listed is the
-// newest. Liked videos (LL) are the exception: they list newest first, so the first one counts.
+// newest. Liked videos (LL) and Watch Later (WL) are the exception: they list newest first, so
+// the first one counts. Unavailable entries (deleted, private, no thumbnail) are skipped.
 
 public enum PlaylistCover {
     /// Playlist pages read before giving up on finding the end of a playlist.
@@ -18,28 +19,34 @@ public enum PlaylistCover {
         case video(URL)
         /// The playlist has no videos.
         case empty
-        /// The cover could not be found: a request failed, or the playlist is longer than `maxPages`.
+        /// The cover could not be found: a request failed, the playlist is longer than `maxPages`,
+        /// or it has videos but none of them is available.
         case unknown
     }
 
-    private static let likedVideosPlaylistId = "LL"
+    /// Playlists that list their newest video first: one page, first available video.
+    private static let newestFirstPlaylistIds: Set<String> = ["LL", "WL"]
+    /// Titles YouTube gives entries it can no longer show.
+    private static let unavailableTitles: Set<String> = [
+        "[Deleted video]", "[Private video]", "Deleted video", "Private video",
+    ]
 
     public static func load(playlistId: String, api: any InnerTubeAPIProtocol) async -> Result {
+        let newestFirst = newestFirstPlaylistIds.contains(playlistId)
+        var token: String?
+        var newest: Video?
+        var sawVideo = false
         do {
-            if playlistId == likedVideosPlaylistId {
-                let page = try await api.fetchPlaylistVideos(playlistId: playlistId, continuationToken: nil)
-                return page.videos.first.map(result(for:)) ?? .empty
-            }
-            var token: String?
-            var last: Video?
-            for _ in 0..<maxPages {
+            for _ in 0..<(newestFirst ? 1 : maxPages) {
                 try Task.checkCancellation()
                 let page = try await api.fetchPlaylistVideos(playlistId: playlistId, continuationToken: token)
-                last = page.videos.last ?? last
-                guard let next = page.nextPageToken else {
-                    return last.map(result(for:)) ?? .empty
+                sawVideo = sawVideo || !page.videos.isEmpty
+                let available = page.videos.filter(isAvailable)
+                newest = newestFirst ? (newest ?? available.first) : (available.last ?? newest)
+                if newestFirst || page.nextPageToken == nil {
+                    return outcome(newest: newest, sawVideo: sawVideo)
                 }
-                token = next
+                token = page.nextPageToken
             }
             return .unknown
         } catch {
@@ -47,7 +54,21 @@ public enum PlaylistCover {
         }
     }
 
-    private static func result(for video: Video) -> Result {
+    private static func isAvailable(_ video: Video) -> Bool {
+        guard let thumbnail = video.thumbnailURL, !thumbnail.absoluteString.contains("no_thumbnail") else {
+            return false
+        }
+        return !unavailableTitles.contains(video.title)
+    }
+
+    private static func outcome(newest: Video?, sawVideo: Bool) -> Result {
+        if let newest {
+            return video(for: newest)
+        }
+        return sawVideo ? .unknown : .empty
+    }
+
+    private static func video(for video: Video) -> Result {
         video.highQualityThumbnailURL.map(Result.video) ?? .unknown
     }
 }

@@ -66,6 +66,7 @@ public final class BrowseViewModel {
     private let localHistory: LocalWatchHistoryStore
     private let watchLaterMembership: WatchLaterMembershipStore
     private let rankingHistory: FrequentChannelHistoryCache
+    private let now: @Sendable () -> Date
     private var fetchTask: Task<Void, Never>?
     /// Identifies the newest section load. A cancelled load that resumes late must not clear
     /// `isLoading` while its replacement is still in flight.
@@ -92,11 +93,13 @@ public final class BrowseViewModel {
         api: any InnerTubeAPIProtocol = InnerTubeAPI(), initialSection: BrowseSection? = nil,
         localHistory: LocalWatchHistoryStore = .shared,
         watchLaterMembership: WatchLaterMembershipStore = .shared,
-        rankingHistory: FrequentChannelHistoryCache = .shared
+        rankingHistory: FrequentChannelHistoryCache = .shared,
+        now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.localHistory = localHistory
         self.watchLaterMembership = watchLaterMembership
         self.rankingHistory = rankingHistory
+        self.now = now
         self.api = api
         if let initial = initialSection {
             // Ensure the initial section appears in the picker list.
@@ -135,7 +138,9 @@ public final class BrowseViewModel {
         hideObserverTasks.append(
             Task { [weak self] in
                 for await _ in NotificationCenter.default.notifications(named: .activeChannelDidChange) {
-                    guard let self, self.hasAuthToken else { continue }
+                    guard let self else { continue }
+                    self.invalidatePlaylistCovers()
+                    guard self.hasAuthToken else { continue }
                     self.loadContent(refresh: true, source: "channelSwitch")
                 }
             })
@@ -317,6 +322,8 @@ public final class BrowseViewModel {
     public func updateAuthToken(_ token: String?) async {
         let wasAuthenticated = hasAuthToken
         let unchanged = token != nil && token == appliedToken && isLoading
+        // Covers belong to the account that loaded them: a sign-in, sign-out or account change drops them.
+        if token != appliedToken { invalidatePlaylistCovers() }
         hasAuthToken = token != nil
         appliedToken = token
         await api.setAuthToken(token)
@@ -509,16 +516,25 @@ public final class BrowseViewModel {
             if !Task.isCancelled {
                 isAuthRequired = playlists.isEmpty
                 // Convert PlaylistInfo list into a VideoGroup of placeholder videos
-                let videos = playlists.map { pl -> Video in
+                var videos = playlists.map { pl -> Video in
                     Video(
                         id: pl.id, title: pl.title, channelTitle: pl.videoCount.map { "\($0) videos" } ?? "",
                         thumbnailURL: pl.thumbnailURL, playlistId: pl.id)
                 }
+                // Covers read recently are applied at once, so a reload does not flash back to old art.
+                var uncached: [String] = []
+                for index in videos.indices where videos[index].isPlaylistPlaceholder {
+                    if let cached = freshPlaylistCover(for: videos[index].id) {
+                        Self.apply(cached, to: &videos[index])
+                    } else {
+                        uncached.append(videos[index].id)
+                    }
+                }
                 videoGroups = videos.isEmpty ? [] : [VideoGroup(title: "Playlists", videos: videos)]
                 coverTask?.cancel()
-                if !videos.isEmpty {
+                if !uncached.isEmpty {
                     let generation = loadGeneration
-                    coverTask = Task { await self.loadPlaylistCovers(generation: generation) }
+                    coverTask = Task { await self.loadPlaylistCovers(ids: uncached, generation: generation) }
                 }
             }
 
@@ -963,30 +979,60 @@ public final class BrowseViewModel {
 
     private var coverTask: Task<Void, Never>?
 
-    /// Loads the cover of every playlist card, at most `PlaylistCover.concurrentFetches` at a time.
+    /// How long a playlist cover is reused before it is read again.
+    static let playlistCoverLifetime: TimeInterval = 15 * 60
+
+    private struct CachedCover {
+        let result: PlaylistCover.Result
+        let fetchedAt: Date
+    }
+
+    /// In-memory covers by playlist ID, `.unknown` included. Cleared by `invalidatePlaylistCovers()`.
+    private var playlistCovers: [String: CachedCover] = [:]
+
+    /// Forgets every cached playlist cover, so the next Playlists load reads them again. Call it on
+    /// an explicit user refresh; automatic reloads keep the cache. Account and channel changes clear it too.
+    public func invalidatePlaylistCovers() {
+        playlistCovers.removeAll()
+    }
+
+    private func freshPlaylistCover(for playlistId: String) -> PlaylistCover.Result? {
+        guard let cached = playlistCovers[playlistId],
+            now().timeIntervalSince(cached.fetchedAt) < Self.playlistCoverLifetime
+        else { return nil }
+        return cached.result
+    }
+
+    /// Loads the covers of `ids`, at most `PlaylistCover.concurrentFetches` at a time.
     /// Results that arrive after the section changed are dropped (`generation` no longer matches).
-    private func loadPlaylistCovers(generation: Int) async {
-        let ids = videoGroups.flatMap(\.videos).filter(\.isPlaylistPlaceholder).map(\.id)
+    private func loadPlaylistCovers(ids: [String], generation: Int) async {
         let api = self.api
         await withTaskGroup(of: (String, PlaylistCover.Result).self) { group in
             var pending = ids.makeIterator()
             for _ in 0..<PlaylistCover.concurrentFetches {
                 guard let id = pending.next() else { break }
-                group.addTask {
+                _ = group.addTaskUnlessCancelled {
                     let result = await PlaylistCover.load(playlistId: id, api: api)
                     return (id, result)
                 }
             }
             for await (id, result) in group {
+                cachePlaylistCover(playlistId: id, result: result, generation: generation)
                 applyPlaylistCover(playlistId: id, result: result, generation: generation)
                 if let next = pending.next() {
-                    group.addTask {
+                    _ = group.addTaskUnlessCancelled {
                         let result = await PlaylistCover.load(playlistId: next, api: api)
                         return (next, result)
                     }
                 }
             }
         }
+    }
+
+    /// Caches a result from a load that was not cancelled and is still the current one.
+    private func cachePlaylistCover(playlistId: String, result: PlaylistCover.Result, generation: Int) {
+        guard !Task.isCancelled, generation == loadGeneration else { return }
+        playlistCovers[playlistId] = CachedCover(result: result, fetchedAt: now())
     }
 
     private func applyPlaylistCover(playlistId: String, result: PlaylistCover.Result, generation: Int) {
@@ -996,13 +1042,18 @@ public final class BrowseViewModel {
             }),
             let videoIndex = videoGroups[groupIndex].videos.firstIndex(where: { $0.id == playlistId })
         else { return }
+        Self.apply(result, to: &videoGroups[groupIndex].videos[videoIndex])
+    }
+
+    /// Sets a playlist card's art from a cover result: `.unknown` leaves the card as it is, and
+    /// `.empty` clears the art unless it is a video thumbnail the playlist listing supplied.
+    private static func apply(_ result: PlaylistCover.Result, to video: inout Video) {
         switch result {
         case .video(let url):
-            videoGroups[groupIndex].videos[videoIndex].thumbnailURL = url
+            video.thumbnailURL = url
         case .empty:
-            // Keep a video thumbnail the playlist listing already supplied.
-            if videoGroups[groupIndex].videos[videoIndex].thumbnailURL?.path.contains("/vi/") == true { return }
-            videoGroups[groupIndex].videos[videoIndex].thumbnailURL = nil
+            if video.thumbnailURL?.path.contains("/vi/") == true { return }
+            video.thumbnailURL = nil
         case .unknown:
             return
         }

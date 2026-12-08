@@ -639,6 +639,8 @@ public struct HomeView: View {
                 .accessibilityIdentifier("home.sectionFeed")
                 .refreshable {
                     feedLoadedAt = Date()
+                    // Explicit user refresh: re-read playlist covers too (an automatic reload keeps them).
+                    sectionVM.invalidatePlaylistCovers()
                     sectionVM.loadContent(refresh: true)
                 }
                 #if os(iOS)

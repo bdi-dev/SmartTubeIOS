@@ -103,12 +103,15 @@ public struct VideoCardView: View {
             #if DEBUG && os(iOS)
             guard !SmokeFixture.isEnabled else { return }
             #endif
-            await VideoPreloadCache.shared.prefetch(
-                videoId: video.id,
-                sponsorCategories: store.settings.activeSponsorCategories,
-                authToken: authService.accessToken,
-                priority: .visible
-            )
+            // A playlist card's id is a playlist ID, not a video: nothing to prefetch or pre-warm.
+            if !video.isPlaylistPlaceholder {
+                await VideoPreloadCache.shared.prefetch(
+                    videoId: video.id,
+                    sponsorCategories: store.settings.activeSponsorCategories,
+                    authToken: authService.accessToken,
+                    priority: .visible
+                )
+            }
             // Pre-warm BotGuardWebViewRunner when cards scroll into view so the
             // WKWebView youtube.com context is ready before the user taps. Only
             // runs once — isReady short-circuits all subsequent calls (~0ms).
@@ -126,7 +129,7 @@ public struct VideoCardView: View {
             // primary source of the SlowLoad NON_FATAL (4497ms per card on scroll).
             // Mac/tvOS still use AVPlayer and need the pre-warm.
             #if !os(iOS)
-            if !video.isShort
+            if !video.isShort && !video.isPlaylistPlaceholder
                 && YouTubeWebViewHLSExtractor.activePreWarmLoops < YouTubeWebViewHLSExtractor.maxPreWarmLoops
             {
                 YouTubeWebViewHLSExtractor.activePreWarmLoops += 1
@@ -393,7 +396,7 @@ public struct VideoCardView: View {
             .onChange(of: isFocused) { _, newValue in
                 focusLog.info("[VideoCard] isFocused=\(newValue) id=\(self.video.id)")
                 #if canImport(WebKit)
-                if newValue, !video.isShort {
+                if newValue, !video.isShort, !video.isPlaylistPlaceholder {
                     let videoId = video.id
                     Task(priority: .background) {
                         await YouTubeWebViewHLSExtractor.preWarm(videoId: videoId)
@@ -625,7 +628,7 @@ public struct VideoCardView: View {
                 #if canImport(WebKit)
                 await BotGuardWebViewRunner.shared.prepare()
                 #if !os(iOS)
-                if !video.isShort {
+                if !video.isShort && !video.isPlaylistPlaceholder {
                     let videoId = video.id
                     while !Task.isCancelled {
                         await YouTubeWebViewHLSExtractor.preWarm(videoId: videoId)
