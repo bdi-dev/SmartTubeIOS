@@ -181,6 +181,7 @@ public struct LibraryView: View {
                     .refreshable {
                         // Explicit user refresh: re-read playlist covers too (an automatic reload keeps them).
                         browseVM.invalidatePlaylistCovers()
+                        await PullToRefresh.pause()
                         await browseVM.refresh()
                     }
                 }

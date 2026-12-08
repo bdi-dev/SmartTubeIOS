@@ -4,18 +4,23 @@ import SwiftUI
 import ImageIO
 import UIKit
 
-/// Process-wide cache for channel avatars: decoded images in memory (so a row that is
+/// Process-wide cache for channel avatars and playlist covers: decoded images in memory (so a row that is
 /// recreated shows its picture immediately instead of fading in again) and a larger
 /// on-disk URL cache (so revisits and relaunches do not hit the network).
 final class AvatarImageCache: @unchecked Sendable {
-    static let shared = AvatarImageCache()
+    static let shared = AvatarImageCache(maxPixelSize: 160)
+    /// Playlist covers are card-sized, so they are decoded larger.
+    static let covers = AvatarImageCache(maxPixelSize: 640)
+
+    private let maxPixelSize: Int
 
     private let memory = NSCache<NSURL, UIImage>()
     private let session: URLSession
     private let lock = NSLock()
     private var inflight: [URL: Task<UIImage?, Never>] = [:]
 
-    private init() {
+    private init(maxPixelSize: Int) {
+        self.maxPixelSize = maxPixelSize
         memory.countLimit = 600
         let configuration = URLSessionConfiguration.default
         configuration.urlCache = URLCache(memoryCapacity: 8 * 1024 * 1024, diskCapacity: 100 * 1024 * 1024)
@@ -25,12 +30,12 @@ final class AvatarImageCache: @unchecked Sendable {
 
     /// Decodes a small, ready-to-draw bitmap off the main thread so scrolling never decodes
     /// a full-size avatar.
-    private static func downsampled(_ data: Data) -> UIImage? {
+    private static func downsampled(_ data: Data, maxPixelSize: Int) -> UIImage? {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
-            kCGImageSourceThumbnailMaxPixelSize: 160,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
         ]
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
             let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
@@ -50,9 +55,10 @@ final class AvatarImageCache: @unchecked Sendable {
         let task: Task<UIImage?, Never> = lock.withLock {
             if let existing = inflight[url] { return existing }
             let session = self.session
+            let maxPixelSize = self.maxPixelSize
             let created = Task<UIImage?, Never> {
                 guard let (data, _) = try? await session.data(from: url) else { return nil }
-                return Self.downsampled(data)
+                return Self.downsampled(data, maxPixelSize: maxPixelSize)
             }
             inflight[url] = created
             return created
@@ -99,6 +105,35 @@ struct CachedAvatarImage<Placeholder: View>: View {
             let loaded = await AvatarImageCache.shared.image(for: url)
             guard !Task.isCancelled else { return }
             image = loaded
+        }
+    }
+}
+
+/// A playlist card's art: shown at once when cached, and the previous picture stays up while a new
+/// cover loads.
+struct CachedCoverImage<Placeholder: View>: View {
+    let url: URL
+    private let placeholder: Placeholder
+    @State private var image: UIImage?
+
+    init(url: URL, @ViewBuilder placeholder: () -> Placeholder) {
+        self.url = url
+        self.placeholder = placeholder()
+        _image = State(initialValue: AvatarImageCache.covers.cached(url))
+    }
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                placeholder
+            }
+        }
+        .task(id: url) {
+            if let loaded = await AvatarImageCache.covers.image(for: url), !Task.isCancelled {
+                image = loaded
+            }
         }
     }
 }

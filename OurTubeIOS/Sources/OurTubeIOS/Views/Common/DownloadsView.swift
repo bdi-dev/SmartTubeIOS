@@ -6,8 +6,8 @@ import SwiftUI
 /// The Downloads tab: videos downloaded to the device via VideoDownloadService, then an
 /// "Available on NAS" section (`NASLibrarySection`). Both use `LibraryRow`. Tapping a finished device
 /// row plays the local file (no network required). Swiping a device row asks for confirmation, then
-/// removes the MP4 and the DownloadStore record; swiping a NAS row deletes the NAS copy without
-/// asking. Search, sort, filter and multi-select are in `DownloadsListControls`; the download
+/// removes the MP4 and the DownloadStore record; swiping a NAS row asks before deleting the NAS
+/// copy. Search, sort, filter and multi-select are in `DownloadsListControls`; the download
 /// switches live in `DownloadSettingsSheet`, opened from the toolbar.
 
 struct DownloadsView: View {
@@ -26,6 +26,7 @@ struct DownloadsView: View {
     #endif
 
     @State private var deleteConfirmationVideoId: String?
+    @State private var pendingNASDelete: YtDlpLibraryItem?
     @State private var showNASStatus = false
     @State private var showSettings = false
 
@@ -90,6 +91,7 @@ struct DownloadsView: View {
         .nasFirstRunCard()
         .sheet(isPresented: $showNASStatus) { NASStatusSheet() }
         .sheet(isPresented: $showSettings) { DownloadSettingsSheet() }
+        .nasDeleteConfirmation($pendingNASDelete, nas: nasLibrary)
         .alert(
             "Delete Download",
             isPresented: Binding(
@@ -126,7 +128,8 @@ struct DownloadsView: View {
             .deleteDisabled(list.isSelecting)
             if let nas = nasLibrary, showsNASSection(nas, items: nasItems) {
                 NASLibrarySection(
-                    nas: nas, items: nasItems, isSelecting: list.isSelecting, showStatus: $showNASStatus)
+                    nas: nas, items: nasItems, isSelecting: list.isSelecting, showStatus: $showNASStatus,
+                    pendingDelete: $pendingNASDelete)
             }
             if showsNoMatches(device: device, nasItems: nasItems) {
                 Text("No matches", bundle: .module)

@@ -6,14 +6,16 @@ import SwiftUI
 
 /// "Available on NAS": the server's copies this device does not hold. Row taps do nothing; the
 /// download button at the row's end (or the long-press menu) downloads to the device. Tapping
-/// the pin toggles keep; leading swipe deletes the NAS copy without asking (deliberate); trailing
-/// swipe keeps or unkeeps.
+/// the pin toggles keep; leading swipe asks to delete the NAS copy (the Downloads screen shows
+/// the confirmation); trailing swipe keeps or unkeeps.
 struct NASLibrarySection: View {
     let nas: NASLibraryViewModel
     /// The rows to show: `nas.available`, sorted and filtered.
     let items: [YtDlpLibraryItem]
     let isSelecting: Bool
     @Binding var showStatus: Bool
+    /// The NAS copy waiting for the user to confirm its deletion.
+    @Binding var pendingDelete: YtDlpLibraryItem?
 
     @Environment(VideoDownloadService.self) private var downloadService
     @Environment(SettingsStore.self) private var settingsStore
@@ -96,14 +98,16 @@ struct NASLibrarySection: View {
     }
 
     private func deleteButton(_ item: YtDlpLibraryItem) -> some View {
-        Button(role: .destructive) {
+        // No destructive role: it would slide the row away before the deletion is confirmed.
+        Button {
             handle(.delete, item: item)
         } label: {
             Label("Delete from NAS", systemImage: AppSymbol.trash)
         }
+        .tint(.red)
     }
 
-    /// Play does nothing: the file is not on the device. Delete has no confirmation (deliberate).
+    /// Play does nothing: the file is not on the device.
     private func handle(_ action: LibraryRowModel.Action, item: YtDlpLibraryItem) {
         switch action {
         case .downloadToDevice:
@@ -113,7 +117,7 @@ struct NASLibrarySection: View {
         case .keep, .unkeep:
             Task { await nas.setKeep(videoId: item.videoId, keep: !item.keep) }
         case .delete:
-            Task { await nas.deleteFromNAS(videoId: item.videoId) }
+            pendingDelete = item
         case .play, .pause, .resume, .retry: break
         }
     }
@@ -131,6 +135,27 @@ struct NASLibrarySection: View {
                 .accessibilityLabel("NAS status")
                 .accessibilityIdentifier(AccessibilityID.Downloads.nasStatusButton)
             }
+        }
+    }
+}
+
+extension View {
+    /// Asks before one NAS copy is deleted.
+    func nasDeleteConfirmation(_ item: Binding<YtDlpLibraryItem?>, nas: NASLibraryViewModel?) -> some View {
+        alert(
+            Text("Delete from NAS", bundle: .module),
+            isPresented: Binding(
+                get: { item.wrappedValue != nil },
+                set: { if !$0 { item.wrappedValue = nil } }
+            ),
+            presenting: item.wrappedValue
+        ) { pending in
+            Button("Delete", role: .destructive) {
+                Task { await nas?.deleteFromNAS(videoId: pending.videoId) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { pending in
+            Text("“\(pending.title)” will be deleted from the NAS.", bundle: .module)
         }
     }
 }

@@ -190,7 +190,7 @@ struct PlaylistSectionCoverTests {
     private func makeViewModel(
         api: PlaylistPagesFakeAPI, clock: TestClock
     ) -> BrowseViewModel {
-        BrowseViewModel(api: api, now: { clock.now })
+        BrowseViewModel(api: api, coverCache: PlaylistCoverCache(), now: { clock.now })
     }
 
     @Test("Each playlist card gets its newest video's cover")
@@ -251,5 +251,37 @@ struct PlaylistSectionCoverTests {
 
         try await loadPlaylists(vm)
         #expect(await api.requestCount(for: "PLcovers") == afterFirstLoad)
+    }
+
+    @Test("A saved cover is shown by a new view model even when it cannot be read again")
+    func savedCoverSurvives() async throws {
+        let suite = "PlaylistCoverCacheTests"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let clock = TestClock()
+        let api = PlaylistPagesFakeAPI(pages: Self.pages)
+        let first = BrowseViewModel(api: api, coverCache: PlaylistCoverCache(defaults: defaults), now: { clock.now })
+        try await loadPlaylists(first)
+
+        clock.now = clock.now.addingTimeInterval(BrowseViewModel.playlistCoverLifetime)
+        await api.setFails(true)
+        let second = BrowseViewModel(api: api, coverCache: PlaylistCoverCache(defaults: defaults), now: { clock.now })
+        try await loadPlaylists(second)
+
+        #expect(second.videoGroups.first?.videos.first?.thumbnailURL == coverURL("newest"))
+        #expect(await api.requestCount(for: "PLcovers") == 3)
+    }
+
+    @Test("Signing out forgets the saved covers")
+    func signOutForgetsCovers() async throws {
+        let cache = PlaylistCoverCache()
+        let vm = BrowseViewModel(api: PlaylistPagesFakeAPI(pages: Self.pages), coverCache: cache)
+        await vm.updateAuthToken("token")
+        try await loadPlaylists(vm)
+        #expect(cache.entry(for: "PLcovers", owner: "primary") != nil)
+
+        await vm.updateAuthToken(nil)
+        #expect(cache.entry(for: "PLcovers", owner: "primary") == nil)
     }
 }
