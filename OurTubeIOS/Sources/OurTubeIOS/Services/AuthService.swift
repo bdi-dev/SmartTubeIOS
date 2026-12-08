@@ -59,7 +59,12 @@ public final class AuthService {
     // Properties below are `internal` (no keyword) so extension files in this
     // module can read and write them without going through private accessors.
 
-    public internal(set) var accessToken: String?
+    public internal(set) var accessToken: String? {
+        didSet { if accessToken == nil, oldValue != nil { signInSession += 1 } }
+    }
+    /// Changes at each sign-out and device sign-in, not when a token is renewed, so screens can
+    /// tell another account from a fresh token.
+    public internal(set) var signInSession = 0
     /// YouTube.com SAPISID cookie value obtained via the OAuthLogin/MergeSession flow.
     /// Used by InnerTubeAPI.postWebCreator to compute the SAPISIDHASH Authorization header.
     /// Set asynchronously after TV device sign-in completes; nil when signed out or not yet fetched.

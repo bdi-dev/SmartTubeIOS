@@ -87,6 +87,7 @@ public final class BrowseViewModel {
     private var hasAuthToken: Bool = false
     /// The token the current content was requested with; an identical token while that load is still in flight is not a reason to restart it.
     private var appliedToken: String?
+    private var appliedSession = 0
     private var hideObserverTasks: [Task<Void, Never>] = []
 
     public init(
@@ -296,9 +297,9 @@ public final class BrowseViewModel {
 
     /// Refreshes the current section's feed if the last successful fetch was more than
     /// `threshold` seconds ago (default 15 min). No-op while a fetch is already in flight.
-    public func refreshIfStale(threshold: TimeInterval = 15 * 60) {
+    public func refreshIfStale(threshold: TimeInterval = BrowseViewModel.feedStaleAfter) {
         guard !isLoading else { return }
-        let age = loadedAt.map { Date().timeIntervalSince($0) } ?? .infinity
+        let age = loadedAt.map { now().timeIntervalSince($0) } ?? .infinity
         guard age > threshold else { return }
         let ageDesc = age.isFinite ? "\(Int(age))s" : "never loaded"
         browseLog.notice(
@@ -319,16 +320,22 @@ public final class BrowseViewModel {
 
     /// Triggers a content reload when auth state changes.
     /// Sets the token on the API first so that the fetch always runs authenticated.
-    public func updateAuthToken(_ token: String?) async {
+    ///
+    /// `session` changes at each sign-in, so a renewed token for the same sign-in keeps what is shown.
+    public func updateAuthToken(_ token: String?, session: Int = 0) async {
+        let sameSession = token != nil && appliedToken != nil && session == appliedSession
         let wasAuthenticated = hasAuthToken
-        let unchanged = token != nil && token == appliedToken && isLoading
+        // The Home screen publishes its token again every time it reappears.
+        let unchanged = sameSession && (isLoading ? token == appliedToken : hasFreshContent)
         // Covers belong to the account that loaded them: a sign-in, sign-out or account change drops them.
-        if token != appliedToken { invalidatePlaylistCovers() }
+        if !sameSession { invalidatePlaylistCovers() }
+        appliedSession = session
         hasAuthToken = token != nil
         appliedToken = token
         await api.setAuthToken(token)
         // The app publishes the same token from several places at launch; reloading for each one
-        // cancelled the first in-flight fetch (e.g. the first Channels request).
+        // cancelled the first in-flight fetch (e.g. the first Channels request). Reloading what is
+        // already on screen emptied the list and lost the scroll position.
         if unchanged { return }
         if token != nil {
             // Signed in — reload everything
@@ -342,6 +349,19 @@ public final class BrowseViewModel {
                 loadContent(refresh: true, source: "updateAuthToken.signOut")
             }
         }
+    }
+
+    /// How long a loaded section is shown as it is before it counts as stale.
+    public static let feedStaleAfter: TimeInterval = 15 * 60
+
+    /// Whether the current section already shows a recent load. History never counts, so a video
+    /// just watched appears on return; neither does an empty result, so a failed load is retried.
+    private var hasFreshContent: Bool {
+        guard currentSection.type != .history,
+            videoGroups.contains(where: { !$0.videos.isEmpty }) || !subscribedChannels.isEmpty,
+            let loadedAt
+        else { return false }
+        return now().timeIntervalSince(loadedAt) < Self.feedStaleAfter
     }
 
     // MARK: - Private fetching
@@ -658,7 +678,7 @@ public final class BrowseViewModel {
         case .settings:
             break
         }
-        if !Task.isCancelled { loadedAt = Date() }
+        if !Task.isCancelled { loadedAt = now() }
     }
 
     private func fetchNextPage(for section: BrowseSection, autoChainDepth: Int = 0) async {

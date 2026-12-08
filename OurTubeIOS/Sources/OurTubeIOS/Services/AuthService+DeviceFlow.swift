@@ -137,6 +137,7 @@ extension AuthService {
             authLog.error("Token exchange failed permanently (\(reason))")
             throw AuthError.tokenExchangeFailed
         case .tokens(let tokens):
+            signInSession += 1
             accessToken = tokens.accessToken
             if let newRefresh = tokens.refreshToken { refreshToken = newRefresh }
             if let exp = tokens.expiresIn { tokenExpiry = Date().addingTimeInterval(exp - 60) }
