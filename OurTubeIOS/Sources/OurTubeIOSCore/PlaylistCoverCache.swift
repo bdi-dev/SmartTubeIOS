@@ -19,6 +19,8 @@ public final class PlaylistCoverCache {
 
     private let defaults: UserDefaults?
     private var entries: [String: Entry]
+    /// Goes up each time the covers are dropped, so a read started before then is not saved after it.
+    private(set) var epoch = 0
 
     /// `nil` keeps the covers in memory only.
     public init(defaults: UserDefaults? = nil) {
@@ -46,6 +48,7 @@ public final class PlaylistCoverCache {
     }
 
     func removeAll() {
+        epoch += 1
         entries = [:]
         save()
     }

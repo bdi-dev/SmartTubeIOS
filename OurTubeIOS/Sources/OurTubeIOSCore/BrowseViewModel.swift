@@ -1057,6 +1057,7 @@ public final class BrowseViewModel {
     /// Results that arrive after the section changed are dropped (`generation` no longer matches).
     private func loadPlaylistCovers(ids: [String], generation: Int) async {
         let api = self.api
+        let epoch = coverCache.epoch
         await withTaskGroup(of: (String, PlaylistCover.Result).self) { group in
             var pending = ids.makeIterator()
             for _ in 0..<PlaylistCover.concurrentFetches {
@@ -1067,6 +1068,8 @@ public final class BrowseViewModel {
                 }
             }
             for await (id, result) in group {
+                // Signed out or switched account since these were asked for: neither save nor show them.
+                guard epoch == coverCache.epoch else { continue }
                 cachePlaylistCover(playlistId: id, result: result, generation: generation)
                 applyPlaylistCover(playlistId: id, result: result, generation: generation)
                 if let next = pending.next() {

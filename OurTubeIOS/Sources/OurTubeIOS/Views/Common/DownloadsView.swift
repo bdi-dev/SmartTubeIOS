@@ -6,8 +6,8 @@ import SwiftUI
 /// The Downloads tab: videos downloaded to the device via VideoDownloadService, then an
 /// "Available on NAS" section (`NASLibrarySection`). Both use `LibraryRow`. Tapping a finished device
 /// row plays the local file (no network required). Swiping a device row asks for confirmation, then
-/// removes the MP4 and the DownloadStore record; swiping a NAS row deletes the NAS copy without
-/// asking. Search, sort, filter and multi-select are in `DownloadsListControls`; the download
+/// removes the MP4 and the DownloadStore record; swiping a NAS row asks before deleting the NAS
+/// copy. Search, sort, filter and multi-select are in `DownloadsListControls`; the download
 /// switches live in `DownloadSettingsSheet`, opened from the toolbar.
 
 struct DownloadsView: View {
