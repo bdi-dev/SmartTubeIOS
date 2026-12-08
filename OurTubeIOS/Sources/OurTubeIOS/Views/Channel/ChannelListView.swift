@@ -12,7 +12,15 @@ struct ChannelListView: View {
     let frequent: [Channel]
     /// Every other channel, listed under "All channels" when both groups are non-empty.
     let others: [Channel]
+    /// Search text from the field HomeView shows above the list; blank shows every channel.
+    var query = ""
     let onSelect: (Channel) -> Void
+
+    #if !os(tvOS)
+    private var filteredFrequent: [Channel] { ChannelFilter.matching(frequent, query: query) }
+    private var filteredOthers: [Channel] { ChannelFilter.matching(others, query: query) }
+    private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+    #endif
 
     var body: some View {
         #if os(tvOS)
@@ -48,22 +56,31 @@ struct ChannelListView: View {
         #else
         ScrollView {
             LazyVStack(spacing: 0) {
-                // Headers only when both groups exist; otherwise one plain list.
-                let grouped = !frequent.isEmpty && !others.isEmpty
+                // Headers only when both filtered groups exist; otherwise one plain list.
+                let grouped = !filteredFrequent.isEmpty && !filteredOthers.isEmpty
                 if grouped {
                     groupHeader("Frequent")
                 }
-                ForEach(frequent) { channel in
+                ForEach(filteredFrequent) { channel in
                     phoneRow(channel)
                 }
                 if grouped {
                     groupHeader("All channels")
                 }
-                ForEach(others) { channel in
+                ForEach(filteredOthers) { channel in
                     phoneRow(channel)
+                }
+                if filteredFrequent.isEmpty && filteredOthers.isEmpty && isSearching {
+                    Text(String(localized: "No matching channels", bundle: .module))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 32)
                 }
             }
         }
+        .scrollDismissesKeyboard(.immediately)
         #endif
     }
 

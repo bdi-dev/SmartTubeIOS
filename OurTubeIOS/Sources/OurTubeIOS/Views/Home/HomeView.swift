@@ -27,6 +27,9 @@ public struct HomeView: View {
 
     // "Home" is always first; its type is .home.
     @State private var selectedSection: BrowseSection = BrowseSection.allSections[0]
+    /// Channels search text. Lives here, not in ChannelListView, so it survives the list being
+    /// replaced by a spinner while channels reload after returning from a channel page.
+    @State private var channelQuery = ""
     @State private var selectedVideo: Video?
     @State private var selectedPlaylist: Video?
     @State private var shortsPresentation: ShortsPresentation?
@@ -160,6 +163,9 @@ public struct HomeView: View {
                 ?? BrowseSection(id: type.rawValue, title: type.defaultTitle, type: type)
         }
         #endif
+        .onChange(of: selectedSection) { _, _ in
+            channelQuery = ""
+        }
         .onChange(of: visibleSections) { _, newSections in
             if !newSections.contains(selectedSection), let first = newSections.first {
                 selectedSection = first
@@ -313,14 +319,28 @@ public struct HomeView: View {
         } else if sectionVM.subscribedChannels.isEmpty && !sectionVM.isLoading {
             feedEmptyState
         } else {
+            #if os(tvOS)
             ChannelListView(
                 frequent: Array(sectionVM.frequentChannels),
                 others: Array(sectionVM.otherChannels)
             ) { channel in
                 channelDestination = ChannelDestination(channelId: channel.id)
             }
-            #if os(iOS)
-            .simultaneousGesture(sectionSwipe)
+            #else
+            VStack(spacing: 0) {
+                ChannelSearchField(query: $channelQuery)
+                ChannelListView(
+                    frequent: Array(sectionVM.frequentChannels),
+                    others: Array(sectionVM.otherChannels),
+                    query: channelQuery
+                ) { channel in
+                    channelDestination = ChannelDestination(channelId: channel.id)
+                }
+                // The swipe goes on the list only, so a sideways drag in the field does not change section.
+                #if os(iOS)
+                .simultaneousGesture(sectionSwipe)
+                #endif
+            }
             #endif
         }
     }

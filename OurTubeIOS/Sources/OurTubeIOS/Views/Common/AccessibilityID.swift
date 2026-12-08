@@ -103,6 +103,11 @@ enum AccessibilityID {
         static let downloadedBadge = "video.card.downloadedBadge"
     }
 
+    enum ChannelList {
+        static let searchField = "channels.searchField"
+        static let clearSearch = "channels.clearSearch"
+    }
+
     enum Root {
         static let offlineBanner = "offline.banner"
     }
