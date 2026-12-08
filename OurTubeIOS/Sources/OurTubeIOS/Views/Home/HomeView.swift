@@ -55,7 +55,16 @@ public struct HomeView: View {
     @State private var shortsCountAtTrigger = 0
     @State private var needsMoreNonShorts = false
     @State private var nonShortsCountAtTrigger = 0
-    private var visibleSections: [BrowseSection] { Self.visibleSections(for: store.settings) }
+    private var visibleSections: [BrowseSection] {
+        var sections = Self.visibleSections(for: store.settings)
+        // UI tests that tap the Recommended chip show it without changing saved settings.
+        if UITestLaunchConfiguration.enablesRecommendedSection,
+            !sections.contains(where: { $0.type == .recommended })
+        {
+            sections.append(BrowseSection(type: .recommended))
+        }
+        return sections
+    }
 
     /// The sections offered for these settings, in display order. Shared by the chip bar
     /// (iOS, macOS) and the tvOS sidebar so both list the same sections.

@@ -157,16 +157,6 @@ struct AppEntry: App {
         }
     }
 
-    /// The Recommended chip is no longer shown by default, so UI tests that tap it enable
-    /// the section here: when launched with `--uitesting-enable-recommended`, or with
-    /// `--uitesting-inject-recommended-ids=`, append `.recommended` to `enabledSections`.
-    private func enableRecommendedIfNeeded() {
-        guard UITestLaunchConfiguration.enablesRecommendedSection,
-            !settingsStore.settings.enabledSections.contains(.recommended)
-        else { return }
-        settingsStore.settings.enabledSections.append(.recommended)
-    }
-
     /// When launched with `--uitesting-sign-out`, clears the in-memory auth session
     /// so UI tests can verify signed-out UI on a simulator with a real account stored
     /// in the keychain. Keychain credentials are preserved and will be used again on
@@ -218,7 +208,6 @@ struct AppEntry: App {
                 }
                 .onAppear {
                     enableShortsIfNeeded()
-                    enableRecommendedIfNeeded()
                     signOutIfNeeded()
                 }
         }
@@ -377,7 +366,6 @@ struct AppEntry: App {
                 }
                 .onAppear {
                     enableShortsIfNeeded()
-                    enableRecommendedIfNeeded()
                     signOutIfNeeded()
                 }
             }

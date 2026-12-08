@@ -39,7 +39,7 @@ final class CategoryChipHTTP400UITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments += ["--uitesting"]
+        app.launchArguments += ["--uitesting", "--uitesting-enable-recommended"]
         app.launch()
     }
 
