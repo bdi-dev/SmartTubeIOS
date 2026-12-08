@@ -63,7 +63,7 @@ private struct DownloadsListControls: ViewModifier {
     func body(content: Content) -> some View {
         content
             .searchable(
-                text: $list.searchText, placement: .navigationBarDrawer(displayMode: .automatic),
+                text: $list.searchText, placement: .navigationBarDrawer(displayMode: .always),
                 prompt: Text("Title or channel", bundle: .module)
             )
             .toolbar {
