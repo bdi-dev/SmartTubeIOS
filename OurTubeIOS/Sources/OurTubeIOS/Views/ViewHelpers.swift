@@ -204,6 +204,7 @@ enum AppSymbol {
     static let trending = "flame.fill"
     static let history = "clock.fill"
     static let playlists = "list.bullet.rectangle.portrait.fill"
+    static let emptyPlaylist = "music.note.list"
     static let shorts = "bolt.fill"
     static let music = "music.note"
     static let gaming = "gamecontroller.fill"

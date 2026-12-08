@@ -179,6 +179,8 @@ public struct LibraryView: View {
                         }
                     }
                     .refreshable {
+                        // Explicit user refresh: re-read playlist covers too (an automatic reload keeps them).
+                        browseVM.invalidatePlaylistCovers()
                         browseVM.loadContent(
                             for: BrowseSection(
                                 id: selectedSection.id,

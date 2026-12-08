@@ -31,11 +31,15 @@ extension Video {
     ///
     /// High-res URLs are built from `/vi/<id>/`, so they only make sense for real videos: playlist
     /// placeholder cards (id == playlistId) would walk the whole chain against a playlist ID, and
-    /// Shorts would swap their portrait thumbnail for a landscape one.
+    /// Shorts would swap their portrait thumbnail for a landscape one. Playlist cards use only
+    /// `thumbnailURL` (their cover), with no DeArrow and no fallbacks.
     func thumbnailSelection(
         highResEnabled: Bool, deArrowEnabled: Bool, requiredPixelWidth: CGFloat
     ) -> ThumbnailSelection {
-        let highRes = highResEnabled && playlistId != id && !isShort
+        if isPlaylistPlaceholder {
+            return ThumbnailSelection(deArrowURL: nil, primaryURL: thumbnailURL, fallbacks: [])
+        }
+        let highRes = highResEnabled && !isShort
         let largeCardRung = !highRes && !isShort && requiredPixelWidth > Video.hqPixelWidth
         let chain = largeCardRung ? thumbnailChain(requiredPixelWidth: requiredPixelWidth) : []
         let fallbacks =

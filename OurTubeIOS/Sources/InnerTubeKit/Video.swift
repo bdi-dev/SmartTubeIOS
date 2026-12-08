@@ -159,8 +159,12 @@ public extension Video {
         }
     }
 
+    /// True for a playlist card: the placeholder `Video` the Playlists section builds, whose id is
+    /// the playlist's id. Its `/vi/<id>/` URLs are not videos, so they must never be requested.
+    var isPlaylistPlaceholder: Bool { playlistId == id }
+
     /// High-quality thumbnail URL using YouTube's image CDN (480×360, always available).
-    var highQualityThumbnailURL: URL? {
+    package var highQualityThumbnailURL: URL? {
         URL(string: "https://i.ytimg.com/vi/\(id)/hqdefault.jpg")
     }
 
