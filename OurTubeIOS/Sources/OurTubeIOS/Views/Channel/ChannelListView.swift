@@ -13,6 +13,13 @@ struct ChannelListView: View {
     /// Every other channel, listed under "All channels" when both groups are non-empty.
     let others: [Channel]
     let onSelect: (Channel) -> Void
+    @State private var query = ""
+
+    #if !os(tvOS)
+    private var filteredFrequent: [Channel] { ChannelFilter.matching(frequent, query: query) }
+    private var filteredOthers: [Channel] { ChannelFilter.matching(others, query: query) }
+    private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+    #endif
 
     var body: some View {
         #if os(tvOS)
@@ -46,26 +53,69 @@ struct ChannelListView: View {
         .listStyle(.plain)
         .focusSection()
         #else
-        ScrollView {
-            LazyVStack(spacing: 0) {
-                // Headers only when both groups exist; otherwise one plain list.
-                let grouped = !frequent.isEmpty && !others.isEmpty
-                if grouped {
-                    groupHeader("Frequent")
-                }
-                ForEach(frequent) { channel in
-                    phoneRow(channel)
-                }
-                if grouped {
-                    groupHeader("All channels")
-                }
-                ForEach(others) { channel in
-                    phoneRow(channel)
+        VStack(spacing: 0) {
+            searchField
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    // Headers only when both filtered groups exist; otherwise one plain list.
+                    let grouped = !filteredFrequent.isEmpty && !filteredOthers.isEmpty
+                    if grouped {
+                        groupHeader("Frequent")
+                    }
+                    ForEach(filteredFrequent) { channel in
+                        phoneRow(channel)
+                    }
+                    if grouped {
+                        groupHeader("All channels")
+                    }
+                    ForEach(filteredOthers) { channel in
+                        phoneRow(channel)
+                    }
+                    if filteredFrequent.isEmpty && filteredOthers.isEmpty && isSearching {
+                        Text(String(localized: "No matching channels", bundle: .module))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity)
+                            .multilineTextAlignment(.center)
+                            .padding(.top, 32)
+                    }
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
         }
         #endif
     }
+
+    #if !os(tvOS)
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: AppSymbol.search)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            TextField(String(localized: "Search channels", bundle: .module), text: $query)
+                .autocorrectionDisabled()
+                #if os(iOS)
+            .textInputAutocapitalization(.never)
+                #endif
+                .accessibilityIdentifier(AccessibilityID.ChannelList.searchField)
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: AppSymbol.xmarkCircle)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "Clear search", bundle: .module))
+                .accessibilityIdentifier(AccessibilityID.ChannelList.clearSearch)
+            }
+        }
+        .padding(10)
+        .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+    }
+    #endif
 
     #if os(tvOS)
     private func tvRows(_ channels: [Channel]) -> some View {
