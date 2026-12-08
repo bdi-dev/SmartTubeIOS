@@ -593,6 +593,8 @@ public struct VideoCardView: View {
             systemPlaylistThumbnail
         } else if video.isPlaylistPlaceholder, video.thumbnailURL == nil {
             emptyPlaylistThumbnail
+        } else if video.isPlaylistPlaceholder, let url = video.thumbnailURL {
+            playlistCoverThumbnail(url)
         } else {
             // Walk a fallback chain on each successive failure:
             //   -1 → the DeArrow thumbnail if any, else the primary
@@ -662,6 +664,19 @@ public struct VideoCardView: View {
 
     /// Art for an empty playlist, or one whose cover has not loaded yet: a soft two-tone gradient
     /// with a stacked-list symbol. Colours come from `Color.secondary`, so light and dark mode both work.
+    @ViewBuilder
+    private func playlistCoverThumbnail(_ url: URL) -> some View {
+        #if canImport(UIKit)
+        CachedCoverImage(url: url) { placeholderThumbnail }
+        #else
+        AsyncImage(url: url) {
+            $0.resizable().scaledToFill()
+        } placeholder: {
+            placeholderThumbnail
+        }
+        #endif
+    }
+
     private var emptyPlaylistThumbnail: some View {
         ZStack {
             LinearGradient(

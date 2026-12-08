@@ -122,6 +122,16 @@ struct DownloadAlertItem: Identifiable {
 // Single source of truth for SF Symbol names used across the app.
 // Use these constants instead of raw strings in Image(systemName:) and Label(..., systemImage:).
 
+/// How long a pull-to-refresh waits before it reloads, so the new list does not snap up the moment
+/// the finger lifts.
+enum PullToRefresh {
+    static let hold = Duration.milliseconds(900)
+
+    static func pause() async {
+        try? await Task.sleep(for: hold)
+    }
+}
+
 enum AppSymbol {
     // MARK: - Navigation tabs
     static let home = "house.fill"

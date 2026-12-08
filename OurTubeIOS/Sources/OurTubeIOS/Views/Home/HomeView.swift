@@ -407,7 +407,10 @@ public struct HomeView: View {
                             }
                         }
                     }
-                    .refreshable { await homeVM.refresh() }
+                    .refreshable {
+                        await PullToRefresh.pause()
+                        await homeVM.refresh()
+                    }
                     #if os(iOS)
                     .simultaneousGesture(sectionSwipe)
                     #endif
@@ -526,42 +529,7 @@ public struct HomeView: View {
             // #62: channel filter, Subscriptions only. Hidden entirely when there's
             // nothing to filter between (0 or 1 distinct channels loaded).
             if isSubscriptions, availableChannels.count > 1 {
-                HStack {
-                    Menu {
-                        Button {
-                            subscriptionsChannelFilter = nil
-                        } label: {
-                            if subscriptionsChannelFilter == nil {
-                                Label("All Channels", systemImage: "checkmark")
-                            } else {
-                                Text("All Channels")
-                            }
-                        }
-                        Divider()
-                        ForEach(availableChannels, id: \.id) { channel in
-                            Button {
-                                subscriptionsChannelFilter = channel.id
-                            } label: {
-                                if subscriptionsChannelFilter == channel.id {
-                                    Label(channel.title, systemImage: "checkmark")
-                                } else {
-                                    Text(channel.title)
-                                }
-                            }
-                        }
-                    } label: {
-                        Label(
-                            availableChannels.first(where: { $0.id == subscriptionsChannelFilter })?.title
-                                ?? "All Channels",
-                            systemImage: "line.3.horizontal.decrease.circle"
-                        )
-                        .font(.subheadline)
-                    }
-                    .accessibilityIdentifier("home.subscriptionsChannelFilter")
-                    Spacer()
-                }
-                .padding(.horizontal)
-                .padding(.vertical, 6)
+                SubscriptionsChannelFilterMenu(channels: availableChannels, selection: $subscriptionsChannelFilter)
             }
             // Pinned ShortsRowSection — outside the ScrollView so it stays fixed
             // at the top while the video content below scrolls.
@@ -667,6 +635,7 @@ public struct HomeView: View {
                     feedLoadedAt = Date()
                     // Explicit user refresh: re-read playlist covers too (an automatic reload keeps them).
                     sectionVM.invalidatePlaylistCovers()
+                    await PullToRefresh.pause()
                     await sectionVM.refresh()
                 }
                 #if os(iOS)

@@ -4,6 +4,10 @@
 /// replaces. Add an id here only when a view uses it; reuse an existing id rather than adding a
 /// near-duplicate.
 enum AccessibilityID {
+    enum Home {
+        static let subscriptionsChannelFilter = "home.subscriptionsChannelFilter"
+    }
+
     enum Downloads {
         static let enableToggle = "downloads.enableToggle"
         static let cellularToggle = "downloads.cellularToggle"

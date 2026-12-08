@@ -14,7 +14,7 @@ public enum PlaylistCover {
     /// Playlist cards whose covers load at the same time.
     public static let concurrentFetches = 3
 
-    public enum Result: Equatable, Sendable {
+    public enum Result: Codable, Equatable, Sendable {
         /// The cover image URL of the newest video.
         case video(URL)
         /// The playlist has no videos.

@@ -70,6 +70,7 @@ public final class BrowseViewModel {
     private let localHistory: LocalWatchHistoryStore
     private let watchLaterMembership: WatchLaterMembershipStore
     private let rankingHistory: FrequentChannelHistoryCache
+    private let coverCache: PlaylistCoverCache
     private let now: @Sendable () -> Date
     private var fetchTask: Task<Void, Never>?
     /// Identifies the newest section load. A cancelled load that resumes late must not clear
@@ -99,11 +100,13 @@ public final class BrowseViewModel {
         localHistory: LocalWatchHistoryStore = .shared,
         watchLaterMembership: WatchLaterMembershipStore = .shared,
         rankingHistory: FrequentChannelHistoryCache = .shared,
+        coverCache: PlaylistCoverCache = .shared,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.localHistory = localHistory
         self.watchLaterMembership = watchLaterMembership
         self.rankingHistory = rankingHistory
+        self.coverCache = coverCache
         self.now = now
         self.api = api
         if let initial = initialSection {
@@ -342,8 +345,9 @@ public final class BrowseViewModel {
         let wasAuthenticated = hasAuthToken
         // The Home screen publishes its token again every time it reappears.
         let unchanged = sameSession && (isLoading ? token == appliedToken : hasFreshContent)
-        // Covers belong to the account that loaded them: a sign-in, sign-out or account change drops them.
-        if !sameSession { invalidatePlaylistCovers() }
+        // Covers belong to the account that loaded them: a sign-out or account change drops them. The
+        // first token after a launch keeps those saved last time.
+        if !sameSession, appliedToken != nil { coverCache.removeAll() }
         appliedSession = session
         hasAuthToken = token != nil
         appliedToken = token
@@ -554,6 +558,7 @@ public final class BrowseViewModel {
             }
 
         case .playlists:
+            coverOwner = await api.historyOwnerKey
             let playlists = try await api.fetchUserPlaylists()
             if !Task.isCancelled {
                 isAuthRequired = playlists.isEmpty
@@ -1016,18 +1021,13 @@ public final class BrowseViewModel {
     /// How long a playlist cover is reused before it is read again.
     static let playlistCoverLifetime: TimeInterval = 15 * 60
 
-    private struct CachedCover {
-        let result: PlaylistCover.Result
-        let fetchedAt: Date
-    }
+    /// Whose covers the list on screen uses.
+    private var coverOwner = "primary"
 
-    /// In-memory covers by playlist ID, `.unknown` included. Cleared by `invalidatePlaylistCovers()`.
-    private var playlistCovers: [String: CachedCover] = [:]
-
-    /// Forgets every cached playlist cover, so the next Playlists load reads them again. Call it on
-    /// an explicit user refresh; automatic reloads keep the cache. Account and channel changes clear it too.
+    /// Has every cover read again on the next Playlists load, keeping the pictures until then. Call it
+    /// on an explicit user refresh; automatic reloads keep the cache.
     public func invalidatePlaylistCovers() {
-        playlistCovers.removeAll()
+        coverCache.markStale()
     }
 
     /// Puts the covers already known on a new listing and returns the playlists still to be read.
@@ -1040,20 +1040,17 @@ public final class BrowseViewModel {
         for index in videos.indices where videos[index].isPlaylistPlaceholder {
             let id = videos[index].id
             listingArt[id] = videos[index].thumbnailURL
-            let cached = freshPlaylistCover(for: id)
-            if cached == nil || cached == .unknown, let card = shown.first(where: { $0.id == id }) {
+            let entry = coverCache.entry(for: id, owner: coverOwner)
+            if entry == nil || entry?.result == .unknown, let card = shown.first(where: { $0.id == id }) {
                 videos[index].thumbnailURL = card.thumbnailURL
             }
-            if let cached { Self.apply(cached, to: &videos[index]) } else { uncached.append(id) }
+            if let entry { Self.apply(entry.result, to: &videos[index]) }
+            // An old cover is shown while it is read again.
+            if entry.map({ now().timeIntervalSince($0.fetchedAt) >= Self.playlistCoverLifetime }) ?? true {
+                uncached.append(id)
+            }
         }
         return uncached
-    }
-
-    private func freshPlaylistCover(for playlistId: String) -> PlaylistCover.Result? {
-        guard let cached = playlistCovers[playlistId],
-            now().timeIntervalSince(cached.fetchedAt) < Self.playlistCoverLifetime
-        else { return nil }
-        return cached.result
     }
 
     /// Loads the covers of `ids`, at most `PlaylistCover.concurrentFetches` at a time.
@@ -1085,7 +1082,7 @@ public final class BrowseViewModel {
     /// Caches a result from a load that was not cancelled and is still the current one.
     private func cachePlaylistCover(playlistId: String, result: PlaylistCover.Result, generation: Int) {
         guard !Task.isCancelled, generation == loadGeneration else { return }
-        playlistCovers[playlistId] = CachedCover(result: result, fetchedAt: now())
+        coverCache.store(result, for: playlistId, owner: coverOwner, at: now())
     }
 
     private func applyPlaylistCover(playlistId: String, result: PlaylistCover.Result, generation: Int) {
