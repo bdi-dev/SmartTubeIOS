@@ -407,7 +407,7 @@ public final class HomeViewModel {
             homeLog.notice("fetchOneShortsPage search: fetching token=\(String(token.prefix(16)))\u{2026}")
             do {
                 let more = try await api.fetchShortsMore(continuationToken: token)
-                guard version == contentVersion else { return false }
+                guard version == contentVersion, !Task.isCancelled else { return false }
                 let existingIDs = Set(shortsVideos.map(\.id))
                 let newVideos = more.videos.filter { !existingIDs.contains($0.id) }
                 shortsVideos.append(contentsOf: newVideos)
@@ -421,7 +421,7 @@ public final class HomeViewModel {
                 // Search page returned 0 new Shorts — fall through to Phase 2
             } catch {
                 homeLog.error("fetchOneShortsPage search: failed: \(error.localizedDescription)")
-                guard version == contentVersion else { return false }
+                guard version == contentVersion, !Task.isCancelled else { return false }
                 shortsNextPageToken = nil
             }
         }
@@ -431,7 +431,7 @@ public final class HomeViewModel {
         {
             homeLog.notice("fetchOneShortsPage subs: fetching token=\(String(token.prefix(16)))\u{2026}")
             let more = await Self.fetchMoreVideos(type: .subscriptions, token: token, api: api)
-            guard version == contentVersion else { return false }
+            guard version == contentVersion, !Task.isCancelled else { return false }
             let existingIDs = Set(sections[idx].videos.map(\.id))
             let newVideos = more.0.filter { !existingIDs.contains($0.id) }
             sections[idx].videos.append(contentsOf: newVideos)

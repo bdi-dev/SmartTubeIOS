@@ -74,4 +74,23 @@ struct PullToRefreshTests {
         #expect(vm.videos.map(\.id) == ["list_000001"])
         #expect(!vm.isLoading)
     }
+
+    private struct FakeQueue: QueuedPlaylistLoader {
+        let queued: [Video]
+        func loadQueuedVideos(for playlistId: String) async -> [Video]? {
+            await Task.yield()
+            return playlistId == "queue" ? queued : nil
+        }
+    }
+
+    @Test("Refreshing the current queue keeps showing the queue")
+    func queueRefresh() async {
+        let api = MockInnerTubeAPI()
+        let vm = PlaylistViewModel(api: api, queueLoader: FakeQueue(queued: videos(["queued_0001"])))
+        vm.load(playlistId: "queue")
+        await vm.refresh()
+
+        #expect(vm.videos.map(\.id) == ["queued_0001"])
+        #expect(!api.calls.contains { $0.method == "fetchPlaylistVideos" })
+    }
 }

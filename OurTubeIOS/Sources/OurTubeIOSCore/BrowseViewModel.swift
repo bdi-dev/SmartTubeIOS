@@ -545,7 +545,9 @@ public final class BrowseViewModel {
             let remote: VideoGroup? = try? await api.fetchHistory()
             if !Task.isCancelled {
                 let localIds = Set(local.map(\.id))
-                var group = remote ?? VideoGroup(title: "History", videos: [])
+                // A pull-to-refresh that cannot reach the account history keeps the entries shown.
+                let shown = isRefreshingInPlace ? videoGroups.flatMap(\.videos) : []
+                var group = remote ?? VideoGroup(title: "History", videos: shown)
                 group.videos = local + group.videos.filter { !localIds.contains($0.id) }
                 isAuthRequired = group.videos.isEmpty
                 videoGroups = group.videos.isEmpty ? [] : [group]
@@ -1038,12 +1040,11 @@ public final class BrowseViewModel {
         for index in videos.indices where videos[index].isPlaylistPlaceholder {
             let id = videos[index].id
             listingArt[id] = videos[index].thumbnailURL
-            if let cached = freshPlaylistCover(for: id) {
-                Self.apply(cached, to: &videos[index])
-            } else {
-                if let card = shown.first(where: { $0.id == id }) { videos[index].thumbnailURL = card.thumbnailURL }
-                uncached.append(id)
+            let cached = freshPlaylistCover(for: id)
+            if cached == nil || cached == .unknown, let card = shown.first(where: { $0.id == id }) {
+                videos[index].thumbnailURL = card.thumbnailURL
             }
+            if let cached { Self.apply(cached, to: &videos[index]) } else { uncached.append(id) }
         }
         return uncached
     }

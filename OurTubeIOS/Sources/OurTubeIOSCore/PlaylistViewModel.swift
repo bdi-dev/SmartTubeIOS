@@ -43,8 +43,12 @@ public final class PlaylistViewModel {
     public var error: Error?
 
     private var playlistId: String = ""
+    /// The playlist last asked for, known before its load has run.
+    private var requestedPlaylistId = ""
     private var nextPageToken: String?
     private var fetchTask: Task<Void, Never>?
+    /// The old list stays up during a pull-to-refresh; its next page must not be added to the new one.
+    private var isRefreshingInPlace = false
     private let api: any InnerTubeAPIProtocol
     private let queueLoader: any QueuedPlaylistLoader
     private var hideObserverTasks: [Task<Void, Never>] = []
@@ -62,9 +66,11 @@ public final class PlaylistViewModel {
         // ── Queue short-circuit ────────────────────────────────────────────────
         // Delegates to `queueLoader` so this ViewModel is not coupled to
         // CurrentQueueStore's concrete type or magic playlist ID.
+        requestedPlaylistId = playlistId
         fetchTask?.cancel()
         fetchTask = Task {
             if let queuedVideos = await self.queueLoader.loadQueuedVideos(for: playlistId) {
+                self.nextPageToken = nil
                 self.videos = queuedVideos
                 return
             }
@@ -87,7 +93,10 @@ public final class PlaylistViewModel {
     public func refresh() async {
         fetchTask?.cancel()
         isLoading = true
+        isRefreshingInPlace = true
+        defer { isRefreshingInPlace = false }
         fetchTask = Task {
+            self.playlistId = self.requestedPlaylistId
             if let queuedVideos = await self.queueLoader.loadQueuedVideos(for: self.playlistId) {
                 self.videos = queuedVideos
                 self.isLoading = false
@@ -100,7 +109,7 @@ public final class PlaylistViewModel {
 
     public func loadMoreIfNeeded(lastVideo: Video) {
         guard let last = videos.last, last.id == lastVideo.id,
-            nextPageToken != nil, !isLoading
+            nextPageToken != nil, !isLoading, !isRefreshingInPlace
         else { return }
         fetchTask = Task { await fetch() }
     }
