@@ -41,7 +41,16 @@ struct DownloadsView: View {
     private var iOSBody: some View {
         let device = list.visibleDevice(downloadStore.entries, store: downloadStore)
         let nasItems = list.visibleNAS(nasLibrary?.available ?? [])
-        return VStack(spacing: 0) {
+        return Group {
+            if downloadStore.entries.isEmpty && downloadStore.persistenceError == nil
+                && (nasIsChecking || !(nasLibrary?.isVisible ?? false))
+            {
+                refreshableEmptyState
+            } else {
+                libraryList(device: device, nasItems: nasItems)
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
             if let error = downloadStore.persistenceError {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(error)
@@ -51,14 +60,8 @@ struct DownloadsView: View {
                     }
                 }
                 .padding()
-            }
-
-            if downloadStore.entries.isEmpty && downloadStore.persistenceError == nil
-                && (nasIsChecking || !(nasLibrary?.isVisible ?? false))
-            {
-                refreshableEmptyState
-            } else {
-                libraryList(device: device, nasItems: nasItems)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.bar)
             }
         }
         .task(id: serverIdentity) {
