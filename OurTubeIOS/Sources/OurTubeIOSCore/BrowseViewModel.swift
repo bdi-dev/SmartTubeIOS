@@ -259,6 +259,7 @@ public final class BrowseViewModel {
             }
         }
         fetchTask?.cancel()
+        coverTask?.cancel()
         loadGeneration += 1
         let generation = loadGeneration
         isLoading = true  // synchronous, so an immediate duplicate trigger sees a load in flight
@@ -514,6 +515,11 @@ public final class BrowseViewModel {
                         thumbnailURL: pl.thumbnailURL, playlistId: pl.id)
                 }
                 videoGroups = videos.isEmpty ? [] : [VideoGroup(title: "Playlists", videos: videos)]
+                coverTask?.cancel()
+                if !videos.isEmpty {
+                    let generation = loadGeneration
+                    coverTask = Task { await self.loadPlaylistCovers(generation: generation) }
+                }
             }
 
         case .channels:
@@ -946,6 +952,60 @@ public final class BrowseViewModel {
     func waitForFrequentRanking() async {
         await fetchTask?.value
         await rankTask?.value
+    }
+
+    /// Waits for the playlist covers started by the most recent Playlists load.
+    func waitForPlaylistCovers() async {
+        await coverTask?.value
+    }
+
+    // MARK: - Playlist covers
+
+    private var coverTask: Task<Void, Never>?
+
+    /// Loads the cover of every playlist card, at most `PlaylistCover.concurrentFetches` at a time.
+    /// Results that arrive after the section changed are dropped (`generation` no longer matches).
+    private func loadPlaylistCovers(generation: Int) async {
+        let ids = videoGroups.flatMap(\.videos).filter(\.isPlaylistPlaceholder).map(\.id)
+        let api = self.api
+        await withTaskGroup(of: (String, PlaylistCover.Result).self) { group in
+            var pending = ids.makeIterator()
+            for _ in 0..<PlaylistCover.concurrentFetches {
+                guard let id = pending.next() else { break }
+                group.addTask {
+                    let result = await PlaylistCover.load(playlistId: id, api: api)
+                    return (id, result)
+                }
+            }
+            for await (id, result) in group {
+                applyPlaylistCover(playlistId: id, result: result, generation: generation)
+                if let next = pending.next() {
+                    group.addTask {
+                        let result = await PlaylistCover.load(playlistId: next, api: api)
+                        return (next, result)
+                    }
+                }
+            }
+        }
+    }
+
+    private func applyPlaylistCover(playlistId: String, result: PlaylistCover.Result, generation: Int) {
+        guard generation == loadGeneration, !Task.isCancelled, currentSection.type == .playlists,
+            let groupIndex = videoGroups.firstIndex(where: { group in
+                group.videos.contains { $0.id == playlistId && $0.isPlaylistPlaceholder }
+            }),
+            let videoIndex = videoGroups[groupIndex].videos.firstIndex(where: { $0.id == playlistId })
+        else { return }
+        switch result {
+        case .video(let url):
+            videoGroups[groupIndex].videos[videoIndex].thumbnailURL = url
+        case .empty:
+            // Keep a video thumbnail the playlist listing already supplied.
+            if videoGroups[groupIndex].videos[videoIndex].thumbnailURL?.path.contains("/vi/") == true { return }
+            videoGroups[groupIndex].videos[videoIndex].thumbnailURL = nil
+        case .unknown:
+            return
+        }
     }
 
     // MARK: - Channel avatar enrichment

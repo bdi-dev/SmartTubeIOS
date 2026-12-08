@@ -576,12 +576,20 @@ public struct VideoCardView: View {
     }
 
     /// `requiredPixelWidth` is the card's width in device pixels (points × display scale).
-    @ViewBuilder
     private func thumbnailView(requiredPixelWidth: CGFloat) -> some View {
+        thumbnailContent(requiredPixelWidth: requiredPixelWidth)
+            // A late playlist cover replaces the art already shown; retry the primary URL.
+            .onChange(of: video.thumbnailURL) { _, _ in thumbnailFallbackIndex = -1 }
+    }
+
+    @ViewBuilder
+    private func thumbnailContent(requiredPixelWidth: CGFloat) -> some View {
         if usesSmokeFixture {
             placeholderThumbnail
         } else if video.thumbnailURL == nil, video.id == "WL" || video.id == "LL" {
             systemPlaylistThumbnail
+        } else if video.isPlaylistPlaceholder, video.thumbnailURL == nil {
+            emptyPlaylistThumbnail
         } else {
             // Walk a fallback chain on each successive failure:
             //   -1 → the DeArrow thumbnail if any, else the primary
@@ -645,6 +653,19 @@ public struct VideoCardView: View {
             Rectangle().fill(Color.secondary.opacity(0.15))
             Image(systemName: icon)
                 .font(.system(size: 36, weight: .light))
+                .foregroundStyle(Color.secondary)
+        }
+    }
+
+    /// Art for an empty playlist, or one whose cover has not loaded yet: a soft two-tone gradient
+    /// with a stacked-list symbol. Colours come from `Color.secondary`, so light and dark mode both work.
+    private var emptyPlaylistThumbnail: some View {
+        ZStack {
+            LinearGradient(
+                colors: [Color.secondary.opacity(0.35), Color.secondary.opacity(0.12)],
+                startPoint: .topLeading, endPoint: .bottomTrailing)
+            Image(systemName: AppSymbol.emptyPlaylist)
+                .font(.system(size: 40, weight: .light))
                 .foregroundStyle(Color.secondary)
         }
     }
