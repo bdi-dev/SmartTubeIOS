@@ -105,14 +105,15 @@ private func sampleHistory() -> [Video] {
 struct FrequentChannelRankingCacheTests {
 
     private func makeViewModel(
-        api: HistoryFakeAPI, cache: FrequentChannelHistoryCache
+        api: HistoryFakeAPI, cache: FrequentChannelHistoryCache, clock: TestClock
     ) -> BrowseViewModel {
         let localDefaults = UserDefaults(suiteName: "freq-local-\(UUID().uuidString)")!
         return BrowseViewModel(
             api: api,
             initialSection: BrowseSection(type: .channels),
             localHistory: LocalWatchHistoryStore(defaults: localDefaults),
-            rankingHistory: cache)
+            rankingHistory: cache,
+            now: { clock.now })
     }
 
     /// One Channels open: signed in, loads subscriptions, ranks. Awaits the ranking.
@@ -128,7 +129,7 @@ struct FrequentChannelRankingCacheTests {
     @Test func coldOpenReadsSixHistoryPagesAndRanksByThem() async {
         let api = HistoryFakeAPI(channels: (0..<10).map(channel), history: sampleHistory())
         let clock = TestClock()
-        let vm = makeViewModel(api: api, cache: makeCache(clock: clock))
+        let vm = makeViewModel(api: api, cache: makeCache(clock: clock), clock: clock)
 
         await openChannels(vm)
 
@@ -142,7 +143,7 @@ struct FrequentChannelRankingCacheTests {
     @Test func freshReopenMakesNoHistoryRequests() async {
         let api = HistoryFakeAPI(channels: (0..<10).map(channel), history: sampleHistory())
         let clock = TestClock()
-        let vm = makeViewModel(api: api, cache: makeCache(clock: clock))
+        let vm = makeViewModel(api: api, cache: makeCache(clock: clock), clock: clock)
         await openChannels(vm)
         let coldRequests = await api.historyRequests
 
@@ -157,7 +158,7 @@ struct FrequentChannelRankingCacheTests {
     @Test func staleReopenRefreshesAndReranksWhenTopChanges() async {
         let api = HistoryFakeAPI(channels: (0..<10).map(channel), history: sampleHistory())
         let clock = TestClock()
-        let vm = makeViewModel(api: api, cache: makeCache(clock: clock))
+        let vm = makeViewModel(api: api, cache: makeCache(clock: clock), clock: clock)
         await openChannels(vm)
         #expect(vm.subscribedChannels.first?.id == "c3")
         let coldRequests = await api.historyRequests
@@ -176,7 +177,7 @@ struct FrequentChannelRankingCacheTests {
         let api = HistoryFakeAPI(channels: (0..<10).map(channel), history: sampleHistory())
         let clock = TestClock()
         let cache = makeCache(clock: clock)
-        let vm = makeViewModel(api: api, cache: cache)
+        let vm = makeViewModel(api: api, cache: cache, clock: clock)
         await openChannels(vm)
 
         clock.now.addTimeInterval(16 * 60)
@@ -192,7 +193,7 @@ struct FrequentChannelRankingCacheTests {
         let api = HistoryFakeAPI(channels: (0..<10).map(channel), history: sampleHistory())
         let clock = TestClock()
         let cache = makeCache(clock: clock)
-        let vm = makeViewModel(api: api, cache: cache)
+        let vm = makeViewModel(api: api, cache: cache, clock: clock)
         await openChannels(vm)
         let coldRequests = await api.historyRequests
 
@@ -208,13 +209,15 @@ struct FrequentChannelRankingCacheTests {
     @Test func otherAccountDoesNotReuseCachedHistory() async {
         let api = HistoryFakeAPI(channels: (0..<10).map(channel), history: sampleHistory())
         let clock = TestClock()
-        let vm = makeViewModel(api: api, cache: makeCache(clock: clock))
+        let vm = makeViewModel(api: api, cache: makeCache(clock: clock), clock: clock)
         await openChannels(vm)
         let coldRequests = await api.historyRequests
 
         await api.setOwner("brand-2")
         clock.now.addTimeInterval(60)  // fresh for the first account, but a different owner
-        await openChannels(vm)
+        vm.loadContent(refresh: true, source: "channelSwitch")  // what a channel switch does
+        await vm.waitForPendingLoad()
+        await vm.waitForFrequentRanking()
 
         #expect(await api.historyRequests == coldRequests + 6)
     }
