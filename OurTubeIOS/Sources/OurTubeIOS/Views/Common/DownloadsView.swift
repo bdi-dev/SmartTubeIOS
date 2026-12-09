@@ -119,15 +119,6 @@ struct DownloadsView: View {
             ForEach(deviceRows) { row in
                 deviceRowView(row, devicesByID: devicesByID)
             }
-            .onDelete { indexSet in
-                // Only single files are swiped away here; a group is deleted through its own swipe action.
-                for idx in indexSet {
-                    if case .file(let videoId) = deviceRows[idx] {
-                        deleteConfirmationVideoId = videoId
-                    }
-                }
-            }
-            .deleteDisabled(list.isSelecting)
             if let nas = nasLibrary, showsNASSection(nas, items: nasItems) {
                 NASLibrarySection(
                     nas: nas, items: nasItems, rows: nasRows, isSelecting: list.isSelecting,
@@ -173,7 +164,6 @@ struct DownloadsView: View {
             ) { action in
                 handleGroup(action, group: group, source: .device)
             }
-            .deleteDisabled(true)
         }
     }
 

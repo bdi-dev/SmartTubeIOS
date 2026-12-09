@@ -233,7 +233,7 @@ struct PlaylistGroupRow: View {
 /// screen goes back when its last file is gone.
 struct PlaylistGroupScreen: View {
     let route: PlaylistGroupRoute
-    @Bindable var list: DownloadsListModel
+    let list: DownloadsListModel
     let nas: NASLibraryViewModel?
 
     @Environment(DownloadStore.self) private var downloadStore

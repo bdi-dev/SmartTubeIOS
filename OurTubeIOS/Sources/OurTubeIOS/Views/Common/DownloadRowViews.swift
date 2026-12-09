@@ -31,6 +31,18 @@ struct DeviceDownloadRow: View {
             TapGesture().onEnded { handle(.play) },
             including: isSelecting ? .subviews : .all
         )
+        // A button, not `onDelete`: nothing leaves the list until the user confirms, so the row must not
+        // animate away (the list would then disagree with its data and UIKit aborts).
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if !isSelecting {
+                Button {
+                    handle(.delete)
+                } label: {
+                    Label("Delete", systemImage: AppSymbol.trash)
+                }
+                .tint(.red)
+            }
+        }
         .contextMenu {
             if entry.status == .complete {
                 ShareLink(
