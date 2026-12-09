@@ -313,6 +313,9 @@ public struct HomeView: View {
         if selectedSection.type == .rss {
             // The RSS feeds screen from the former Library tab (iPhone and iPad).
             RSSFeedsView()
+                #if os(iOS)
+                .simultaneousGesture(sectionSwipe)
+                #endif
         } else if selectedSection.type == .home {
             if auth.isSignedIn {
                 homeShelves
