@@ -48,9 +48,11 @@ struct DownloadsView: View {
         let device = list.visibleDevice(downloadStore.entries, store: downloadStore)
         let nasItems = list.visibleNAS(nasLibrary?.available ?? [])
         let devicePlaylists = Dictionary(
-            device.compactMap { entry in entry.playlist.map { (entry.videoId, $0) } }, uniquingKeysWith: { first, _ in first })
+            device.compactMap { entry in entry.playlist.map { (entry.videoId, $0) } },
+            uniquingKeysWith: { first, _ in first })
         let nasPlaylists = Dictionary(
-            nasItems.compactMap { item in item.playlist.map { (item.videoId, $0) } }, uniquingKeysWith: { first, _ in first })
+            nasItems.compactMap { item in item.playlist.map { (item.videoId, $0) } },
+            uniquingKeysWith: { first, _ in first })
         let deviceRows = list.rows(orderedIds: device.map(\.videoId)) { devicePlaylists[$0] }
         let nasRows = list.rows(orderedIds: nasItems.map(\.videoId)) { nasPlaylists[$0] }
         return Group {
@@ -101,7 +103,9 @@ struct DownloadsView: View {
         .downloadsListControls(list, device: device, nasItems: nasItems, nas: nasLibrary)
         .nasFirstRunCard()
         .navigationDestination(item: $openedGroup) { route in
+            // The store is injected below the stack, so a pushed screen does not inherit it.
             PlaylistGroupScreen(route: route, list: list, nas: nasLibrary)
+                .environment(downloadStore)
         }
         .sheet(isPresented: $showNASStatus) { NASStatusSheet() }
         .sheet(isPresented: $showSettings) { DownloadSettingsSheet() }
