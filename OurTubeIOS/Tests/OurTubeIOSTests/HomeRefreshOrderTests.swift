@@ -99,4 +99,19 @@ struct ChannelAvatarStoreTests {
         #expect(api.calls.filter { $0.method == "fetchChannelThumbnailURL" }.count == 10)
         #expect(ChannelAvatarStore(defaults: defaults).urls == store.urls)
     }
+
+    @Test("A cancelled caller does not strand the channels a second caller is waiting for")
+    func cancelledCaller() async {
+        let api = MockInnerTubeAPI()
+        api.channelThumbnailResult = URL(string: "https://example.com/a.jpg")
+        let store = ChannelAvatarStore(defaults: nil)
+        let ids = (1...10).map { "UC\($0)" }
+
+        let first = Task { await store.resolve(ids, api: api) }
+        first.cancel()
+        await store.resolve(ids + ["UC11"], api: api)
+        await first.value
+
+        #expect(store.urls.count == 11)
+    }
 }

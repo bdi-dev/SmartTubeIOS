@@ -17,6 +17,8 @@ public final class ChannelAvatarStore {
     public private(set) var urls: [String: URL] = [:]
     /// Channels being looked up, or already answered this launch.
     @ObservationIgnored private var requested: Set<String> = []
+    @ObservationIgnored private var queue: [String] = []
+    @ObservationIgnored private var worker: Task<Void, Never>?
     @ObservationIgnored private let defaults: UserDefaults?
 
     /// - Parameter defaults: where the addresses are kept; `nil` keeps them in memory only.
@@ -26,35 +28,41 @@ public final class ChannelAvatarStore {
         urls = stored.compactMapValues(URL.init(string:))
     }
 
-    /// Looks up the channels in `channelIds` that have no picture yet, a few at a time.
+    /// Looks up the channels in `channelIds` that have no picture yet, a few at a time. The work
+    /// belongs to the store: cancelling the caller does not drop lookups another caller counts on.
     public func resolve(_ channelIds: [String], api: any InnerTubeAPIProtocol) async {
-        var missing = channelIds.filter { urls[$0] == nil && !requested.contains($0) }
-        guard !missing.isEmpty else { return }
+        let missing = channelIds.filter { urls[$0] == nil && !requested.contains($0) }
         requested.formUnion(missing)
+        queue += missing
+        if worker == nil, !queue.isEmpty {
+            worker = Task { await self.drainQueue(api: api) }
+        }
+        await worker?.value
+    }
 
-        await withTaskGroup(of: (String, Result<URL?, any Error>).self) { group in
-            func addNext() {
-                guard !missing.isEmpty, !Task.isCancelled else { return }
-                let id = missing.removeFirst()
-                group.addTask {
-                    do {
-                        return (id, .success(try await api.fetchChannelThumbnailURL(channelId: id)))
-                    } catch {
-                        return (id, .failure(error))
+    private func drainQueue(api: any InnerTubeAPIProtocol) async {
+        while !queue.isEmpty {
+            let batch = queue.prefix(Self.concurrentLookups)
+            queue.removeFirst(batch.count)
+            await withTaskGroup(of: (String, Result<URL?, any Error>).self) { group in
+                for id in batch {
+                    group.addTask {
+                        do {
+                            return (id, .success(try await api.fetchChannelThumbnailURL(channelId: id)))
+                        } catch {
+                            return (id, .failure(error))
+                        }
+                    }
+                }
+                for await (id, result) in group {
+                    switch result {
+                    case .success(let url): urls[id] = url
+                    case .failure: requested.remove(id)  // Ask again next time.
                     }
                 }
             }
-            for _ in 0..<Self.concurrentLookups { addNext() }
-            for await (id, result) in group {
-                switch result {
-                case .success(let url): urls[id] = url
-                case .failure: requested.remove(id)  // Ask again next time.
-                }
-                addNext()
-            }
+            defaults?.set(urls.mapValues(\.absoluteString), forKey: Self.defaultsKey)
         }
-        // Left unasked when cancelled.
-        requested.subtract(missing)
-        defaults?.set(urls.mapValues(\.absoluteString), forKey: Self.defaultsKey)
+        worker = nil
     }
 }

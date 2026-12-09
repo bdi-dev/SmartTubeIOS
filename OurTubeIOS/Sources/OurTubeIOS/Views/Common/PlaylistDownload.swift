@@ -33,8 +33,8 @@ struct PlaylistDownloadButton: View {
                 .frame(minWidth: DownloadButton.minimumTarget, minHeight: DownloadButton.minimumTarget)
                 .contentShape(Rectangle())
             }
+            // Stays enabled while reading: disabled, the tap would fall through and open the playlist.
             .buttonStyle(.plain)
-            .disabled(isRequested)
             .accessibilityLabel(Text("Download Playlist", bundle: .module))
             .accessibilityIdentifier(AccessibilityID.Downloads.downloadButton(playlist.id))
         }
