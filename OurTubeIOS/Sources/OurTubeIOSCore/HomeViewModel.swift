@@ -218,27 +218,33 @@ public final class HomeViewModel {
         startLoad(keepingContent: false)
     }
 
-    /// Loads the feed again behind what is on screen and swaps it in once. Returns when done, so
-    /// pull-to-refresh keeps its spinner until then.
+    /// Loads the feed again behind what is on screen and swaps it in once, with videos that were
+    /// not in it first. Returns when done, so pull-to-refresh keeps its spinner until then.
     public func refresh() async {
-        startLoad(keepingContent: true)
+        startLoad(keepingContent: true, bringingNewForward: true)
         await loadTask?.value
     }
 
-    private func startLoad(keepingContent: Bool) {
+    private func startLoad(keepingContent: Bool, bringingNewForward: Bool = false) {
         loadTask?.cancel()
         shortsPreloadTask?.cancel()
         isRefreshing = true
         if !keepingContent || mergedVideos.isEmpty { clearFeed() }
+        let previous = bringingNewForward ? mergedVideos : []
 
         loadTask = Task {
             // Shorts come from FEshorts: the TV home feed (FEwhat_to_watch) never includes them.
             async let shortsPage = HomeViewModel.fetchShortsVideos(api: self.api)
             async let recommendedPage = HomeViewModel.fetchVideos(type: .home, api: self.api)
             async let subscriptionsPage = HomeViewModel.fetchVideos(type: .subscriptions, api: self.api)
-            let (shorts, recommended, subscriptions) = await (shortsPage, recommendedPage, subscriptionsPage)
+            var (shorts, recommended, subscriptions) = await (shortsPage, recommendedPage, subscriptionsPage)
             guard !Task.isCancelled else { return }
-            publish(recommended: recommended, subscriptions: subscriptions, shorts: shorts)
+            if !previous.isEmpty {
+                recommended = await HomeViewModel.toppedUp(
+                    recommended, with: subscriptions, over: previous, api: self.api)
+                guard !Task.isCancelled else { return }
+            }
+            publish(recommended: recommended, subscriptions: subscriptions, shorts: shorts, previous: previous)
             // Fill the initial threshold (6 iOS / 8 tvOS) quickly.
             // Further pages are loaded lazily as the user scrolls to the last card.
             await loadMoreShortsIfNeeded()
@@ -274,7 +280,7 @@ public final class HomeViewModel {
 
     /// Replaces the feed in one step, so cards are not rearranged as each request arrives. A request
     /// that failed (`nil`) keeps what its section already had.
-    private func publish(recommended: FeedPage?, subscriptions: FeedPage?, shorts: FeedPage?) {
+    private func publish(recommended: FeedPage?, subscriptions: FeedPage?, shorts: FeedPage?, previous: [Video]) {
         for index in sections.indices {
             let page = sections[index].section.type == .home ? recommended : subscriptions
             sections[index].isLoading = false
@@ -290,6 +296,7 @@ public final class HomeViewModel {
             sections[index].nextPageToken = page.nextPageToken
         }
         rebuildMergedVideos()
+        mergedVideos = Self.newFirst(mergedVideos, after: previous)
         if let shorts {
             shortsVideos = shorts.videos
             shortsNextPageToken = shorts.nextPageToken

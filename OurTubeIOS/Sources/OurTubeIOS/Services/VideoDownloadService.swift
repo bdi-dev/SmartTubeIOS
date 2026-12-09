@@ -161,12 +161,8 @@ public final class VideoDownloadService {
     }
 
     private func enqueue(video: Video, options: DownloadOptions, forceServer: Bool) {
-        guard AppSettings.loadPersisted().downloadsEnabled else {
-            ToastCenter.shared.show(
-                title: String(localized: "Downloads are off", bundle: .module),
-                message: String(localized: "Turn them on at the top of Downloads.", bundle: .module))
-            return
-        }
+        // A playlist card is not a video; see `PlaylistDownload.swift`.
+        guard !video.isPlaylistPlaceholder, !reportIfDownloadsOff() else { return }
         if let existing = store.entry(for: video.id) {
             switch existing.status {
             case .queued, .downloading, .merging, .complete: return
@@ -192,6 +188,15 @@ public final class VideoDownloadService {
         pending.append(video)
         if !state.isActive { state = .fetching }
         pump()
+    }
+
+    /// `true`, after saying so on screen, when downloads are turned off.
+    func reportIfDownloadsOff() -> Bool {
+        guard !AppSettings.loadPersisted().downloadsEnabled else { return false }
+        ToastCenter.shared.show(
+            title: String(localized: "Downloads are off", bundle: .module),
+            message: String(localized: "Turn them on at the top of Downloads.", bundle: .module))
+        return true
     }
 
     /// Current download status of `videoId`, or `nil` if it was never queued.

@@ -12,7 +12,7 @@ import SwiftUI
 struct DownloadButton: View {
     /// Width and height of the tappable area.
     static let minimumTarget = CGFloat(LibraryRowModel.minimumTarget)
-    private static let badgeDiameter: CGFloat = 30
+    static let badgeDiameter: CGFloat = 30
     private static let ringWidth: CGFloat = 2.5
 
     let video: Video

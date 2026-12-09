@@ -95,4 +95,42 @@ extension HomeViewModel {
             return ([], nil)
         }
     }
+
+    // MARK: Pull to refresh
+
+    /// Cards counted as already looked at: about three screens of the two-column grid.
+    static let seenCardCount = 12
+    /// A refresh bringing fewer new videos than this reads one more page of recommendations.
+    static let minimumNewCards = 8
+
+    /// `recommended` plus its next page, when the first pages hold little that `previous` did not.
+    static func toppedUp(
+        _ recommended: FeedPage?, with subscriptions: FeedPage?, over previous: [Video],
+        api: any InnerTubeAPIProtocol
+    ) async -> FeedPage? {
+        guard let recommended, let token = recommended.nextPageToken else { return recommended }
+        let previousIDs = Set(previous.map(\.id))
+        let fetched = recommended.videos + (subscriptions?.videos ?? [])
+        let newCount = Set(fetched.filter { !$0.isShort && !previousIDs.contains($0.id) }.map(\.id)).count
+        guard newCount < minimumNewCards else { return recommended }
+        let (more, nextToken) = await fetchMoreVideos(type: .home, token: token, api: api)
+        guard !more.isEmpty else { return recommended }
+        var seen = Set(recommended.videos.map(\.id))
+        return FeedPage(
+            videos: recommended.videos + more.filter { seen.insert($0.id).inserted },
+            nextPageToken: nextToken)
+    }
+
+    /// `videos` reordered for a pulled refresh: ones `previous` did not have, then the rest of it,
+    /// then the ones that were at its top. Each group keeps its order. Without `previous`,
+    /// `videos` is returned as it is.
+    static func newFirst(_ videos: [Video], after previous: [Video]) -> [Video] {
+        guard !previous.isEmpty else { return videos }
+        let previousIDs = Set(previous.map(\.id))
+        let topIDs = Set(previous.filter { !$0.isShort }.prefix(seenCardCount).map(\.id))
+        let new = videos.filter { !previousIDs.contains($0.id) }
+        let lower = videos.filter { previousIDs.contains($0.id) && !topIDs.contains($0.id) }
+        let top = videos.filter { topIDs.contains($0.id) }
+        return new + lower + top
+    }
 }

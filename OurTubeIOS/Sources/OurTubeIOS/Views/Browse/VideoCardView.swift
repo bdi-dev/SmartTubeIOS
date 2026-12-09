@@ -49,6 +49,9 @@ public struct VideoCardView: View {
     @State private var historyProgress: Double?
     @State private var watchLaterAlert: DownloadAlertItem?
     @State private var playlistPickerMode: PlaylistPickerSheet.Mode?
+    #if !os(tvOS)
+    @State private var isPlaylistDownloadRequested = false
+    #endif
     /// Index into `video.thumbnailFallbackURLs`. -1 = use primary `thumbnailURL`.
     @State private var thumbnailFallbackIndex: Int = -1
     @Environment(\.displayScale) private var displayScale
@@ -266,23 +269,37 @@ public struct VideoCardView: View {
                     }
                 }
             }
-            Button {
-                Task { await CurrentQueueStore.shared.append(video) }
-            } label: {
-                Label("Add to Queue", systemImage: "text.badge.plus")
-            }
-            Button {
-                Task {
-                    let count = await CurrentQueueStore.shared.videos.count
-                    await CurrentQueueStore.shared.insertNext(video, afterIndex: count - 1)
+            if video.isPlaylistPlaceholder {
+                #if !os(tvOS)
+                Button {
+                    isPlaylistDownloadRequested = true
+                } label: {
+                    Label {
+                        Text("Download Playlist", bundle: .module)
+                    } icon: {
+                        Image(systemName: AppSymbol.download)
+                    }
                 }
-            } label: {
-                Label("Play Next", systemImage: "text.insert")
+                #endif
+            } else {
+                Button {
+                    Task { await CurrentQueueStore.shared.append(video) }
+                } label: {
+                    Label("Add to Queue", systemImage: "text.badge.plus")
+                }
+                Button {
+                    Task {
+                        let count = await CurrentQueueStore.shared.videos.count
+                        await CurrentQueueStore.shared.insertNext(video, afterIndex: count - 1)
+                    }
+                } label: {
+                    Label("Play Next", systemImage: "text.insert")
+                }
+                #if !os(tvOS)
+                DownloadActionButton(video: video)
+                DownloadQualityMenu(video: video)
+                #endif
             }
-            #if !os(tvOS)
-            DownloadActionButton(video: video)
-            DownloadQualityMenu(video: video)
-            #endif
             #if os(iOS)
             Button {
                 playerRouter.open(video: video, api: api, incognito: true)
@@ -419,6 +436,7 @@ public struct VideoCardView: View {
         cardContent
             .onAppear { feedLog.info("[feed] id=\(self.video.id) title=\(self.video.title)") }
             .toast(item: $watchLaterAlert)
+            .playlistDownload(of: video, isRequested: $isPlaylistDownloadRequested)
             .sheet(item: $playlistPickerMode) { mode in
                 PlaylistPickerSheet(
                     mode: mode, video: video, sourcePlaylistId: effectivePlaylistId, api: api,
@@ -800,8 +818,12 @@ public struct VideoCardView: View {
         VStack(alignment: .trailing, spacing: 0) {
             if WatchLaterMembershipStore.shared.contains(video.id) { watchLaterSavedBadge }
             #if os(iOS)
-            DownloadButton(video: video) {
-                playerRouter.open(video: video, api: api)
+            if video.isPlaylistPlaceholder {
+                PlaylistDownloadButton(playlist: video, isRequested: $isPlaylistDownloadRequested)
+            } else {
+                DownloadButton(video: video) {
+                    playerRouter.open(video: video, api: api)
+                }
             }
             #endif
         }
