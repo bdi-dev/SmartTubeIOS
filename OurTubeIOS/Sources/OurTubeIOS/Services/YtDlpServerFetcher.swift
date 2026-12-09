@@ -252,7 +252,7 @@ public struct URLSessionYtDlpServerClient: YtDlpServerClient {
     private static let notYetReachable: Set<URLError.Code> = [
         .cannotFindHost, .dnsLookupFailed, .notConnectedToInternet, .cannotConnectToHost,
     ]
-    private static let reachRetries = 3
+    private static let reachRetries = 8
     private static let reachRetryDelay: Duration = .seconds(2)
 
     private static let defaultNotFound = "The yt-dlp server does not know this video"
