@@ -25,6 +25,7 @@ class MockInnerTubeAPI: InnerTubeAPIProtocol {
 
     var homeResult: VideoGroup = VideoGroup(title: "Home", videos: [])
     var homeRowsResult: [VideoGroup] = []
+    var homeRowsMoreResult: [VideoGroup] = []
     var subscriptionsResult: VideoGroup = VideoGroup(title: "Subs", videos: [])
     var historyResult: VideoGroup = VideoGroup(title: "History", videos: [])
     var shortsResult: VideoGroup = VideoGroup(title: "Shorts", videos: [])
@@ -53,6 +54,7 @@ class MockInnerTubeAPI: InnerTubeAPIProtocol {
     var searchResult: VideoGroup = VideoGroup(title: "Search", videos: [])
     var suggestionsResult: [String] = []
     var playlistVideosResult: VideoGroup = VideoGroup(title: "Playlist", videos: [])
+    var playlistPageHandler: ((String?) -> VideoGroup)?
     var errorToThrow: Error? = nil
 
     // MARK: - Protocol conformance
@@ -74,7 +76,7 @@ class MockInnerTubeAPI: InnerTubeAPIProtocol {
     func fetchHomeRows(continuationToken: String?) async throws -> [VideoGroup] {
         calls.append(Call(method: "fetchHomeRows", args: [continuationToken ?? "nil"]))
         if let e = errorToThrow { throw e }
-        return homeRowsResult
+        return continuationToken == nil ? homeRowsResult : homeRowsMoreResult
     }
 
     func fetchSubscriptions(continuationToken: String?) async throws -> VideoGroup {
@@ -182,7 +184,7 @@ class MockInnerTubeAPI: InnerTubeAPIProtocol {
     func fetchPlaylistVideos(playlistId: String, continuationToken: String?) async throws -> VideoGroup {
         calls.append(Call(method: "fetchPlaylistVideos", args: [playlistId, continuationToken ?? "nil"]))
         if let e = errorToThrow { throw e }
-        return playlistVideosResult
+        return playlistPageHandler?(continuationToken) ?? playlistVideosResult
     }
 
     func addToWatchLater(videoId: String) async throws -> String? {

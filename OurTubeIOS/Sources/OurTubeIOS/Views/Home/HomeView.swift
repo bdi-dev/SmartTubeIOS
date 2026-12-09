@@ -510,11 +510,12 @@ public struct HomeView: View {
             guard isSubscriptions else { return [] }
             var seen = Set<String>()
             var result: [(id: String, title: String)] = []
+            // Feed order, so whoever uploaded most recently comes first.
             for video in sectionVM.videoGroups.flatMap(\.videos) {
                 guard let channelId = video.channelId, seen.insert(channelId).inserted else { continue }
                 result.append((id: channelId, title: video.channelTitle))
             }
-            return result.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+            return result
         }()
 
         // The raw last video of the last group is the canonical pagination trigger for
@@ -529,7 +530,7 @@ public struct HomeView: View {
             // #62: channel filter, Subscriptions only. Hidden entirely when there's
             // nothing to filter between (0 or 1 distinct channels loaded).
             if isSubscriptions, availableChannels.count > 1 {
-                SubscriptionsChannelFilterMenu(channels: availableChannels, selection: $subscriptionsChannelFilter)
+                SubscriptionsChannelRow(channels: availableChannels, selection: $subscriptionsChannelFilter)
             }
             // Pinned ShortsRowSection — outside the ScrollView so it stays fixed
             // at the top while the video content below scrolls.
