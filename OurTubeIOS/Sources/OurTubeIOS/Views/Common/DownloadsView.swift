@@ -127,6 +127,7 @@ struct DownloadsView: View {
                     }
                 }
             }
+            .deleteDisabled(list.isSelecting)
             if let nas = nasLibrary, showsNASSection(nas, items: nasItems) {
                 NASLibrarySection(
                     nas: nas, items: nasItems, rows: nasRows, isSelecting: list.isSelecting,
@@ -166,7 +167,9 @@ struct DownloadsView: View {
             PlaylistGroupRow(
                 playlist: group.playlist, source: .device, count: group.videoIds.count,
                 sizeBytes: files.reduce(0) { $0 + completedSize($1) },
-                thumbnailURL: files.first?.thumbnailURL
+                thumbnailURL: files.first?.thumbnailURL,
+                inProgressCount: files.filter { [.queued, .downloading, .merging].contains($0.status) }.count,
+                failedCount: files.filter { $0.status == .failed }.count
             ) { action in
                 handleGroup(action, group: group, source: .device)
             }
@@ -182,7 +185,10 @@ struct DownloadsView: View {
         case .delete:
             if source == .device {
                 groupConfirmation = PlaylistGroupConfirmation(
-                    kind: .deleteFromDevice, playlist: group.playlist, videoIds: group.videoIds, nasItems: [])
+                    kind: .deleteFromDevice, playlist: group.playlist, videoIds: group.videoIds, nasItems: [],
+                    cancelsDownloads: group.videoIds.contains {
+                        [.queued, .downloading, .merging].contains(downloadStore.entry(for: $0)?.status)
+                    })
             } else {
                 let items = nasItemsFor(group)
                 groupConfirmation = PlaylistGroupConfirmation(

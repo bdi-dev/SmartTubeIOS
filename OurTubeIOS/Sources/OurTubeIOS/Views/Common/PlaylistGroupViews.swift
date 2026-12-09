@@ -21,6 +21,13 @@ enum PlaylistGroupAction {
     case downloadAll
 }
 
+extension PlaylistRef {
+    /// The title, or "Playlist" when the server did not record one.
+    var displayTitle: String {
+        title.isEmpty ? String(localized: "Playlist", bundle: .module) : title
+    }
+}
+
 /// A pushed group screen: which playlist, and which list's files to show.
 struct PlaylistGroupRoute: Hashable {
     let playlist: PlaylistRef
@@ -41,6 +48,8 @@ struct PlaylistGroupConfirmation {
     let videoIds: [String]
     /// The NAS copies to act on (`deleteFromNAS` uses their ids; `downloadToDevice` needs the items).
     let nasItems: [YtDlpLibraryItem]
+    /// `true` when removing the group also cancels downloads that are still running.
+    var cancelsDownloads = false
 
     var count: Int { kind == .deleteFromDevice ? videoIds.count : nasItems.count }
 
@@ -60,10 +69,12 @@ struct PlaylistGroupConfirmation {
     var message: String {
         switch kind {
         case .deleteFromDevice:
-            return String(
+            let removed = String(
                 localized:
                     "\(count) videos will be removed from this device. Copies on your NAS stay.",
                 bundle: .module)
+            guard cancelsDownloads else { return removed }
+            return removed + " " + String(localized: "Downloads still running are cancelled.", bundle: .module)
         case .deleteFromNAS:
             return String(localized: "\(count) videos will be deleted from the NAS.", bundle: .module)
         case .downloadToDevice:
@@ -125,6 +136,9 @@ struct PlaylistGroupRow: View {
     let count: Int
     let sizeBytes: Int64
     let thumbnailURL: URL?
+    /// Files still queued or downloading, and files that failed (device groups only).
+    var inProgressCount = 0
+    var failedCount = 0
     let onAction: (PlaylistGroupAction) -> Void
 
     private static let thumbnailWidth: CGFloat = 100
@@ -136,7 +150,7 @@ struct PlaylistGroupRow: View {
             HStack(spacing: 12) {
                 thumbnail
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(playlist.title)
+                    Text(playlist.displayTitle)
                         .font(.subheadline)
                         .lineLimit(2)
                     Text(detailText)
@@ -152,8 +166,8 @@ struct PlaylistGroupRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("\(playlist.title), \(detailText)"))
-        .accessibilityIdentifier(AccessibilityID.Downloads.playlistGroup(playlist.id))
+        .accessibilityLabel(Text("\(playlist.displayTitle), \(detailText)"))
+        .accessibilityIdentifier(AccessibilityID.Downloads.playlistGroup(playlist.id, isNAS: source == .nas))
         .swipeActions(edge: .trailing) {
             Button {
                 onAction(.delete)
@@ -183,7 +197,11 @@ struct PlaylistGroupRow: View {
             count == 1
             ? String(localized: "1 video", bundle: .module)
             : String(localized: "\(count) videos", bundle: .module)
-        return sizeBytes > 0 ? "\(countText) · \(formatByteCount(sizeBytes))" : countText
+        var parts = [countText]
+        if sizeBytes > 0 { parts.append(formatByteCount(sizeBytes)) }
+        if inProgressCount > 0 { parts.append(String(localized: "\(inProgressCount) downloading", bundle: .module)) }
+        if failedCount > 0 { parts.append(String(localized: "\(failedCount) failed", bundle: .module)) }
+        return parts.joined(separator: " · ")
     }
 
     private var thumbnail: some View {
@@ -239,7 +257,7 @@ struct PlaylistGroupScreen: View {
             }
         }
         .listStyle(.plain)
-        .navigationTitle(route.playlist.title)
+        .navigationTitle(route.playlist.displayTitle)
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: count == 0) { _, isEmpty in
             if isEmpty { dismiss() }

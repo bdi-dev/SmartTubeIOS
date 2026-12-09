@@ -703,7 +703,10 @@ class JobManager:
             return
         side["playlistId"] = playlist_id
         side["playlistTitle"] = meta.get("playlistTitle")
-        self._store_sidecar(video_id, side)
+        try:
+            self._store_sidecar(video_id, side)
+        except OSError:
+            pass  # only a grouping nicety: the request itself must still succeed
 
     def submit(self, pid, video_id, max_height=None, meta=None):
         """Asks for a video on behalf of profile pid. Never starts a second download: an owned video
