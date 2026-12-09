@@ -231,13 +231,29 @@ public struct URLSessionYtDlpServerClient: YtDlpServerClient {
     private let session: URLSession
     private let timeout: TimeInterval
 
-    public init(baseURL: URL, token: String, session: URLSession = .shared, timeout: TimeInterval = 30) {
+    public init(baseURL: URL, token: String, session: URLSession = Self.defaultSession, timeout: TimeInterval = 30) {
         self.baseURL = baseURL
         // A pasted token often carries a trailing space or newline, which the server rejects.
         self.token = token.trimmingCharacters(in: .whitespacesAndNewlines)
         self.session = session
         self.timeout = timeout
     }
+
+    /// Waits for connectivity instead of failing at once, so a VPN that starts on demand (Tailscale)
+    /// has time to come up before the first request gives up.
+    public static let defaultSession: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.waitsForConnectivity = true
+        return URLSession(configuration: config)
+    }()
+
+    /// Failures that mean the request never reached the server, so repeating it is safe. Right after
+    /// an on-demand VPN is triggered, the first lookups fail until the tunnel is up.
+    private static let notYetReachable: Set<URLError.Code> = [
+        .cannotFindHost, .dnsLookupFailed, .notConnectedToInternet, .cannotConnectToHost,
+    ]
+    private static let reachRetries = 3
+    private static let reachRetryDelay: Duration = .seconds(2)
 
     private static let defaultNotFound = "The yt-dlp server does not know this video"
     private static let missingFile = "The yt-dlp server does not have this file"
@@ -270,7 +286,18 @@ public struct URLSessionYtDlpServerClient: YtDlpServerClient {
     private func perform(_ req: URLRequest, notFound: String) async throws -> Data {
         let (data, response): (Data, URLResponse)
         do {
-            (data, response) = try await session.data(for: req)
+            var attempt = 0
+            while true {
+                do {
+                    (data, response) = try await session.data(for: req)
+                    break
+                } catch let error as URLError
+                    where Self.notYetReachable.contains(error.code) && attempt < Self.reachRetries
+                {
+                    attempt += 1
+                    try await Task.sleep(for: Self.reachRetryDelay)
+                }
+            }
         } catch {
             // Cancellation is not a server failure: callers must be able to tell it apart.
             if error is CancellationError || (error as? URLError)?.code == .cancelled {
@@ -589,7 +616,8 @@ public final class ConfigurableDownloadFetcher: DownloadFetching {
 
     public func resolve(video: Video, audioOnly: Bool, forceServer: Bool, maxHeight: Int?) async throws -> DownloadPlan
     {
-        try await resolve(video: video, audioOnly: audioOnly, forceServer: forceServer, maxHeight: maxHeight, playlist: nil)
+        try await resolve(
+            video: video, audioOnly: audioOnly, forceServer: forceServer, maxHeight: maxHeight, playlist: nil)
     }
 
     public func resolve(
