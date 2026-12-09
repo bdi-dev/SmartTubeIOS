@@ -47,6 +47,8 @@ API_VERSION = 7  # 2 = sidecar metadata, library, keep, delete; 3 = unused; 4 = 
 VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}\Z")  # \Z, not $: "$" also matches before a newline
 PROFILE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,47}\Z")
 DOWNLOADED_AT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\Z")
+PLAYLIST_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}\Z")  # a playlist the app downloaded from (optional)
+PLAYLIST_TITLE_MAX = 300
 LIBRARY_DEFAULT_LIMIT = 50
 LIBRARY_MAX_LIMIT = 200
 PROGRESS_RE = re.compile(r"\[download\]\s+(\d+(?:\.\d+)?)%")
@@ -622,6 +624,9 @@ class JobManager:
             "channelTitle": meta.get("channelTitle", ""),
             "duration": meta.get("duration"),
             "thumbnailURL": meta.get("thumbnailURL"),
+            # The playlist a download came from; null for single videos and for files from older apps.
+            "playlistId": meta.get("playlistId"),
+            "playlistTitle": meta.get("playlistTitle"),
             "keep": meta.get("keep", True),  # the first requester's flag; per-profile keep is in owners
             "downloadedAt": now_iso(downloaded_at),
             "fileSize": os.path.getsize(self.file_path(video_id)),
@@ -686,12 +691,27 @@ class JobManager:
                 return None
             return self._state_locked(video_id)
 
+    def _fill_playlist_locked(self, video_id, meta):
+        """Gives a finished download its playlist when the request names one and its sidecar has none
+        (a video first downloaded on its own, then from a playlist). Never overwrites. The caller must
+        hold self.lock."""
+        playlist_id = meta.get("playlistId")
+        if playlist_id is None or self._size(video_id) is None or not os.path.exists(self.sidecar_path(video_id)):
+            return  # a legacy file without a sidecar is backfilled from the same request instead
+        side = self._read_sidecar(video_id)
+        if side is None or side.get("playlistId") is not None:
+            return
+        side["playlistId"] = playlist_id
+        side["playlistTitle"] = meta.get("playlistTitle")
+        self._store_sidecar(video_id, side)
+
     def submit(self, pid, video_id, max_height=None, meta=None):
         """Asks for a video on behalf of profile pid. Never starts a second download: an owned video
         returns its state, a video on disk is granted to pid (dedup), and an in-flight job is joined."""
         meta = meta or {}
         keep = meta.get("keep", True)
         with self.lock:
+            self._fill_playlist_locked(video_id, meta)
             if video_id in self.owners.get(pid, {}):
                 state = self._state_locked(video_id)
                 if state is not None:
@@ -758,6 +778,8 @@ class JobManager:
                 if after is not None and key >= after:
                     continue
                 item = dict(side)
+                item.setdefault("playlistId", None)  # sidecars from older servers have no playlist keys
+                item.setdefault("playlistTitle", None)
                 item["keep"] = rec["keep"]
                 item["fileSize"] = size
                 found.append((key, item))
@@ -1072,6 +1094,16 @@ def parse_metadata(body):
         if not isinstance(thumb, str) or not thumb.startswith("https://") or len(thumb) > 500:
             raise ValueError("thumbnailURL")
         meta["thumbnailURL"] = thumb
+    playlist_id = body.get("playlistId")
+    if playlist_id is not None:
+        if not isinstance(playlist_id, str) or PLAYLIST_ID_RE.match(playlist_id) is None:
+            raise ValueError("playlistId")
+        meta["playlistId"] = playlist_id
+    playlist_title = body.get("playlistTitle")
+    if playlist_title is not None:
+        if not isinstance(playlist_title, str) or len(playlist_title) > PLAYLIST_TITLE_MAX:
+            raise ValueError("playlistTitle")
+        meta["playlistTitle"] = playlist_title
     keep = body.get("keep")
     if keep is None:
         keep = True

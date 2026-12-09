@@ -352,6 +352,26 @@ struct VideoDownloadServiceTests {
         #expect(fetcher.resolved == ["r1", "r1"])
     }
 
+    @Test("A playlist is recorded on the entry, kept on retry, and a queued video is not regrouped")
+    func playlistIsRecordedAndKept() async {
+        let fetcher = FakeFetcher()
+        fetcher.setPlan(.resolveFails("nope"), for: "pl1")
+        let harness = makeHarness(fetcher: fetcher)
+        let mixes = PlaylistRef(id: "PLmixes001", title: "Mixes")
+        harness.service.enqueue(video: makeVideo("pl1"), playlist: mixes)
+        #expect(await waitUntil { harness.store.entry(for: "pl1")?.status == .failed })
+        #expect(harness.store.entry(for: "pl1")?.playlist == mixes)
+
+        harness.service.retry(videoId: "pl1")
+        #expect(await waitUntil { fetcher.resolved.count == 2 && harness.store.entry(for: "pl1")?.status == .failed })
+        #expect(harness.store.entry(for: "pl1")?.playlist == mixes)
+
+        // A video already queued or downloaded keeps the playlist it has; a new one does not change it.
+        harness.service.enqueue(video: makeVideo("pl2"), playlist: mixes)
+        harness.service.enqueue(video: makeVideo("pl2"), playlist: PlaylistRef(id: "PLother001", title: "Other"))
+        #expect(harness.store.entry(for: "pl2")?.playlist == mixes)
+    }
+
     @Test("Retry keeps the server and quality choices of the first request, not today's default")
     func retryKeepsRequestOptions() async {
         let fetcher = FakeFetcher()

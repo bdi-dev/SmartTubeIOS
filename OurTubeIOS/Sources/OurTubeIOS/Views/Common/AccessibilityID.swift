@@ -29,6 +29,7 @@ enum AccessibilityID {
         static func pause(_ videoId: String) -> String { "downloads.pause.\(videoId)" }
         static func resume(_ videoId: String) -> String { "downloads.resume.\(videoId)" }
         static func locationBadge(_ videoId: String) -> String { "downloads.location.\(videoId)" }
+        static func playlistGroup(_ playlistId: String) -> String { "downloads.playlist.\(playlistId)" }
 
         static let nasSection = "downloads.nas.section"
         static let nasMessage = "downloads.nas.message"

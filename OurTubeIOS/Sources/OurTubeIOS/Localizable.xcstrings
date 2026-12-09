@@ -23,6 +23,72 @@
         }
       }
     },
+    "1 video" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 video"
+          }
+        }
+      }
+    },
+    "%lld videos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld videos"
+          }
+        }
+      }
+    },
+    "Delete 1 video?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete 1 video?"
+          }
+        }
+      }
+    },
+    "Delete %lld videos?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %lld videos?"
+          }
+        }
+      }
+    },
+    "Download all to device" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download all to device"
+          }
+        }
+      }
+    },
+    "Each video downloads to this device at your download quality." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each video downloads to this device at your download quality."
+          }
+        }
+      }
+    },
     "Download Playlist" : {
       "extractionState" : "manual",
       "localizations" : {

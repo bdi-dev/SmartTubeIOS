@@ -125,10 +125,10 @@ curl -s -H "$A" $B/v1/admin/users                      # admin only: users with 
 | `GET /v1/health` | No auth. `{ok, apiVersion, ytdlpVersion}`; `apiVersion` 4 adds profiles, ownership and the admin API; 5 adds `/v1/status`; 6 adds per-profile `defaults`; 7 adds `/v1/settings`. |
 | `GET /v1/me` | `{id, name, role, capBytes, defaults}` for the caller. `defaults` is always an object (see Per-profile defaults). Older apps ignore it. |
 | `GET /v1/status` | `{apiVersion, ytdlpVersion, uptimeSeconds, disk, you, jobs, recentFailures}` for the caller; `server` for admins only. See Status. |
-| `POST /v1/jobs` `{videoId, maxHeight?, title?, channelTitle?, duration?, thumbnailURL?, keep?}` | Idempotent per caller. Dedup and joining as described above. `keep` defaults to `true`. `202` with the job state. |
+| `POST /v1/jobs` `{videoId, maxHeight?, title?, channelTitle?, duration?, thumbnailURL?, keep?, playlistId?, playlistTitle?}` | Idempotent per caller. Dedup and joining as described above. `keep` defaults to `true`. `playlistId` is 1 to 64 characters of `A-Za-z0-9_-` and `playlistTitle` at most 300 characters; anything else is `400`. Both are written to the video's sidecar. A finished download with no playlist yet takes them from a later request; an existing playlist is never overwritten. `202` with the job state. |
 | `GET /v1/jobs/{id}` | `{status, progress, error?, fileSize?}`; `404` unless you own the video or requested it. |
 | `GET /v1/files/{id}.mp4` | The file; `Range` supported (`206`/`416`). `404` unless you own the video. |
-| `GET /v1/library?limit=&cursor=` | `{items, nextCursor}`, newest first, your list only. `limit` 1 to 200 (default 50). |
+| `GET /v1/library?limit=&cursor=` | `{items, nextCursor}`, newest first, your list only. `limit` 1 to 200 (default 50). Each item has `videoId`, `title`, `channelTitle`, `duration`, `thumbnailURL`, `keep`, `downloadedAt`, `fileSize`, `playlistId` and `playlistTitle`; the two playlist fields are `null` for single downloads and for files saved before they existed. |
 | `PUT /v1/files/{id}/keep` `{keep}` | Your keep flag. `{ok, keep}`; `404` unless you own the video. |
 | `DELETE /v1/files/{id}` | Removes your ownership. `200 {deleted: true}`, `404 {deleted: false}`, `409` while still downloading. |
 | `GET /v1/settings` | The caller's synced-settings blob: `{revision, updatedAt, blob}` (`0`, `null`, `null` when none). Identity comes from the token. |

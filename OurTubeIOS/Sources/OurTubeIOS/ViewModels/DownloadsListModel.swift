@@ -47,6 +47,17 @@ final class DownloadsListModel {
         DownloadListQuery(sort: sort, ascending: ascending, filter: filter, searchText: searchText)
     }
 
+    /// Playlist files are collapsed into group rows only while browsing: a search or filter lists the
+    /// matching files one by one, and so does multi-select, which acts on single rows.
+    var groupsShown: Bool { !query.isNarrowing && !isSelecting }
+
+    /// The rows for an ordered list of ids: one group row per playlist when groups are shown, else one
+    /// row per file.
+    func rows(orderedIds: [String], playlistOf: (String) -> PlaylistRef?) -> [DownloadRow] {
+        guard groupsShown else { return orderedIds.map { .file(videoId: $0) } }
+        return DownloadGroups.rows(orderedIds: orderedIds, playlistOf: playlistOf)
+    }
+
     /// The device downloads to show, in order. File sizes are read from disk only when sorting by size.
     func visibleDevice(_ entries: [DownloadedVideo], store: DownloadStore) -> [DownloadedVideo] {
         let needsSize = sort == .size
@@ -110,10 +121,10 @@ extension YtDlpLibraryItem {
 enum NASDeviceDownload {
     static func run(
         _ items: [YtDlpLibraryItem], quality: DownloadQuality,
-        enqueue: (_ video: Video, _ quality: DownloadQuality, _ forceServer: Bool) -> Void
+        enqueue: (_ video: Video, _ quality: DownloadQuality, _ forceServer: Bool, _ playlist: PlaylistRef?) -> Void
     ) {
         for item in items {
-            enqueue(Video(libraryItem: item), quality, true)
+            enqueue(Video(libraryItem: item), quality, true, item.playlist)
         }
     }
 }

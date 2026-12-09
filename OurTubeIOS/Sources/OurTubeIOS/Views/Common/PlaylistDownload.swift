@@ -64,7 +64,8 @@ private struct PlaylistDownloadPrompt: ViewModifier {
             }
             .alert(question, isPresented: $isConfirming) {
                 Button {
-                    for video in found { downloadService?.enqueue(video: video) }
+                    let ref = PlaylistRef(id: playlist.id, title: playlist.title)
+                    for video in found { downloadService?.enqueue(video: video, playlist: ref) }
                 } label: {
                     Text("Download", bundle: .module)
                 }

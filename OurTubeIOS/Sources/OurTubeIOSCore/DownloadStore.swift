@@ -36,6 +36,10 @@ public struct DownloadedVideo: Codable, Sendable, Identifiable {
     public let maxHeight: Int?
     /// `true` while a running download is suspended by the user. Only meaningful for `.downloading`.
     public var isPaused: Bool
+    /// The playlist this download was requested from. `nil` for a single video, and for entries saved
+    /// before playlists were recorded.
+    public let playlistId: String?
+    public let playlistTitle: String?
     /// Live transfer figures for the row (not persisted; zero when unknown or not downloading).
     public var bytesPerSecond: Double = 0
     public var bytesReceived: Int64 = 0
@@ -55,7 +59,9 @@ public struct DownloadedVideo: Codable, Sendable, Identifiable {
         isAudioOnly: Bool = false,
         isPaused: Bool = false,
         forceServer: Bool = false,
-        maxHeight: Int? = nil
+        maxHeight: Int? = nil,
+        playlistId: String? = nil,
+        playlistTitle: String? = nil
     ) {
         self.videoId = videoId
         self.title = title
@@ -71,11 +77,14 @@ public struct DownloadedVideo: Codable, Sendable, Identifiable {
         self.isPaused = isPaused
         self.forceServer = forceServer
         self.maxHeight = maxHeight
+        self.playlistId = playlistId
+        self.playlistTitle = playlistTitle
     }
 
     private enum CodingKeys: String, CodingKey {
         case videoId, title, channelTitle, thumbnailURL, duration, fileName, downloadedAt
         case status, errorMessage, progress, isAudioOnly, isPaused, forceServer, maxHeight
+        case playlistId, playlistTitle
         /// Legacy manifests stored an absolute `fileURL` and had no `status`.
         case fileURL
     }
@@ -94,6 +103,9 @@ public struct DownloadedVideo: Codable, Sendable, Identifiable {
         isPaused = try container.decodeIfPresent(Bool.self, forKey: .isPaused) ?? false
         forceServer = try container.decodeIfPresent(Bool.self, forKey: .forceServer) ?? false
         maxHeight = try container.decodeIfPresent(Int.self, forKey: .maxHeight)
+        // Manifests written before playlists were recorded have neither key.
+        playlistId = try container.decodeIfPresent(String.self, forKey: .playlistId)
+        playlistTitle = try container.decodeIfPresent(String.self, forKey: .playlistTitle)
         if let name = try container.decodeIfPresent(String.self, forKey: .fileName) {
             fileName = name
             status = try container.decodeIfPresent(Status.self, forKey: .status) ?? .complete
@@ -121,6 +133,14 @@ public struct DownloadedVideo: Codable, Sendable, Identifiable {
         try container.encode(isPaused, forKey: .isPaused)
         try container.encode(forceServer, forKey: .forceServer)
         try container.encodeIfPresent(maxHeight, forKey: .maxHeight)
+        try container.encodeIfPresent(playlistId, forKey: .playlistId)
+        try container.encodeIfPresent(playlistTitle, forKey: .playlistTitle)
+    }
+
+    /// The playlist this download belongs to, or `nil` when it has none (an empty id counts as none).
+    public var playlist: PlaylistRef? {
+        guard let playlistId, !playlistId.isEmpty else { return nil }
+        return PlaylistRef(id: playlistId, title: playlistTitle ?? "")
     }
 
     /// Synthesises a `Video` with `localFileURL` resolved against `directory`, suitable for

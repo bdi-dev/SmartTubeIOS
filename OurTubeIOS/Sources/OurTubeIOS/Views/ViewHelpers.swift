@@ -186,6 +186,8 @@ enum AppSymbol {
     /// Location badges on a Downloads row.
     static let onDevice = "iphone"
     static let onNAS = "externaldrive.fill"
+    /// Marks a Downloads row that stands for a whole playlist.
+    static let playlistMarker = "list.and.film"
     static let sortFilter = "line.3.horizontal.decrease.circle"
     static let sortFilterActive = "line.3.horizontal.decrease.circle.fill"
 

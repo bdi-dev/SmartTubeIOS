@@ -71,15 +71,18 @@ struct DownloadsListModelTests {
         var ids: [String] = []
         var qualities: [DownloadQuality] = []
         var forced: [Bool] = []
+        var playlists: [PlaylistRef?] = []
 
         NASDeviceDownload.run([nasItem("c"), nasItem("a"), nasItem("b")], quality: quality) {
             ids.append($0.id)
             qualities.append($1)
             forced.append($2)
+            playlists.append($3)
         }
 
         #expect(ids == ["c", "a", "b"])
         #expect(qualities == Array(repeating: quality, count: 3))
         #expect(forced == Array(repeating: true, count: 3))
+        #expect(playlists == Array(repeating: nil, count: 3))
     }
 }
