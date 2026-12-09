@@ -7,8 +7,9 @@ import SwiftUI
 /// "Available on NAS" section (`NASLibrarySection`). Both use `LibraryRow`. Tapping a finished device
 /// row plays the local file (no network required). Swiping a device row asks for confirmation, then
 /// removes the MP4 and the DownloadStore record; swiping a NAS row asks before deleting the NAS
-/// copy. Search, sort, filter and multi-select are in `DownloadsListControls`; the download
-/// switches live in `DownloadSettingsSheet`, opened from the toolbar.
+/// copy. Files from one playlist are one group row in each list (`PlaylistGroupRow`), which pushes
+/// `PlaylistGroupScreen`. Search, sort, filter and multi-select are in `DownloadsListControls`; the
+/// download switches live in `DownloadSettingsSheet`, opened from the toolbar.
 
 struct DownloadsView: View {
     @Environment(DownloadStore.self) private var downloadStore
@@ -21,6 +22,10 @@ struct DownloadsView: View {
     /// The server configuration `nasLibrary` was built for.
     @State private var modelIdentity: Int?
     @State private var list = DownloadsListModel()
+    /// The playlist group pushed onto the stack, if any.
+    @State private var openedGroup: PlaylistGroupRoute?
+    /// The group action waiting for confirmation.
+    @State private var groupConfirmation: PlaylistGroupConfirmation?
     #else
     @State private var selectedVideo: Video?
     #endif
@@ -42,13 +47,19 @@ struct DownloadsView: View {
     private var iOSBody: some View {
         let device = list.visibleDevice(downloadStore.entries, store: downloadStore)
         let nasItems = list.visibleNAS(nasLibrary?.available ?? [])
+        let devicePlaylists = Dictionary(
+            device.compactMap { entry in entry.playlist.map { (entry.videoId, $0) } }, uniquingKeysWith: { first, _ in first })
+        let nasPlaylists = Dictionary(
+            nasItems.compactMap { item in item.playlist.map { (item.videoId, $0) } }, uniquingKeysWith: { first, _ in first })
+        let deviceRows = list.rows(orderedIds: device.map(\.videoId)) { devicePlaylists[$0] }
+        let nasRows = list.rows(orderedIds: nasItems.map(\.videoId)) { nasPlaylists[$0] }
         return Group {
             if downloadStore.entries.isEmpty && downloadStore.persistenceError == nil
                 && (nasIsChecking || !(nasLibrary?.isVisible ?? false))
             {
                 refreshableEmptyState
             } else {
-                libraryList(device: device, nasItems: nasItems)
+                libraryList(device: device, deviceRows: deviceRows, nasItems: nasItems, nasRows: nasRows)
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -89,47 +100,41 @@ struct DownloadsView: View {
         }
         .downloadsListControls(list, device: device, nasItems: nasItems, nas: nasLibrary)
         .nasFirstRunCard()
+        .navigationDestination(item: $openedGroup) { route in
+            PlaylistGroupScreen(route: route, list: list, nas: nasLibrary)
+        }
         .sheet(isPresented: $showNASStatus) { NASStatusSheet() }
         .sheet(isPresented: $showSettings) { DownloadSettingsSheet() }
         .nasDeleteConfirmation($pendingNASDelete, nas: nasLibrary)
-        .alert(
-            "Delete Download",
-            isPresented: Binding(
-                get: { deleteConfirmationVideoId != nil },
-                set: { if !$0 { deleteConfirmationVideoId = nil } }
-            )
-        ) {
-            Button("Delete", role: .destructive) {
-                if let vid = deleteConfirmationVideoId {
-                    downloadService.cancel(videoId: vid)
-                    downloadStore.remove(videoId: vid)
-                }
-                deleteConfirmationVideoId = nil
-            }
-            Button("Cancel", role: .cancel) {
-                deleteConfirmationVideoId = nil
-            }
-        } message: {
-            Text(String(localized: String.LocalizationValue(DownloadsCopy.deleteAlertMessage), bundle: .module))
-        }
+        .deviceDeleteConfirmation($deleteConfirmationVideoId)
+        .playlistGroupConfirmation($groupConfirmation) { performGroupAction($0) }
     }
 
-    private func libraryList(device: [DownloadedVideo], nasItems: [YtDlpLibraryItem]) -> some View {
+    private func libraryList(
+        device: [DownloadedVideo], deviceRows: [DownloadRow], nasItems: [YtDlpLibraryItem], nasRows: [DownloadRow]
+    ) -> some View {
         @Bindable var list = list
+        let devicesByID = Dictionary(device.map { ($0.videoId, $0) }, uniquingKeysWith: { first, _ in first })
         return List(selection: $list.selection) {
-            ForEach(device, id: \.deviceRowID) { entry in
-                deviceRow(entry)
+            ForEach(deviceRows) { row in
+                deviceRowView(row, devicesByID: devicesByID)
             }
             .onDelete { indexSet in
+                // Only single files are swiped away here; a group is deleted through its own swipe action.
                 for idx in indexSet {
-                    deleteConfirmationVideoId = device[idx].videoId
+                    if case .file(let videoId) = deviceRows[idx] {
+                        deleteConfirmationVideoId = videoId
+                    }
                 }
             }
             .deleteDisabled(list.isSelecting)
             if let nas = nasLibrary, showsNASSection(nas, items: nasItems) {
                 NASLibrarySection(
-                    nas: nas, items: nasItems, isSelecting: list.isSelecting, showStatus: $showNASStatus,
-                    pendingDelete: $pendingNASDelete)
+                    nas: nas, items: nasItems, rows: nasRows, isSelecting: list.isSelecting,
+                    showStatus: $showNASStatus, pendingDelete: $pendingNASDelete
+                ) { group, action in
+                    handleGroup(action, group: group, source: .nas)
+                }
             }
             if showsNoMatches(device: device, nasItems: nasItems) {
                 Text("No matches", bundle: .module)
@@ -147,6 +152,85 @@ struct DownloadsView: View {
         .refreshable { await refreshNAS() }
     }
 
+    @ViewBuilder
+    private func deviceRowView(_ row: DownloadRow, devicesByID: [String: DownloadedVideo]) -> some View {
+        switch row {
+        case .file(let videoId):
+            if let entry = devicesByID[videoId] {
+                DeviceDownloadRow(entry: entry, isSelecting: list.isSelecting) {
+                    deleteConfirmationVideoId = videoId
+                }
+                .tag(DownloadRowID.device(videoId))
+            }
+        case .group(let group):
+            let files = group.videoIds.compactMap { devicesByID[$0] }
+            PlaylistGroupRow(
+                playlist: group.playlist, source: .device, count: group.videoIds.count,
+                sizeBytes: files.reduce(0) { $0 + completedSize($1) },
+                thumbnailURL: files.first?.thumbnailURL,
+                inProgressCount: files.filter { [.queued, .downloading, .merging].contains($0.status) }.count,
+                failedCount: files.filter { $0.status == .failed }.count
+            ) { action in
+                handleGroup(action, group: group, source: .device)
+            }
+            .deleteDisabled(true)
+        }
+    }
+
+    /// Acts on a group row. Opening pushes its screen; deleting and downloading always ask first.
+    private func handleGroup(_ action: PlaylistGroupAction, group: PlaylistGroup, source: PlaylistGroupSource) {
+        switch action {
+        case .open:
+            openedGroup = PlaylistGroupRoute(playlist: group.playlist, source: source)
+        case .delete:
+            if source == .device {
+                groupConfirmation = PlaylistGroupConfirmation(
+                    kind: .deleteFromDevice, playlist: group.playlist, videoIds: group.videoIds, nasItems: [],
+                    cancelsDownloads: group.videoIds.contains {
+                        [.queued, .downloading, .merging].contains(downloadStore.entry(for: $0)?.status)
+                    })
+            } else {
+                let items = nasItemsFor(group)
+                groupConfirmation = PlaylistGroupConfirmation(
+                    kind: .deleteFromNAS, playlist: group.playlist, videoIds: items.map(\.videoId), nasItems: items)
+            }
+        case .downloadAll:
+            groupConfirmation = PlaylistGroupConfirmation(
+                kind: .downloadToDevice, playlist: group.playlist, videoIds: [], nasItems: nasItemsFor(group))
+        }
+    }
+
+    private func performGroupAction(_ confirmation: PlaylistGroupConfirmation) {
+        switch confirmation.kind {
+        case .deleteFromDevice:
+            for videoId in confirmation.videoIds {
+                downloadService.cancel(videoId: videoId)
+                downloadStore.remove(videoId: videoId)
+            }
+        case .deleteFromNAS:
+            let ids = confirmation.videoIds
+            Task { await nasLibrary?.deleteFromNAS(videoIds: ids) }
+        case .downloadToDevice:
+            NASDeviceDownload.run(confirmation.nasItems, quality: settingsStore.settings.downloadQuality) {
+                downloadService.enqueue(video: $0, forceServer: $2, quality: $1, playlist: $3)
+            }
+        }
+    }
+
+    /// The NAS files of a group, in the order the list shows them.
+    private func nasItemsFor(_ group: PlaylistGroup) -> [YtDlpLibraryItem] {
+        let items = list.visibleNAS(nasLibrary?.available ?? [])
+        let byID = Dictionary(items.map { ($0.videoId, $0) }, uniquingKeysWith: { first, _ in first })
+        return group.videoIds.compactMap { byID[$0] }
+    }
+
+    /// The size of a finished download's file on disk, or 0.
+    private func completedSize(_ entry: DownloadedVideo) -> Int64 {
+        guard entry.status == .complete else { return 0 }
+        let attributes = try? FileManager.default.attributesOfItem(atPath: downloadStore.fileURL(for: entry).path)
+        return attributes?[.size] as? Int64 ?? 0
+    }
+
     /// A search or filter that leaves no NAS row hides the section, unless it still has something to
     /// say (loading, or a problem).
     private func showsNASSection(_ nas: NASLibraryViewModel, items: [YtDlpLibraryItem]) -> Bool {
@@ -160,49 +244,6 @@ struct DownloadsView: View {
         // Not while NAS pages that could still match are on their way.
         guard let nas = nasLibrary, nas.isVisible, list.filter.canMatchNAS, nas.message == nil else { return true }
         return nas.hasLoadedPage && !nas.isLoading && nas.nextCursor == nil
-    }
-
-    private func deviceRow(_ entry: DownloadedVideo) -> some View {
-        LibraryRow(
-            model: LibraryRowModel(entry: entry, store: downloadStore),
-            detail: DownloadTransferDetail.text(for: entry, holdReason: downloadService.holdReason),
-            isSelecting: list.isSelecting,
-            onAction: { handleDeviceAction($0, entry: entry) }
-        )
-        .contentShape(Rectangle())
-        // Off while selecting, so a tap selects the row instead of playing it.
-        .gesture(
-            TapGesture().onEnded { handleDeviceAction(.play, entry: entry) },
-            including: list.isSelecting ? .subviews : .all
-        )
-        .contextMenu {
-            if entry.status == .complete {
-                ShareLink(
-                    item: DownloadExportItem(
-                        source: downloadStore.fileURL(for: entry),
-                        fileName: DownloadExport.fileName(for: entry),
-                        isAudioOnly: entry.isAudioOnly),
-                    preview: SharePreview(entry.title)
-                ) {
-                    Label("Share / Save to Files", systemImage: "square.and.arrow.up")
-                }
-                .accessibilityIdentifier(AccessibilityID.Downloads.share(entry.videoId))
-            }
-        }
-    }
-
-    private func handleDeviceAction(_ action: LibraryRowModel.Action, entry: DownloadedVideo) {
-        switch action {
-        case .play:
-            if entry.status == .complete, let video = downloadStore.video(for: entry) {
-                playerRouter.openLocal(video: video)
-            }
-        case .pause: downloadService.pause(videoId: entry.videoId)
-        case .resume: downloadService.resume(videoId: entry.videoId)
-        case .retry: downloadService.retry(videoId: entry.videoId)
-        case .delete: deleteConfirmationVideoId = entry.videoId
-        case .downloadToDevice, .keep, .unkeep: break
-        }
     }
 
     /// Changes whenever the server URL or token does (the token only as a hash, so it is not kept

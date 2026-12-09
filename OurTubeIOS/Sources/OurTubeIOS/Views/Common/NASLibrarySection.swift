@@ -7,23 +7,32 @@ import SwiftUI
 /// "Available on NAS": the server's copies this device does not hold. Row taps do nothing; the
 /// download button at the row's end (or the long-press menu) downloads to the device. Tapping
 /// the pin toggles keep; leading swipe asks to delete the NAS copy (the Downloads screen shows
-/// the confirmation); trailing swipe keeps or unkeeps.
+/// the confirmation); trailing swipe keeps or unkeeps. A playlist's copies are one group row
+/// (`PlaylistGroupRow`); its actions are reported to the Downloads screen.
 struct NASLibrarySection: View {
     let nas: NASLibraryViewModel
-    /// The rows to show: `nas.available`, sorted and filtered.
+    /// The files to show, sorted and filtered. Looked up by id when a group row needs its files.
     let items: [YtDlpLibraryItem]
+    /// `items` as list rows: one row per file, or one group row per playlist.
+    let rows: [DownloadRow]
     let isSelecting: Bool
     @Binding var showStatus: Bool
     /// The NAS copy waiting for the user to confirm its deletion.
     @Binding var pendingDelete: YtDlpLibraryItem?
-
-    @Environment(VideoDownloadService.self) private var downloadService
-    @Environment(SettingsStore.self) private var settingsStore
+    /// A group row's action (open, delete, download all). The Downloads screen handles it.
+    let onGroupAction: (PlaylistGroup, PlaylistGroupAction) -> Void
 
     var body: some View {
         Section {
-            ForEach(items, id: \.nasRowID) { item in
-                row(item)
+            ForEach(rows) { row in
+                switch row {
+                case .file(let videoId):
+                    if let item = items.first(where: { $0.videoId == videoId }) {
+                        fileRow(item)
+                    }
+                case .group(let group):
+                    groupRow(group)
+                }
             }
             if let batchMessage = nas.batchMessage {
                 VStack(alignment: .leading, spacing: 8) {
@@ -57,29 +66,11 @@ struct NASLibrarySection: View {
         }
     }
 
-    private func row(_ item: YtDlpLibraryItem) -> some View {
-        LibraryRow(
-            model: LibraryRowModel(nasItem: item),
-            isSelecting: isSelecting,
-            onAction: { handle($0, item: item) }
-        )
-        .contextMenu {
-            Button {
-                handle(.downloadToDevice, item: item)
-            } label: {
-                Label("Download to device", systemImage: AppSymbol.download)
-            }
-            keepButton(item)
-            deleteButton(item)
+    private func fileRow(_ item: YtDlpLibraryItem) -> some View {
+        NASItemRow(item: item, nas: nas, isSelecting: isSelecting) {
+            pendingDelete = item
         }
-        .swipeActions(edge: .leading) {
-            deleteButton(item)
-                .accessibilityIdentifier(AccessibilityID.Downloads.nasDelete(item.videoId))
-        }
-        .swipeActions(edge: .trailing) {
-            keepButton(item)
-                .accessibilityIdentifier(AccessibilityID.Downloads.nasKeep(item.videoId))
-        }
+        .tag(DownloadRowID.nas(item.videoId))
         .task(id: item.videoId) {
             nas.rowAppeared(item.videoId)
             // The last row shown asks for the next page, whatever order the rows are shown in.
@@ -89,36 +80,14 @@ struct NASLibrarySection: View {
         }
     }
 
-    private func keepButton(_ item: YtDlpLibraryItem) -> some View {
-        Button {
-            handle(item.keep ? .unkeep : .keep, item: item)
-        } label: {
-            Label(item.keep ? "Unkeep" : "Keep", systemImage: item.keep ? AppSymbol.pinSlash : AppSymbol.pin)
-        }
-    }
-
-    private func deleteButton(_ item: YtDlpLibraryItem) -> some View {
-        // No destructive role: it would slide the row away before the deletion is confirmed.
-        Button {
-            handle(.delete, item: item)
-        } label: {
-            Label("Delete from NAS", systemImage: AppSymbol.trash)
-        }
-        .tint(.red)
-    }
-
-    /// Play does nothing: the file is not on the device.
-    private func handle(_ action: LibraryRowModel.Action, item: YtDlpLibraryItem) {
-        switch action {
-        case .downloadToDevice:
-            NASDeviceDownload.run([item], quality: settingsStore.settings.downloadQuality) {
-                downloadService.enqueue(video: $0, forceServer: $2, quality: $1)
-            }
-        case .keep, .unkeep:
-            Task { await nas.setKeep(videoId: item.videoId, keep: !item.keep) }
-        case .delete:
-            pendingDelete = item
-        case .play, .pause, .resume, .retry: break
+    private func groupRow(_ group: PlaylistGroup) -> some View {
+        let files = group.videoIds.compactMap { id in items.first { $0.videoId == id } }
+        return PlaylistGroupRow(
+            playlist: group.playlist, source: .nas, count: files.count,
+            sizeBytes: files.reduce(0) { $0 + ($1.fileSize ?? 0) },
+            thumbnailURL: files.first?.thumbnailURL.flatMap(URL.init(string:))
+        ) { action in
+            onGroupAction(group, action)
         }
     }
 

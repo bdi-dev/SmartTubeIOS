@@ -153,22 +153,21 @@ public final class VideoDownloadService {
     /// - Parameter forceServer: fetch from the yt-dlp server whatever the download mode (used by
     ///   "Available on NAS"). Fails with the usual "not set up" message when no server is configured.
     /// - Parameter quality: `nil` uses the default from the download settings. `audioOnly` wins over it.
+    /// - Parameter playlist: the playlist the video was requested from, recorded on the download so the
+    ///   Downloads tab can group it. A video already downloaded or queued is skipped, not regrouped.
     public func enqueue(
-        video: Video, audioOnly: Bool = false, forceServer: Bool = false, quality: DownloadQuality? = nil
+        video: Video, audioOnly: Bool = false, forceServer: Bool = false, quality: DownloadQuality? = nil,
+        playlist: PlaylistRef? = nil
     ) {
         let options = DownloadOptions(quality: quality ?? defaultQuality(), audioOnly: audioOnly)
-        enqueue(video: video, options: options, forceServer: forceServer)
+        enqueue(video: video, options: options, forceServer: forceServer, playlist: playlist)
     }
 
-    private func enqueue(video: Video, options: DownloadOptions, forceServer: Bool) {
+    private func enqueue(video: Video, options: DownloadOptions, forceServer: Bool, playlist: PlaylistRef?) {
         // A playlist card is not a video; see `PlaylistDownload.swift`.
         guard !video.isPlaylistPlaceholder, !reportIfDownloadsOff() else { return }
-        if let existing = store.entry(for: video.id) {
-            switch existing.status {
-            case .queued, .downloading, .merging, .complete: return
-            case .failed: break
-            }
-        }
+        // Only a failed entry is queued again; queued, running and finished ones stay in their group.
+        if let existing = store.entry(for: video.id), existing.status != .failed { return }
         guard
             store.upsert(
                 DownloadedVideo(
@@ -182,7 +181,7 @@ public final class VideoDownloadService {
                     status: .queued,
                     isAudioOnly: options.audioOnly,
                     forceServer: forceServer,
-                    maxHeight: options.maxHeight))
+                    maxHeight: options.maxHeight, playlistId: playlist?.id, playlistTitle: playlist?.title))
         else { return }
         if let notifier { Task { await notifier.requestPermissionOnce() } }
         pending.append(video)
@@ -286,7 +285,7 @@ public final class VideoDownloadService {
         enqueue(
             video: Self.video(for: entry),
             options: DownloadOptions(audioOnly: entry.isAudioOnly, maxHeight: entry.maxHeight),
-            forceServer: entry.forceServer)
+            forceServer: entry.forceServer, playlist: entry.playlist)
     }
 
     /// Clears a momentary `.done` / `.failed` result after the UI has shown it.
@@ -412,9 +411,10 @@ extension VideoDownloadService {
         await cancelling[id]?.value
         do {
             let entry = store.entry(for: id)
+            // The playlist lives on the store entry, so it survives a relaunch with the queued request.
             let plan = try await fetcher.resolve(
                 video: video, audioOnly: entry?.isAudioOnly ?? false, forceServer: entry?.forceServer ?? false,
-                maxHeight: entry?.maxHeight)
+                maxHeight: entry?.maxHeight, playlist: entry?.playlist)
             try Task.checkCancellation()
             let job = DownloadJob(videoId: id, plan: plan)
             try staging.save(job)

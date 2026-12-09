@@ -27,6 +27,12 @@ public protocol DownloadFetching: Sendable {
     /// the choice to the server. Fetchers without a server route inherit a default that ignores it.
     func resolve(video: Video, audioOnly: Bool, forceServer: Bool, maxHeight: Int?) async throws -> DownloadPlan
 
+    /// Like the `maxHeight` overload, and tells the yt-dlp server which playlist the video is downloaded
+    /// from, so the server records it with the file. Fetchers with no server route inherit a default that ignores it.
+    func resolve(
+        video: Video, audioOnly: Bool, forceServer: Bool, maxHeight: Int?, playlist: PlaylistRef?
+    ) async throws -> DownloadPlan
+
     /// Merges (video + audio) and passthrough-remuxes the staged files into a finished MP4 temp
     /// file owned by the caller. Must not delete the staged inputs; honours task cancellation.
     func assemble(videoId: String, stagedParts: [DownloadPart: URL]) async throws -> URL
@@ -48,6 +54,12 @@ extension DownloadFetching {
     public func resolve(video: Video, audioOnly: Bool, forceServer: Bool, maxHeight: Int?) async throws -> DownloadPlan
     {
         try await resolve(video: video, audioOnly: audioOnly, forceServer: forceServer)
+    }
+
+    public func resolve(
+        video: Video, audioOnly: Bool, forceServer: Bool, maxHeight: Int?, playlist: PlaylistRef?
+    ) async throws -> DownloadPlan {
+        try await resolve(video: video, audioOnly: audioOnly, forceServer: forceServer, maxHeight: maxHeight)
     }
 
     public func assemble(videoId: String, stagedParts: [DownloadPart: URL], audioOnly: Bool) async throws -> URL {

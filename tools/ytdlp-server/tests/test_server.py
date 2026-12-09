@@ -213,6 +213,64 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(side["downloadedAt"], "2023-11-14T22:13:20Z")
         self.assertEqual(side["fileSize"], 10)
 
+    # -- playlist grouping (optional fields; older apps never send them) --
+    def test_playlist_fields_are_written_to_the_sidecar(self):
+        vid = "PLAYLISTv01"
+        body = {"videoId": vid, "playlistId": "PLabc_DEF-123", "playlistTitle": "Road trip"}
+        self.assertEqual(self.call("POST", "/v1/jobs", body)[0], 202)
+        self.wait_for(vid, "ready")
+        side = self.sidecar(vid)
+        self.assertEqual(side["playlistId"], "PLabc_DEF-123")
+        self.assertEqual(side["playlistTitle"], "Road trip")
+
+    def test_plain_download_has_null_playlist_fields(self):
+        vid = "PLAINnoList"
+        self.call("POST", "/v1/jobs", {"videoId": vid})
+        self.wait_for(vid, "ready")
+        side = self.sidecar(vid)
+        self.assertIsNone(side["playlistId"])
+        self.assertIsNone(side["playlistTitle"])
+
+    def test_bad_playlist_fields_are_400(self):
+        bad_bodies = [
+            {"playlistId": ""},
+            {"playlistId": "x" * 65},
+            {"playlistId": "has space"},
+            {"playlistId": "PL/../x"},
+            {"playlistId": 5},
+            {"playlistTitle": "x" * 301},
+            {"playlistTitle": 5},
+        ]
+        for extra in bad_bodies:
+            body = dict(extra, videoId=GOOD)
+            self.assertEqual(self.call("POST", "/v1/jobs", body)[0], 400, extra)
+
+    def test_playlist_id_at_the_length_limit_is_accepted(self):
+        vid = "PLAYLISTlim"
+        self.assertEqual(self.call("POST", "/v1/jobs", {"videoId": vid, "playlistId": "p" * 64})[0], 202)
+        self.wait_for(vid, "ready")
+        self.assertEqual(self.sidecar(vid)["playlistId"], "p" * 64)
+
+    def test_playlist_is_filled_into_a_finished_download_without_one(self):
+        vid = "FILLplaylst"
+        self.call("POST", "/v1/jobs", {"videoId": vid, "title": "Solo"})
+        self.wait_for(vid, "ready")
+        self.assertIsNone(self.sidecar(vid)["playlistId"])
+        self.assertEqual(
+            self.call("POST", "/v1/jobs", {"videoId": vid, "playlistId": "PLfill0001", "playlistTitle": "Later"})[0],
+            202,
+        )
+        side = self.sidecar(vid)
+        self.assertEqual((side["playlistId"], side["playlistTitle"], side["title"]), ("PLfill0001", "Later", "Solo"))
+
+    def test_existing_playlist_is_never_overwritten(self):
+        vid = "KEEPplaylst"
+        self.call("POST", "/v1/jobs", {"videoId": vid, "playlistId": "PLfirst001", "playlistTitle": "First"})
+        self.wait_for(vid, "ready")
+        self.call("POST", "/v1/jobs", {"videoId": vid, "playlistId": "PLsecond01", "playlistTitle": "Second"})
+        side = self.sidecar(vid)
+        self.assertEqual((side["playlistId"], side["playlistTitle"]), ("PLfirst001", "First"))
+
 
 class LibraryTests(unittest.TestCase):
     """Each test gets its own server and data dir, so no other test's files show up here."""
@@ -288,6 +346,30 @@ class LibraryTests(unittest.TestCase):
         _, page = self.library()
         item = page["items"][0]
         self.assertEqual((item["title"], item["keep"], item["fileSize"]), ("Kept?", False, 10))
+
+    def test_playlist_fields_are_listed_and_old_sidecars_show_null(self):
+        self.add("PLAYLISTl01", "2026-03-01T00:00:00Z", title="In a list")
+        self.write_json("PLAYLISTl01", {
+            "videoId": "PLAYLISTl01", "title": "In a list", "channelTitle": "", "duration": None,
+            "thumbnailURL": None, "keep": True, "downloadedAt": "2026-03-01T00:00:00Z", "fileSize": 10,
+            "playlistId": "PLlist00001", "playlistTitle": "Mixes",
+        })
+        self.add("OLDsidecar01", "2026-02-01T00:00:00Z", title="Old")
+        _, page = self.library()
+        by_id = {item["videoId"]: item for item in page["items"]}
+        self.assertEqual(
+            (by_id["PLAYLISTl01"]["playlistId"], by_id["PLAYLISTl01"]["playlistTitle"]), ("PLlist00001", "Mixes"))
+        self.assertIsNone(by_id["OLDsidecar01"]["playlistId"])
+        self.assertIsNone(by_id["OLDsidecar01"]["playlistTitle"])
+
+    def test_playlist_is_filled_into_an_old_sidecar_on_request(self):
+        self.add("OLDfilled01", "2026-02-02T00:00:00Z", title="Old")
+        code, _, _ = http(self.base, "POST", "/v1/jobs", {
+            "videoId": "OLDfilled01", "playlistId": "PLnas00001", "playlistTitle": "From the app"}, token=TOKEN)
+        self.assertEqual(code, 202)
+        _, page = self.library()
+        item = page["items"][0]
+        self.assertEqual((item["playlistId"], item["playlistTitle"]), ("PLnas00001", "From the app"))
 
     def test_sidecar_without_mp4_is_left_out(self):
         self.write_json("ORPHANjson1", {"videoId": "ORPHANjson1", "downloadedAt": "2026-01-01T00:00:00Z", "keep": True})

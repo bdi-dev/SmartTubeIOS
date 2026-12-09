@@ -55,8 +55,10 @@ private struct DownloadsListControls: ViewModifier {
     }
 
     private var libraryLoadKey: LibraryLoadKey {
+        // Group rows count every file of a playlist, so the whole NAS library is needed while they show.
         LibraryLoadKey(
-            model: nas.map(ObjectIdentifier.init), isNeeded: list.query.needsWholeNASLibrary,
+            model: nas.map(ObjectIdentifier.init),
+            isNeeded: list.query.needsWholeNASLibrary || list.groupsShown,
             finishedLoads: nas?.finishedLoads ?? 0)
     }
 
@@ -182,7 +184,7 @@ private struct DownloadsListControls: ViewModifier {
             confirming = Deletion(videoIds: nasIds, fromNAS: true)
         case .downloadToDevice:
             NASDeviceDownload.run(selectedNAS, quality: settingsStore.settings.downloadQuality) {
-                downloadService.enqueue(video: $0, forceServer: $2, quality: $1)
+                downloadService.enqueue(video: $0, forceServer: $2, quality: $1, playlist: $3)
             }
             finish()
         case .keep, .unkeep:
