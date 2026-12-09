@@ -694,7 +694,8 @@ public final class BrowseViewModel {
                 }
             }
 
-        case .settings:
+        case .settings, .rss:
+            // RSS feeds render their own view in HomeView and never load through this view model.
             break
         }
         if !Task.isCancelled { loadedAt = now() }

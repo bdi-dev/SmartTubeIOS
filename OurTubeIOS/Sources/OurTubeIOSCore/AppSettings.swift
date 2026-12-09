@@ -85,6 +85,10 @@ public struct AppSettings: Codable {
     /// Ordered list of section types visible in the sidebar/tab bar.
     /// When empty, all default sections are shown.
     public var enabledSections: [BrowseSection.SectionType]
+    /// `true` once the RSS chip has been offered to this device's saved `enabledSections`.
+    /// `init(from:)` appends RSS to an older saved list the first time it sees this flag absent,
+    /// so a user who later hides RSS is not overridden. Device-local (see SettingsSyncPolicy).
+    public var rssChipMigrated: Bool
 
     // MARK: General
 
@@ -326,6 +330,7 @@ public struct AppSettings: Codable {
         gridColumnsPortrait = 2
         gridColumnsLandscape = 3
         enabledSections = BrowseSection.defaultSections.map(\.type)
+        rssChipMigrated = true
         historyState = .enabled
         sponsorBlockEnabled = true
         // Default actions mirror Android's SponsorBlockData defaults:
@@ -453,6 +458,7 @@ extension AppSettings {
         case useMPVPlayerOnTV
         case useTOSPlayerOnIOS
         case useSidebarHome
+        case rssChipMigrated
     }
 
     public init(from decoder: Decoder) throws {
@@ -495,8 +501,7 @@ extension AppSettings {
             c.safeDecode(Int.self, forKey: .gridColumnsPortrait, default: d.gridColumnsPortrait))
         gridColumnsLandscape = Self.clampGridColumns(
             c.safeDecode(Int.self, forKey: .gridColumnsLandscape, default: d.gridColumnsLandscape))
-        enabledSections = c.safeDecode(
-            [BrowseSection.SectionType].self, forKey: .enabledSections, default: d.enabledSections)
+        (enabledSections, rssChipMigrated) = Self.decodeChipList(c, defaults: d.enabledSections)
         historyState = c.safeDecode(HistoryState.self, forKey: .historyState, default: d.historyState)
         sponsorBlockEnabled = c.safeDecode(Bool.self, forKey: .sponsorBlockEnabled, default: d.sponsorBlockEnabled)
         sponsorBlockActions = c.safeDecode(
@@ -532,6 +537,36 @@ extension AppSettings {
         useMPVPlayerOnTV = c.safeDecode(Bool.self, forKey: .useMPVPlayerOnTV, default: d.useMPVPlayerOnTV)
         useTOSPlayerOnIOS = c.safeDecode(Bool.self, forKey: .useTOSPlayerOnIOS, default: d.useTOSPlayerOnIOS)
         useSidebarHome = c.safeDecode(Bool.self, forKey: .useSidebarHome, default: d.useSidebarHome)
+    }
+}
+
+extension AppSettings {
+    /// Decodes the chip list per entry, so one unknown raw value drops only that chip (decoding the
+    /// whole array strictly would reset every chip to defaults). Then appends RSS to a list saved
+    /// before RSS existed, once. Returns the list and the migration flag (always `true` after decode).
+    fileprivate static func decodeChipList(
+        _ container: KeyedDecodingContainer<CodingKeys>, defaults: [BrowseSection.SectionType]
+    ) -> ([BrowseSection.SectionType], Bool) {
+        var sections =
+            (try? container.decodeIfPresent([StoredSectionType].self, forKey: .enabledSections))
+            .map { $0.compactMap(\.type) } ?? defaults
+        let migrated = container.safeDecode(Bool.self, forKey: .rssChipMigrated, default: false)
+        if !migrated, !sections.isEmpty, !sections.contains(.rss),
+            BrowseSection.allSections.contains(where: { $0.type == .rss })
+        {
+            sections.append(.rss)
+        }
+        return (sections, true)
+    }
+}
+
+/// One stored entry of `AppSettings.enabledSections`. An unrecognised raw value decodes to `nil`
+/// instead of throwing, so the surrounding array still decodes.
+private struct StoredSectionType: Decodable {
+    let type: BrowseSection.SectionType?
+
+    init(from decoder: Decoder) throws {
+        type = try? BrowseSection.SectionType(from: decoder)
     }
 }
 

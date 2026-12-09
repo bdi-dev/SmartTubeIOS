@@ -90,7 +90,11 @@ public struct RootView: View {
 enum AppSection: String, CaseIterable, Identifiable {
     case home = "Home"
     case search = "Search"
+    // iPhone and iPad have no Library tab: its RSS feeds moved to Home's chip bar, and the
+    // rest was already there as Home chips. tvOS and macOS keep the Library screen.
+    #if os(tvOS) || os(macOS)
     case library = "Library"
+    #endif
     case downloads = "Downloads"
     case settings = "Settings"
 
@@ -106,7 +110,9 @@ enum AppSection: String, CaseIterable, Identifiable {
         switch self {
         case .home: return AppSymbol.home
         case .search: return AppSymbol.search
+        #if os(tvOS) || os(macOS)
         case .library: return AppSymbol.library
+        #endif
         case .downloads: return AppSymbol.download
         case .settings: return AppSymbol.settings
         }
@@ -117,7 +123,9 @@ enum AppSection: String, CaseIterable, Identifiable {
         switch self {
         case .home: HomeView(api: api)
         case .search: SearchView()
+        #if os(tvOS) || os(macOS)
         case .library: LibraryView()
+        #endif
         case .downloads: DownloadsView().environment(downloadStore)
         case .settings: SettingsView()
         }

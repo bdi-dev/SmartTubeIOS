@@ -75,14 +75,14 @@ struct SearchYouTubeIntent: AppIntent {
 
 enum OurTubeSection: String, AppEnum {
     case home, recommended, subscriptions, history, watchLater, playlists, channels
-    case shorts, music, news, gaming, live, sports
+    case shorts, music, news, gaming, live, sports, rss
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Section"
     static let caseDisplayRepresentations: [OurTubeSection: DisplayRepresentation] = [
         .home: "Home", .recommended: "Recommended", .subscriptions: "Subscriptions",
         .history: "History", .watchLater: "Watch Later", .playlists: "Playlists",
         .channels: "Channels", .shorts: "Shorts", .music: "Music", .news: "News",
-        .gaming: "Gaming", .live: "Live", .sports: "Sports",
+        .gaming: "Gaming", .live: "Live", .sports: "Sports", .rss: "RSS",
     ]
 
     var sectionType: BrowseSection.SectionType? { BrowseSection.SectionType(rawValue: rawValue) }

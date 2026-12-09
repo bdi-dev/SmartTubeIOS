@@ -43,7 +43,7 @@ public enum SettingsSyncPolicy {
     public static let deviceLocalKeys: Set<String> = [
         "settingsPINHash", "disableLiquidGlass", "disableAnalytics", "perDeviceRecommendationsEnabled",
         "gridColumnsPortrait", "gridColumnsLandscape", "iCloudSyncEnabled", "notifyNewUploads",
-        "useTOSPlayerOnMac", "useMPVPlayerOnTV", "useSidebarHome",
+        "useTOSPlayerOnMac", "useMPVPlayerOnTV", "useSidebarHome", "rssChipMigrated",
     ]
 
     /// Metadata keys, never synced.

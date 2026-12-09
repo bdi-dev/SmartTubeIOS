@@ -77,10 +77,13 @@ public struct HomeView: View {
             types.isEmpty
             ? BrowseSection.defaultSections
             : types.compactMap { type in BrowseSection.allSections.first { $0.type == type } }
-        if settings.hideShorts {
-            return all.filter { $0.type != .shorts }
+        // With watch history off the History chip would only show an empty feed, so it is hidden
+        // (the same rule the Library tab applied).
+        return all.filter { section in
+            if settings.hideShorts, section.type == .shorts { return false }
+            if settings.historyState == .disabled, section.type == .history { return false }
+            return true
         }
-        return all
     }
 
     public init(api: InnerTubeAPI) {
@@ -198,7 +201,7 @@ public struct HomeView: View {
         .task(id: selectedSection) {
             if selectedSection.type == .playlists {
                 queueVideosCount = await CurrentQueueStore.shared.videos.count
-            } else if selectedSection.type != .home {
+            } else if Self.loadsSectionFeed(selectedSection.type) {
                 // Safety net: if sectionVM somehow fell out of sync with selectedSection
                 // (e.g., the chip action raced with an in-flight cancellation, or an
                 // @Observable tracking gap left the view empty), force a reload.
@@ -244,7 +247,7 @@ public struct HomeView: View {
             let isNewSection = selectedSection != section
             if isNewSection {
                 select(section)
-            } else if section.type != .home, sectionVM.videoGroups.isEmpty && !sectionVM.isLoading {
+            } else if Self.loadsSectionFeed(section.type), sectionVM.videoGroups.isEmpty && !sectionVM.isLoading {
                 // Same chip re-tapped on an empty section — retry the load.
                 // This handles failed fetches or cases where an observation gap
                 // left the view showing an empty state despite data being available.
@@ -274,7 +277,12 @@ public struct HomeView: View {
 
     private func select(_ section: BrowseSection) {
         selectedSection = section
-        if section.type != .home { sectionVM.select(section: section) }
+        if Self.loadsSectionFeed(section.type) { sectionVM.select(section: section) }
+    }
+
+    /// Chips whose content comes from `sectionVM`. Home has its own shelves; RSS renders its own view.
+    static func loadsSectionFeed(_ type: BrowseSection.SectionType) -> Bool {
+        type != .home && type != .rss
     }
 
     #if os(iOS)
@@ -302,7 +310,10 @@ public struct HomeView: View {
 
     @ViewBuilder
     private var contentArea: some View {
-        if selectedSection.type == .home {
+        if selectedSection.type == .rss {
+            // The RSS feeds screen from the former Library tab (iPhone and iPad).
+            RSSFeedsView()
+        } else if selectedSection.type == .home {
             if auth.isSignedIn {
                 homeShelves
             } else {
