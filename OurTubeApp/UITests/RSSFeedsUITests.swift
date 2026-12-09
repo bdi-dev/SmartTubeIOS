@@ -2,10 +2,10 @@ import XCTest
 
 // MARK: - RSSFeedsUITests
 //
-// UI tests for the RSS Feeds tab in the Library section.
+// UI tests for the RSS feeds screen, opened from the RSS chip in Home's chip bar (iPhone and iPad).
 //
 // What's tested:
-//   • The RSS Feeds segment is present and tappable in the Library picker.
+//   • The RSS chip is present and tappable in the Home chip bar.
 //   • Selecting RSS Feeds shows either the empty state or a video list.
 //   • The inline header buttons (Manage, Add) are visible on the RSS Feeds tab.
 //   • Tapping "+" opens the Add RSS Feed sheet with the expected fields.
@@ -35,21 +35,26 @@ final class RSSFeedsUITests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// Navigates to the Library tab and selects the RSS Feeds segment.
-    /// Throws XCTSkip if the Library tab or segment picker is not found.
+    /// The RSS chip in Home's chip bar (iPhone and iPad: RSS feeds moved there from the Library tab).
+    private var rssChip: XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "home.chipBar").firstMatch
+            .buttons["RSS"].firstMatch
+    }
+
+    /// Opens the Home tab and selects the RSS chip.
+    /// Throws XCTSkip if the Home chip bar or the RSS chip is not found.
     private func openRSSFeedsTab() throws {
-        UITestHelpers.tapTab(named: "Library", in: app)
+        UITestHelpers.tapTab(named: "Home", in: app)
 
-        let picker = app.segmentedControls["library.sectionPicker"].firstMatch
-        guard picker.waitForExistence(timeout: 5) else {
-            try captureAndSkip("library.sectionPicker not found — Library tab may not have loaded", in: app)
+        let chipBar = app.descendants(matching: .any).matching(identifier: "home.chipBar").firstMatch
+        guard chipBar.waitForExistence(timeout: 5) else {
+            try captureAndSkip("home.chipBar not found — Home tab may not have loaded", in: app)
         }
 
-        let rssSegment = app.buttons["library.picker.rss feeds"].firstMatch
-        guard rssSegment.waitForExistence(timeout: 3) else {
-            try captureAndSkip("RSS Feeds segment not found in Library picker", in: app)
+        guard rssChip.waitForExistence(timeout: 3) else {
+            try captureAndSkip("RSS chip not found in Home chip bar", in: app)
         }
-        rssSegment.tap()
+        rssChip.tap()
     }
 
     private var addFeedButton: XCUIElement {
@@ -62,14 +67,13 @@ final class RSSFeedsUITests: XCTestCase {
 
     // MARK: - Tests
 
-    /// Verifies the RSS Feeds segment exists in the Library section picker.
+    /// Verifies the RSS chip exists in Home's chip bar.
     func testRSSFeedsSegmentExists() throws {
-        UITestHelpers.tapTab(named: "Library", in: app)
-        let rssSegment = app.buttons["library.picker.rss feeds"].firstMatch
-        guard rssSegment.waitForExistence(timeout: 5) else {
-            try captureAndSkip("RSS Feeds segment not found — Library picker may not have loaded", in: app)
+        UITestHelpers.tapTab(named: "Home", in: app)
+        guard rssChip.waitForExistence(timeout: 5) else {
+            try captureAndSkip("RSS chip not found — Home chip bar may not have loaded", in: app)
         }
-        XCTAssertTrue(rssSegment.exists, "RSS Feeds segment must be present in the Library picker")
+        XCTAssertTrue(rssChip.exists, "RSS chip must be present in the Home chip bar")
     }
 
     /// Verifies tapping the RSS Feeds segment shows either empty state or video list without crashing.

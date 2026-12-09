@@ -35,7 +35,7 @@ struct SettingsSyncPolicyTests {
     func table() {
         #expect(SettingsSyncPolicy.syncedKeys.count == 44)
         #expect(SettingsSyncPolicy.iCloudOnlyKeys == ["ytDlpServerURL", "poTokenServiceURL"])
-        #expect(SettingsSyncPolicy.deviceLocalKeys.count == 11)
+        #expect(SettingsSyncPolicy.deviceLocalKeys.count == 12)
         #expect(SettingsSyncPolicy.classification(of: "themeName") == .synced)
         #expect(SettingsSyncPolicy.classification(of: "ytDlpServerURL") == .iCloudOnly)
         #expect(SettingsSyncPolicy.classification(of: "settingsPINHash") == .deviceLocal)

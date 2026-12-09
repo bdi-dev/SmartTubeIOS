@@ -348,6 +348,7 @@ extension BrowseSection.SectionType {
         case .live: return AppSymbol.live
         case .sports: return AppSymbol.sports
         case .watchLater: return AppSymbol.watchLater
+        case .rss: return AppSymbol.rss
         case .settings: return AppSymbol.settings
         }
     }

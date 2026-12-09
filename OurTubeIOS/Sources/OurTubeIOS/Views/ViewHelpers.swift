@@ -137,6 +137,7 @@ enum AppSymbol {
     static let home = "house.fill"
     static let search = "magnifyingglass"
     static let library = "square.stack.fill"
+    static let rss = "dot.radiowaves.up.forward"
     static let channel = "person.crop.circle.fill"
     static let settings = "gearshape.fill"
 

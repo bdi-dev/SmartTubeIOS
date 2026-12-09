@@ -22,7 +22,7 @@ struct RSSFeedsView: View {
     var body: some View {
         VStack(spacing: 0) {
             #if os(iOS)
-            // Inline header — shown because LibraryView hides the navigation bar globally.
+            // Inline header with the manage and add buttons; the Home tab has no navigation bar of its own here.
             HStack {
                 Text("RSS Feeds")
                     .font(.headline)

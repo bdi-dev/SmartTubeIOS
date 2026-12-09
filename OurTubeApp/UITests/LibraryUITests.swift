@@ -36,6 +36,12 @@ final class LibraryUITests: XCTestCase {
 
     private var app: XCUIApplication { LibraryUITests.sharedApp }
 
+    /// iPhone and iPad have no Library section picker: History, Subscriptions, Playlists and RSS
+    /// are Home's chips, so these tests drive Home's chip bar in its place.
+    private var sectionChipBar: XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "home.chipBar").firstMatch
+    }
+
     // MARK: - Per-test reset
 
     override func setUp() {
@@ -60,40 +66,40 @@ final class LibraryUITests: XCTestCase {
     // MARK: - Helpers
 
     private func openHistorySegment() throws {
-        UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        UITestHelpers.tapTab(named: "Home", in: app)
+        let picker = sectionChipBar
         guard picker.waitForExistence(timeout: 5) else {
-            try captureAndSkip("library.sectionPicker did not appear — Library tab may not have loaded", in: app)
+            try captureAndSkip("home.chipBar did not appear — Home tab may not have loaded", in: app)
         }
         let button = picker.buttons["History"]
         guard button.waitForExistence(timeout: 3) else {
-            try captureAndSkip("History segment not found in library section picker", in: app)
+            try captureAndSkip("History segment not found in Home chip bar", in: app)
         }
         button.tap()
     }
 
     private func openSubscriptionsSegment() throws {
-        UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        UITestHelpers.tapTab(named: "Home", in: app)
+        let picker = sectionChipBar
         guard picker.waitForExistence(timeout: 5) else {
-            try captureAndSkip("library.sectionPicker did not appear — Library tab may not have loaded", in: app)
+            try captureAndSkip("home.chipBar did not appear — Home tab may not have loaded", in: app)
         }
-        let button = picker.buttons["Subs"]
+        let button = picker.buttons["Subscriptions"]
         guard button.waitForExistence(timeout: 5) else {
-            try captureAndSkip("Subs segment not found in library section picker", in: app)
+            try captureAndSkip("Subs segment not found in Home chip bar", in: app)
         }
         button.tap()
     }
 
     private func openPlaylistsSegment() throws {
-        UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        UITestHelpers.tapTab(named: "Home", in: app)
+        let picker = sectionChipBar
         guard picker.waitForExistence(timeout: 5) else {
-            try captureAndSkip("library.sectionPicker did not appear — Library tab may not have loaded", in: app)
+            try captureAndSkip("home.chipBar did not appear — Home tab may not have loaded", in: app)
         }
         let playlistsButton = picker.buttons["Playlists"]
         guard playlistsButton.waitForExistence(timeout: 3) else {
-            try captureAndSkip("Playlists segment not found in library section picker", in: app)
+            try captureAndSkip("Playlists segment not found in Home chip bar", in: app)
         }
         playlistsButton.tap()
     }
@@ -101,11 +107,11 @@ final class LibraryUITests: XCTestCase {
     // MARK: - History tests
 
     func testHistorySegmentVisible() throws {
-        UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        UITestHelpers.tapTab(named: "Home", in: app)
+        let picker = sectionChipBar
         XCTAssertTrue(
             picker.waitForExistence(timeout: 5),
-            "library.sectionPicker should appear")
+            "home.chipBar should appear")
         XCTAssertTrue(
             picker.buttons["History"].exists,
             "'History' segment must be present in the library picker")
@@ -116,7 +122,7 @@ final class LibraryUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         XCTAssertEqual(
             app.state, .runningForeground,
-            "App should still be running after opening History in Library")
+            "App should still be running after opening History in Home")
     }
 
     func testHistorySegmentShowsFeed() throws {
@@ -206,9 +212,9 @@ final class LibraryUITests: XCTestCase {
         }
         backButton.tap()
 
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = sectionChipBar
         guard picker.waitForExistence(timeout: 5) else {
-            try captureAndSkip("Library picker did not reappear after back navigation", in: app)
+            try captureAndSkip("Home chip bar did not reappear after back navigation", in: app)
         }
 
         Thread.sleep(forTimeInterval: 1.0)
@@ -223,13 +229,13 @@ final class LibraryUITests: XCTestCase {
     // MARK: - Subscriptions tests
 
     func testSubscriptionsSegmentVisible() throws {
-        UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        UITestHelpers.tapTab(named: "Home", in: app)
+        let picker = sectionChipBar
         XCTAssertTrue(
             picker.waitForExistence(timeout: 5),
-            "library.sectionPicker should appear")
+            "home.chipBar should appear")
         XCTAssertTrue(
-            picker.buttons["Subs"].exists,
+            picker.buttons["Subscriptions"].exists,
             "'Subs' segment must be present in the library picker")
     }
 
@@ -238,7 +244,7 @@ final class LibraryUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         XCTAssertEqual(
             app.state, .runningForeground,
-            "App should still be running after opening Subscriptions in Library")
+            "App should still be running after opening Subscriptions in Home")
     }
 
     func testSubscriptionsSegmentShowsFeed() throws {
@@ -328,9 +334,9 @@ final class LibraryUITests: XCTestCase {
         }
         backButton.tap()
 
-        let picker = app.segmentedControls["library.sectionPicker"]
+        let picker = sectionChipBar
         guard picker.waitForExistence(timeout: 5) else {
-            try captureAndSkip("Library picker did not reappear after back navigation", in: app)
+            try captureAndSkip("Home chip bar did not reappear after back navigation", in: app)
         }
 
         Thread.sleep(forTimeInterval: 1.0)
@@ -344,14 +350,6 @@ final class LibraryUITests: XCTestCase {
 
     // MARK: - Library Playlists tests
 
-    func testLibraryTabOpens() {
-        UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
-        XCTAssertTrue(
-            picker.waitForExistence(timeout: 5),
-            "library.sectionPicker should appear after opening Library")
-    }
-
     func testLibraryPlaylistsSegmentIsReachable() throws {
         try openPlaylistsSegment()
     }
@@ -361,7 +359,7 @@ final class LibraryUITests: XCTestCase {
         let contentOrEmpty =
             app.scrollViews.firstMatch.waitForExistence(timeout: 5)
             || app.staticTexts["Nothing here yet"].waitForExistence(timeout: 5)
-            || app.staticTexts["Sign in to see your library"].waitForExistence(timeout: 5)
+            || app.staticTexts["Sign in to see this section"].waitForExistence(timeout: 5)
         XCTAssertTrue(
             contentOrEmpty,
             "Playlists screen should show content, an empty state, or a sign-in prompt")
@@ -544,15 +542,9 @@ final class LibraryUITests: XCTestCase {
         XCTAssertTrue(app.windows.firstMatch.exists, "App window should exist after launch")
     }
 
-    func testNavigateToLibraryTab() {
-        UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
-        XCTAssertTrue(picker.waitForExistence(timeout: 5), "Library section picker should be visible")
-    }
-
     func testPlaylistsNavigationSegmentIsReachable() {
-        UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        UITestHelpers.tapTab(named: "Home", in: app)
+        let picker = sectionChipBar
         XCTAssertTrue(picker.waitForExistence(timeout: 5), "Section picker should appear")
 
         let playlistsButton = picker.buttons["Playlists"]
@@ -566,21 +558,21 @@ final class LibraryUITests: XCTestCase {
     }
 
     func testPlaylistsScreenShowsContentOrEmptyState() {
-        UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        UITestHelpers.tapTab(named: "Home", in: app)
+        let picker = sectionChipBar
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
         picker.buttons["Playlists"].tap()
 
         let contentOrEmpty =
             app.scrollViews.firstMatch.waitForExistence(timeout: 5)
             || app.staticTexts["Nothing here yet"].waitForExistence(timeout: 5)
-            || app.staticTexts["Sign in to see your library"].waitForExistence(timeout: 5)
+            || app.staticTexts["Sign in to see this section"].waitForExistence(timeout: 5)
         XCTAssertTrue(contentOrEmpty, "Playlists screen should show content, an empty state, or a sign-in prompt")
     }
 
     func testPlaylistsNavigationDoesNotCrash() {
-        UITestHelpers.tapTab(named: "Library", in: app)
-        let picker = app.segmentedControls["library.sectionPicker"]
+        UITestHelpers.tapTab(named: "Home", in: app)
+        let picker = sectionChipBar
         guard picker.waitForExistence(timeout: 5) else {
             XCTFail("Section picker not found")
             return
@@ -601,8 +593,8 @@ final class LibraryUITests: XCTestCase {
             app.tabBars.buttons["Downloads"].waitForExistence(timeout: 5),
             "'Downloads' must be a tab in the tab bar"
         )
-        let picker = app.segmentedControls["library.sectionPicker"]
-        UITestHelpers.tapTab(named: "Library", in: app)
+        let picker = sectionChipBar
+        UITestHelpers.tapTab(named: "Home", in: app)
         if picker.waitForExistence(timeout: 5) {
             XCTAssertFalse(
                 picker.buttons["Downloads"].exists,

@@ -132,7 +132,7 @@ final class HomeShortsUITests: XCTestCase {
         let contentOrEmpty =
             app.scrollViews.firstMatch.waitForExistence(timeout: 5)
             || app.staticTexts["Nothing here yet"].waitForExistence(timeout: 5)
-            || app.staticTexts["Sign in to see your library"].waitForExistence(timeout: 5)
+            || app.staticTexts["Sign in to see this section"].waitForExistence(timeout: 5)
 
         XCTAssertTrue(contentOrEmpty, "Shorts screen should show content, an empty state, or a sign-in prompt")
     }
@@ -220,7 +220,7 @@ final class HomeShortsUITests: XCTestCase {
             .count > 0
         let hasEmpty =
             app.staticTexts["Nothing here yet"].exists
-            || app.staticTexts["Sign in to see your library"].exists
+            || app.staticTexts["Sign in to see this section"].exists
 
         XCTAssertTrue(
             hasContent || hasEmpty,

@@ -65,6 +65,7 @@ public struct BrowseSection: Identifiable, Hashable, Sendable {
         case live = "live"
         case sports = "sports"
         case watchLater = "watchLater"
+        case rss
         case settings = "settings"
 
         /// Canonical display title — single source of truth used by defaultSections,
@@ -84,6 +85,7 @@ public struct BrowseSection: Identifiable, Hashable, Sendable {
             case .live: return "Live"
             case .sports: return "Sports"
             case .watchLater: return "Watch Later"
+            case .rss: return "RSS"
             case .settings: return "Settings"
             }
         }
@@ -102,13 +104,20 @@ public struct BrowseSection: Identifiable, Hashable, Sendable {
         self.type = type
     }
 
-    public static let defaultSections: [BrowseSection] = [
-        BrowseSection(type: .home),
-        BrowseSection(type: .subscriptions),
-        BrowseSection(type: .history),
-        BrowseSection(type: .playlists),
-        BrowseSection(type: .channels),
-    ]
+    public static let defaultSections: [BrowseSection] = {
+        var sections = [
+            BrowseSection(type: .home),
+            BrowseSection(type: .subscriptions),
+            BrowseSection(type: .history),
+            BrowseSection(type: .playlists),
+            BrowseSection(type: .channels),
+        ]
+        // iPhone and iPad: RSS feeds moved here from the Library tab. tvOS and macOS keep them in Library.
+        #if os(iOS)
+        sections.append(BrowseSection(type: .rss))
+        #endif
+        return sections
+    }()
 
     /// All known sections including extended categories (music, gaming, etc.).
     public static let allSections: [BrowseSection] =
