@@ -871,7 +871,7 @@ class JobManager:
         if self.config.cookies:
             cmd += ["--cookies", self.config.cookies]
         cmd.append("https://www.youtube.com/watch?v=" + video_id)  # argv list: never a shell
-        stderr_tail = []
+        stderr_lines = []
         try:
             proc = subprocess.Popen(
                 cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True
@@ -880,7 +880,7 @@ class JobManager:
                 m = PROGRESS_RE.search(line)
                 if m:
                     self._set(video_id, progress=min(float(m.group(1)) / 100.0, 0.99))
-            stderr_tail = proc.stderr.read().strip().splitlines()[-3:]
+            stderr_lines = proc.stderr.read().strip().splitlines()
             code = proc.wait()
         except OSError as e:
             self._fail(video_id, "Could not run yt-dlp: %s" % e)
@@ -893,7 +893,9 @@ class JobManager:
         else:
             if os.path.exists(out_path):
                 os.remove(out_path)
-            message = " ".join(stderr_tail)[:300] or "yt-dlp exited with code %s" % code
+            # yt-dlp prints long warnings too; the ERROR lines say why it failed.
+            errors = [line for line in stderr_lines if line.startswith("ERROR:")]
+            message = " ".join((errors or stderr_lines)[-3:])[:300] or "yt-dlp exited with code %s" % code
             self._fail(video_id, message)
 
     def _enforce_caps_locked(self, pids, skip=None):

@@ -4,7 +4,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certi
     && rm -rf /var/lib/apt/lists/*
 COPY --from=denoland/deno:bin /deno /usr/local/bin/deno
 # Unpinned on purpose: YouTube changes often. Rebuild (or `pip install -U yt-dlp` in the container) to update.
-RUN pip install --no-cache-dir -U yt-dlp
+# The [default] extra brings yt-dlp-ejs, the challenge solver scripts Deno needs for YouTube.
+RUN pip install --no-cache-dir -U "yt-dlp[default]"
 WORKDIR /app
 COPY server.py .
 ENV YTDLP_HOST=0.0.0.0 YTDLP_PORT=8787 YTDLP_DATA_DIR=/data

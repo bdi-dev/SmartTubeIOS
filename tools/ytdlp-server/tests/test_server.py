@@ -122,6 +122,7 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.call("POST", "/v1/jobs", {"videoId": BAD_RUN})[0], 202)
         state = self.wait_for(BAD_RUN, "failed")
         self.assertIn("Video unavailable", state["error"])
+        self.assertNotIn("WARNING", state["error"])
 
     def test_unknown_job_is_404(self):
         self.assertEqual(self.call("GET", "/v1/jobs/AAAAAAAAAAA")[0], 404)

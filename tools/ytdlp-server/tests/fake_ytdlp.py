@@ -27,6 +27,7 @@ if kind == "describe":
     sys.exit(0)
 out = args[args.index("-o") + 1]
 if "FAIL" in url:
+    sys.stderr.write("WARNING: [youtube] a long warning that is not the reason\n")
     sys.stderr.write("ERROR: Video unavailable\n")
     sys.exit(1)
 print("[download]  50.0% of 1.00MiB", flush=True)

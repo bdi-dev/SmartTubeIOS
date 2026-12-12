@@ -15,7 +15,7 @@ but the token then travels in cleartext, so prefer `https://` (Tailscale) wherev
 ## Set up
 
 ```bash
-pip install -U yt-dlp          # or: brew install yt-dlp
+pip install -U "yt-dlp[default]"  # or: brew install yt-dlp
 brew install ffmpeg            # needed to merge video + audio and write faststart MP4
 # yt-dlp may also need a JavaScript runtime for YouTube; follow yt-dlp's current install docs.
 
