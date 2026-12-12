@@ -7,6 +7,15 @@ import SwiftUI
 enum BottomChrome {
     static let miniPlayerHeight: CGFloat = 62
     static let offlineBannerHeight: CGFloat = 32
+    /// Height of the mini player's content inside the system tab bar accessory (iOS 26.1+).
+    static let accessoryPlayerHeight: CGFloat = 44
+
+    /// Room the tabs must leave for the mini player. The tab bar accessory is already part of the
+    /// safe area, so only the hand-drawn bar of earlier systems needs it.
+    static var miniPlayerReservedHeight: CGFloat {
+        if #available(iOS 26.1, *) { return 0 }
+        return miniPlayerHeight
+    }
 }
 
 #if os(iOS)
@@ -29,7 +38,7 @@ private struct BottomChromeInset: ViewModifier {
     private var height: CGFloat {
         var height: CGFloat = 0
         if playerState.presentation == .miniPlayer || tosState.presentation == .miniPlayer {
-            height += BottomChrome.miniPlayerHeight
+            height += BottomChrome.miniPlayerReservedHeight
         }
         if ConnectivityMonitor.shared.isOnline == false { height += BottomChrome.offlineBannerHeight }
         return height

@@ -11,14 +11,16 @@ import OurTubeIOSCore
 /// channel, play/pause button, and a close button.
 /// Tapping the bar expands back to full-screen.
 struct MiniPlayerView: View {
+    /// True inside the tab bar accessory, which is shorter and draws its own background.
+    var inAccessory = false
     @Environment(PlayerStateStore.self) private var playerState
 
     var body: some View {
         HStack(spacing: 8) {
             // Live video thumbnail (same AVPlayerLayer, transplanted here)
             MiniPlayerLayerView(hostView: playerState.playerHostView)
-                .frame(width: 96, height: 54)
-                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                .frame(width: inAccessory ? 60 : 96, height: inAccessory ? 34 : 54)
+                .clipShape(RoundedRectangle(cornerRadius: inAccessory ? 8 : 4, style: .continuous))
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -41,7 +43,7 @@ struct MiniPlayerView: View {
                 Image(systemName: playerState.vm.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: 18))
                     .foregroundStyle(.primary)
-                    .padding(12)
+                    .padding(inAccessory ? 8 : 12)
             }
             .buttonStyle(.plain)
             .contentShape(Rectangle())
@@ -53,16 +55,16 @@ struct MiniPlayerView: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(.secondary)
-                    .padding(12)
+                    .padding(inAccessory ? 8 : 12)
             }
             .buttonStyle(.plain)
             .contentShape(Rectangle())
             .accessibilityIdentifier("miniPlayer.closeButton")
         }
-        .padding(.leading, 4)
+        .padding(.leading, inAccessory ? 12 : 4)
         .padding(.trailing, 4)
-        .frame(height: BottomChrome.miniPlayerHeight)
-        .background(.regularMaterial)
+        .frame(height: inAccessory ? BottomChrome.accessoryPlayerHeight : BottomChrome.miniPlayerHeight)
+        .background { if !inAccessory { Rectangle().fill(.regularMaterial) } }
         .contentShape(Rectangle())
         .onTapGesture { playerState.expand() }
         // Ensure child buttons remain individually discoverable by XCTest even though
@@ -71,7 +73,7 @@ struct MiniPlayerView: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("miniPlayer.bar")
         .overlay(alignment: .top) {
-            Divider()
+            if !inAccessory { Divider() }
         }
     }
 }
@@ -87,6 +89,11 @@ private struct MiniPlayerLayerView: UIViewRepresentable {
     func makeUIView(context: Context) -> UIView {
         let container = UIView()
         container.backgroundColor = .black
+        attach(to: container)
+        return container
+    }
+
+    private func attach(to container: UIView) {
         hostView.videoGravity = .resizeAspectFill
         hostView.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(hostView)
@@ -96,9 +103,11 @@ private struct MiniPlayerLayerView: UIViewRepresentable {
             hostView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             hostView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
         ])
-        return container
     }
 
-    func updateUIView(_ uiView: UIView, context: Context) {}
+    func updateUIView(_ uiView: UIView, context: Context) {
+        // The accessory can rebuild its content (e.g. when the tab bar minimizes); take the view back.
+        if hostView.superview !== uiView { attach(to: uiView) }
+    }
 }
 #endif

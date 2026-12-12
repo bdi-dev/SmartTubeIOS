@@ -299,7 +299,7 @@ struct MainTabView: View {
                 if connectivity.isOnline == false { Color.clear.frame(height: BottomChrome.offlineBannerHeight) }
                 #endif
                 if playerState.presentation == .miniPlayer || tosState.presentation == .miniPlayer {
-                    Color.clear.frame(height: BottomChrome.miniPlayerHeight)
+                    Color.clear.frame(height: BottomChrome.miniPlayerReservedHeight)
                 }
             }
         }
@@ -312,40 +312,15 @@ struct MainTabView: View {
                 .frame(
                     height: tabBarBottomInset
                         + (playerState.presentation == .miniPlayer || tosState.presentation == .miniPlayer
-                            ? BottomChrome.miniPlayerHeight : 0)
+                            ? BottomChrome.miniPlayerReservedHeight : 0)
                 )
                 .allowsHitTesting(false)
             }
         }
         #endif
-        // Render the single visible MiniPlayerView above the tab bar.
-        // tabBarBottomInset = tab-bar height + home-indicator (e.g. 83 pt on Face ID
-        // iPhones), read from inside the NavigationStack where UITabBarController has
-        // already baked it into the safe area. The transparent passthrough spacer below
-        // the mini player ensures tab-bar items remain tappable.
-        .overlay(alignment: .bottom) {
-            // Only one mini-player can be active at a time: AVPlayer and TOS are
-            // mutually exclusive (onChange stops the other before starting the new one).
-            if playerState.presentation == .miniPlayer {
-                VStack(spacing: 0) {
-                    MiniPlayerView()
-                    Color.clear
-                    .frame(height: tabBarBottomInset)
-                    .allowsHitTesting(false)
-                }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .animation(.easeInOut(duration: 0.2), value: playerState.presentation)
-            } else if tosState.presentation == .miniPlayer {
-                VStack(spacing: 0) {
-                    TOSMiniPlayerView()
-                    Color.clear
-                    .frame(height: tabBarBottomInset)
-                    .allowsHitTesting(false)
-                }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .animation(.easeInOut(duration: 0.2), value: tosState.presentation)
-            }
-        }
+        // The single visible mini player: in the tab bar's accessory slot on iOS 26.1+, else a bar
+        // drawn above the tab bar.
+        .modifier(MiniPlayerChrome(tabBarBottomInset: tabBarBottomInset))
         .landscapePlayerCover(item: fullScreenBinding, dismissStore: playerState) { video in
             PlayerView(video: video, api: api)
         }
@@ -423,6 +398,52 @@ struct MainTabView: View {
         #endif
     }
 }
+
+#if os(iOS)
+// MARK: - MiniPlayerChrome
+
+/// Places whichever mini player is showing. The system accessory sits directly on the floating tab
+/// bar and insets scrollable content itself; a hand-placed bar ends up floating above a gap there.
+private struct MiniPlayerChrome: ViewModifier {
+    let tabBarBottomInset: CGFloat
+    @Environment(PlayerStateStore.self) private var playerState
+    @Environment(TOSPlayerStateStore.self) private var tosState
+
+    private var isShowing: Bool {
+        playerState.presentation == .miniPlayer || tosState.presentation == .miniPlayer
+    }
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.1, *) {
+            content.tabViewBottomAccessory(isEnabled: isShowing) {
+                player(inAccessory: true)
+            }
+        } else {
+            // The transparent spacer below the bar keeps the tab bar items tappable.
+            content.overlay(alignment: .bottom) {
+                if isShowing {
+                    VStack(spacing: 0) {
+                        player(inAccessory: false)
+                        Color.clear
+                            .frame(height: tabBarBottomInset)
+                            .allowsHitTesting(false)
+                    }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+        }
+    }
+
+    /// AVPlayer and TOS are mutually exclusive, so at most one of these is in its mini state.
+    @ViewBuilder private func player(inAccessory: Bool) -> some View {
+        if playerState.presentation == .miniPlayer {
+            MiniPlayerView(inAccessory: inAccessory)
+        } else if tosState.presentation == .miniPlayer {
+            TOSMiniPlayerView(inAccessory: inAccessory)
+        }
+    }
+}
+#endif
 
 // MARK: - MainTVTabView  (tvOS)
 // Top-bar TabView is the Apple-recommended navigation pattern for Apple TV.
