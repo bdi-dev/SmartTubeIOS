@@ -30,7 +30,7 @@ extension PlayerView {
                 swipeLog.notice(
                     "[PlayerView] backButton tapped — miniPlayerEnabled=\(store.settings.miniPlayerEnabled) presentation=\(String(describing: playerState.presentation))"
                 )
-                if store.settings.miniPlayerEnabled { playerState.minimize() } else { playerState.stop() }
+                playerState.leavePlayer(settings: store.settings)
                 swipeLog.notice(
                     "[PlayerView] backButton — done, presentation=\(String(describing: playerState.presentation))")
                 #else
@@ -180,7 +180,7 @@ extension PlayerView {
                     },
                     onLongPressStart: { vm.beginHoldSpeed() },
                     onLongPressEnd: { vm.endHoldSpeed() },
-                    onSwipeDown: { store.settings.miniPlayerEnabled ? playerState.minimize() : playerState.stop() },
+                    onSwipeDown: { playerState.leavePlayer(settings: store.settings) },
                     // Disabled during scrubbing so the Slider can claim touches uncontested.
                     // Also disabled when controls are visible so SwiftUI buttons (Menu, etc.)
                     // receive touches directly without UIKit gesture interference.
@@ -246,7 +246,7 @@ extension PlayerView {
                                 guard !isTransitioning, !vm.isScrubbing else { return }
                                 // Swipe-down → minimize to mini-player (or stop if disabled)
                                 if dy > 50, abs(dy) > abs(dx) {
-                                    store.settings.miniPlayerEnabled ? playerState.minimize() : playerState.stop()
+                                    playerState.leavePlayer(settings: store.settings)
                                     return
                                 }
                                 guard abs(dx) > abs(dy) else { return }
@@ -751,11 +751,8 @@ extension PlayerView {
             )
             UIDevice.current.endGeneratingDeviceOrientationNotifications()
             // Skip suspend when minimizing to mini-player — playback should continue.
-            guard playerState.presentation != .miniPlayer else { return }
-            // Player view is being fully dismissed — release PiP controller so the
-            // next play session creates a fresh one bound to the current playerLayer.
-            pipController = nil
-            pipDelegate = nil
+            guard playerState.presentation != .miniPlayer, playerState.presentation != .pictureInPicture
+            else { return }
             vm.suspend()
             #else
             vm.suspend()
@@ -778,29 +775,11 @@ extension PlayerView {
         // playing — AVPlayer must have a ready item for isPictureInPicturePossible
         // to ever become true. Creating it at view-appear time (before any item
         // is loaded) means it stays permanently inert.
-        .onChange(of: vm.isPlaying) { _, playing in
-            let pipUITestingOverride = ProcessInfo.processInfo.arguments.contains("--uitesting-enable-pip")
-            guard playing, pipController == nil,
-                playerLayer.player != nil,
-                store.settings.pipEnabled,
-                pipUITestingOverride || AVPictureInPictureController.isPictureInPictureSupported()
-            else { return }
-            let pip = AVPictureInPictureController(playerLayer: playerLayer)
-            pip?.canStartPictureInPictureAutomaticallyFromInline = true
-            let delegate = PiPDelegate(
-                onActiveChange: { active in isPiPActive = active },
-                onDidStart: { vm.updateNowPlayingInfo() }
-            )
-            pip?.delegate = delegate
-            pipDelegate = delegate
-            pipController = pip
-        }
-        // When PiP ends (user returns to app), release the stale controller so the
-        // next background exit creates a fresh one attached to the current playerLayer.
-        .onChange(of: isPiPActive) { wasActive, isActive in
-            guard wasActive, !isActive else { return }
-            pipController = nil
-            pipDelegate = nil
+        .onChange(of: vm.isPlaying, initial: true) { _, playing in
+            guard playing, store.settings.pipEnabled else { return }
+            playerState.pictureInPicture.prepare(
+                layer: playerLayer,
+                ignoringSupportCheck: ProcessInfo.processInfo.arguments.contains("--uitesting-enable-pip"))
         }
         // Update isLandscape when the device physically rotates.
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
@@ -897,8 +876,6 @@ extension PlayerView {
             controlScale: controlScale,
             showMoreMenu: $showMoreMenu,
             channelDestination: $channelDestination,
-            pipController: $pipController,
-            isPiPActive: $isPiPActive,
             isLandscapeLocked: $isLandscapeLocked,
             showQualityPicker: $showQualityPicker,
             showSpeedPicker: $showSpeedPicker,

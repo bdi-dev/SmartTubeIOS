@@ -96,44 +96,6 @@ struct PlayerAVLayerView: UIViewRepresentable {
     }
 }
 
-// MARK: - PiPDelegate
-
-/// AVPictureInPictureControllerDelegate that notifies a SwiftUI closure when
-/// PiP starts or stops, and implements the restore callback required for a
-/// smooth transition back to full-screen without rebuffering.
-final class PiPDelegate: NSObject, AVPictureInPictureControllerDelegate {
-    private let onActiveChange: (Bool) -> Void
-    private let onDidStart: (() -> Void)?
-
-    init(onActiveChange: @escaping (Bool) -> Void, onDidStart: (() -> Void)? = nil) {
-        self.onActiveChange = onActiveChange
-        self.onDidStart = onDidStart
-    }
-
-    func pictureInPictureControllerDidStartPictureInPicture(_ controller: AVPictureInPictureController) {
-        onDidStart?()
-        onActiveChange(true)
-    }
-
-    func pictureInPictureControllerDidStopPictureInPicture(_ controller: AVPictureInPictureController) {
-        onActiveChange(false)
-    }
-
-    /// Called when the user taps the PiP window to return to the app.
-    /// Must call completionHandler(true) once the UI is ready to show the video
-    /// again — without this iOS cannot complete the restore animation and the
-    /// player rebuffers/stutters.
-    func pictureInPictureController(
-        _ controller: AVPictureInPictureController,
-        restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void
-    ) {
-        // The AVPlayerLayer is always present and visible in PlayerView, so the
-        // UI is immediately ready. Calling completionHandler(true) right away
-        // lets AVKit animate the video seamlessly back into the layer.
-        completionHandler(true)
-    }
-}
-
 // MARK: - HoldSpeedBadge
 
 struct HoldSpeedBadge: View {

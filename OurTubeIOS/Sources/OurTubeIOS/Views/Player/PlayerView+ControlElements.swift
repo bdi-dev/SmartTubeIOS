@@ -27,8 +27,6 @@ struct PlayerControlsOverlay: View {
     @Binding var channelDestination: ChannelDestination?
 
     #if os(iOS)
-    @Binding var pipController: AVPictureInPictureController?
-    @Binding var isPiPActive: Bool
     @Binding var isLandscapeLocked: Bool
     @Environment(PlayerStateStore.self) private var playerState
     var vm: PlaybackViewModel { playerState.vm }
@@ -67,7 +65,7 @@ struct PlayerControlsOverlay: View {
                 #else
                 Button {
                     #if os(iOS)
-                    if store.settings.miniPlayerEnabled { playerState.minimize() } else { playerState.stop() }
+                    playerState.leavePlayer(settings: store.settings)
                     #else
                     vm.stop()
                     withAnimation(.none) { dismiss() }
@@ -135,12 +133,13 @@ struct PlayerControlsOverlay: View {
                 Spacer()
                 #if os(iOS)
                 // Picture-in-Picture button — shown when PiP is enabled in settings and supported on this device
-                if store.settings.pipEnabled, let pip = pipController {
+                if store.settings.pipEnabled, playerState.pictureInPicture.controller != nil {
+                    let isPiPActive = playerState.pictureInPicture.isActive
                     Button {
                         if isPiPActive {
-                            pip.stopPictureInPicture()
+                            playerState.pictureInPicture.stop()
                         } else {
-                            pip.startPictureInPicture()
+                            playerState.minimize(usingPictureInPicture: true)
                         }
                     } label: {
                         Image(systemName: isPiPActive ? "pip.exit" : "pip.enter")

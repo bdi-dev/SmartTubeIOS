@@ -55,6 +55,8 @@ public final class PlayerStateStore {
     public enum Presentation: Equatable {
         case hidden
         case miniPlayer
+        /// Playing in the system's floating window while the app is browsed.
+        case pictureInPicture
         case fullScreen
     }
 
@@ -98,6 +100,8 @@ public final class PlayerStateStore {
     /// between full-screen and mini-player containers via UIView.addSubview.
     let playerHostView: PersistentPlayerHostView
 
+    let pictureInPicture = SystemPictureInPicture()
+
     // MARK: - Init
 
     public init(api: InnerTubeAPI) {
@@ -106,6 +110,37 @@ public final class PlayerStateStore {
         let hostView = PersistentPlayerHostView()
         hostView.playerLayer.player = vm.player
         self.playerHostView = hostView
+        bindPictureInPicture()
+    }
+
+    // MARK: - Picture in Picture
+
+    private func bindPictureInPicture() {
+        pictureInPicture.onStart = { [weak self] in self?.vm.updateNowPlayingInfo() }
+        pictureInPicture.onRequestedStart = { [weak self] started in
+            guard let self, presentation == .fullScreen else { return }
+            if started { parkPlayerLayer() }
+            leaveFullScreen(for: started ? .pictureInPicture : .miniPlayer)
+        }
+        pictureInPicture.onRestore = { [weak self] in
+            guard let self, presentation == .pictureInPicture else { return }
+            expand()
+        }
+        // Closing the window (not restoring it) ends playback, as it does in other apps.
+        pictureInPicture.onStop = { [weak self] in
+            guard let self, presentation == .pictureInPicture else { return }
+            stop()
+        }
+    }
+
+    /// Keeps the player layer in the window, behind the app's UI, once the full-screen player that
+    /// held it is gone. The system restores the floating window into this view.
+    private func parkPlayerLayer() {
+        guard let window = playerHostView.window else { return }
+        playerHostView.translatesAutoresizingMaskIntoConstraints = true
+        playerHostView.frame = window.bounds
+        playerHostView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        window.insertSubview(playerHostView, at: 0)
     }
 
     // MARK: - Actions
@@ -131,19 +166,34 @@ public final class PlayerStateStore {
             vm.load(video: video)
         }
         currentVideo = video
+        if presentation == .pictureInPicture { pictureInPicture.stop() }
         presentation = .fullScreen
         storeLog.notice("[PlayerStateStore] play — presentation set to .fullScreen")
     }
 
-    /// Collapse the full-screen player to the mini-player bar. Playback continues.
-    public func minimize() {
+    /// Leave the full-screen player while playback continues: into the system's Picture in Picture
+    /// window when `usingPictureInPicture` and it can start, else into the mini-player bar.
+    public func minimize(usingPictureInPicture: Bool = false) {
         storeLog.notice("[PlayerStateStore] minimize — currentPresentation=\(String(describing: self.presentation))")
-        presentation = .miniPlayer
+        // The full-screen player stays up until the system confirms the window has started.
+        if usingPictureInPicture, presentation == .fullScreen, pictureInPicture.requestStart() { return }
+        leaveFullScreen(for: .miniPlayer)
+    }
+
+    private func leaveFullScreen(for destination: Presentation) {
+        presentation = destination
         let action = dismissPlayerAction
         dismissPlayerAction = nil
         storeLog.notice(
-            "[PlayerStateStore] minimize — presentation set to .miniPlayer, dismissPlayerAction=\(action != nil)")
+            "[PlayerStateStore] minimize — presentation set to \(String(describing: destination)), dismissPlayerAction=\(action != nil)"
+        )
         action?()
+    }
+
+    /// The back button and swipe-down of the full-screen player.
+    func leavePlayer(settings: AppSettings) {
+        guard settings.miniPlayerEnabled else { return stop() }
+        minimize(usingPictureInPicture: settings.pipEnabled)
     }
 
     /// Expand the mini-player back to full-screen.
@@ -156,6 +206,7 @@ public final class PlayerStateStore {
     /// Stop playback completely and hide the player UI.
     func stop() {
         storeLog.notice("[PlayerStateStore] stop — currentPresentation=\(String(describing: self.presentation))")
+        if pictureInPicture.isActive { pictureInPicture.stop() }
         vm.stop()
         currentVideo = nil
         presentation = .hidden
